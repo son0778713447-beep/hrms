@@ -1,10 +1,20 @@
+using System.Reflection;
+using System.Text.Json.Serialization;
 using Hrms.Shared.Abstractions;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Quet assembly cua Api, tim moi class cai dat IModule.
-// Them file Module.cs moi -> tu dong duoc nap, khong sua file nay.
-var modules = typeof(Program).Assembly.GetTypes()
+builder.Services.ConfigureHttpJsonOptions(o =>
+{
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
+
+// typeof(Program).Assembly chi thay type trong Hrms.Api.
+// Module.cs nam o assembly rieng nen phai load theo ten file DLL
+// trong thu muc output (ProjectReference copy sang).
+var modules = Directory.GetFiles(AppContext.BaseDirectory, "Hrms.Modules.*.dll")
+    .Select(p => Assembly.Load(AssemblyName.GetAssemblyName(p)))
+    .SelectMany(a => a.GetTypes())
     .Where(t => typeof(IModule).IsAssignableFrom(t)
                 && t is { IsAbstract: false, IsInterface: false })
     .Select(t => (IModule)Activator.CreateInstance(t)!)
@@ -26,6 +36,9 @@ if (app.Environment.IsDevelopment())
 }
 
 foreach (var module in modules)
+{
+    app.Logger.LogInformation("Module nap: {Name} (order {Order})", module.Name, module.Order);
     module.MapEndpoints(app);
+}
 
 app.Run();
