@@ -128,3 +128,44 @@
 **Ví dụ sai:** Tải hiện tại 80%, tỷ lệ dự kiến 30% → tổng 110% → chặn.
 
 **Phản hồi:** HTTP 409, mã `ALLOC_OVERLOAD`, kèm danh sách ngày vượt; trong danh sách đề xuất, ứng viên bị loại với lý do `F-06`.
+
+---
+
+## Công thức tính tải
+
+Tải của nhân viên `e` trong khoảng `[from, to]` là tổng `allocation_pct` của các phân công thỏa đồng thời:
+
+- đang hiệu lực (`is_active = true`, chưa bị hủy/xóa mềm);
+- `from_date <= to`;
+- `to_date >= from`.
+
+Các điều kiện so sánh đều bao gồm hai đầu: một phân công được tính nếu nó có ít nhất một ngày nằm trong khoảng hỏi.
+
+**Không nhân theo số ngày.** 60% trong 2 tuần vẫn là 60%, không phải 60% × 14 ngày. Đây là tổng tỷ lệ của các phân công giao với khoảng hỏi, không phải tổng công theo ngày.
+
+### Ví dụ tính tay
+
+Cho:
+
+- A: 40%, từ 01/03 đến 30/04.
+- B: 30%, từ 15/03 đến 15/05.
+
+| Khoảng hỏi | Phân công giao khoảng | Tải |
+|---|---|---|
+| Tháng 4: 01/04 → 30/04 | A, B | 40% + 30% = **70%** |
+| Ngày 20/03 | A, B | 40% + 30% = **70%** |
+| Ngày 10/05 | B | **30%** |
+
+Tháng 4 ở trên là 70%, không phải 40% × 30 ngày + 30% × 30 ngày.
+
+### Ngưỡng
+
+| Tải | Phân loại | Hành vi |
+|---|---|---|
+| ≤ 89% | Bình thường | Lưu, không cảnh báo |
+| 90% – 100% | Cảnh báo | Lưu, trả cảnh báo |
+| > 100% | Vượt tải | Chặn, HTTP 409 `ALLOC_OVERLOAD` |
+
+Công thức này là nguồn chuẩn cho `WorkloadCalculator.Total` ở bước 6. `Daily` dùng cùng điều kiện giao khoảng nhưng tính riêng cho từng ngày; `DaysOverLimit` lọc các ngày có tổng vượt ngưỡng.
+
+Tải được tính tại thời điểm truy vấn, không lưu thành cột trong database.
