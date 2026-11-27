@@ -1,6 +1,12 @@
+using System.Text.Json.Serialization;
 using Hrms.Shared.Abstractions;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.ConfigureHttpJsonOptions(o =>
+{
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
 
 // Quet assembly cua Api, tim moi class cai dat IModule.
 // Them file Module.cs moi -> tu dong duoc nap, khong sua file nay.
