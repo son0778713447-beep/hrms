@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.9" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Hrms.Shared\Hrms.Shared.csproj" />
+    <ProjectReference Include="..\Modules.Allocation\Hrms.Modules.Allocation.csproj" />
+    <ProjectReference Include="..\Modules.Identity\Hrms.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Modules.Notifications\Hrms.Modules.Notifications.csproj" />
+    <ProjectReference Include="..\Modules.Organization\Hrms.Modules.Organization.csproj" />
+    <ProjectReference Include="..\Modules.Projects\Hrms.Modules.Projects.csproj" />
+    <ProjectReference Include="..\Modules.Reporting\Hrms.Modules.Reporting.csproj" />
+    <ProjectReference Include="..\Modules.Suggestion\Hrms.Modules.Suggestion.csproj" />
+  </ItemGroup>
+
+</Project>
