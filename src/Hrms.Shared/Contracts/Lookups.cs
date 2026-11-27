@@ -40,14 +40,30 @@ public interface IProjectRequirementLookup
         Guid projectId, CancellationToken ct = default);
 }
 
+/// <summary>Mot phan cong, du gon de hien thi.</summary>
+public sealed record AssignmentBrief(
+    Guid Id,
+    Guid ProjectId,
+    decimal Percent,
+    DateOnly From,
+    DateOnly To);
+
+/// <summary>Tai cong viec cua mot nhan vien trong khoang ngay.</summary>
+public sealed record WorkloadSnapshot(
+    decimal TotalPercent,
+    string Level,
+    IReadOnlyList<AssignmentBrief> Assignments);
+
 /// <summary>Tong ty le phan cong cua nhieu nhan vien trong mot khoang ngay.</summary>
 public interface IAllocationLookup
 {
-    /// <summary>
-    /// Tra ve dictionary id -&gt; tong %. Nhan vien khong co phan cong
-    /// van co mat voi gia tri 0.
-    /// </summary>
-    Task<IReadOnlyDictionary<Guid, decimal>> GetWorkloadAsync(
+    /// <summary>Luon co key cho moi id truyen vao. Khong phan cong = 0.</summary>
+    Task<IReadOnlyDictionary<Guid, WorkloadSnapshot>> GetWorkloadAsync(
         IReadOnlyCollection<Guid> employeeIds,
+        DateOnly from, DateOnly to, CancellationToken ct = default);
+
+    /// <summary>Tai cua toan bo nhan vien thuoc mot du an. PM dung cai nay.</summary>
+    Task<IReadOnlyDictionary<Guid, WorkloadSnapshot>> GetProjectWorkloadAsync(
+        Guid projectId,
         DateOnly from, DateOnly to, CancellationToken ct = default);
 }
