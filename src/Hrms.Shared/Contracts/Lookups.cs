@@ -3,7 +3,7 @@
 /// <summary>Muc tai cong viec. Tinh tu TotalPercent va nguong trong cau hinh.</summary>
 public enum WorkloadLevel
 {
-    Normal,     // <= 89%
+    Normal,     // < 90%
     Warning,    // 90..100%
     Overload    // > 100%
 }
