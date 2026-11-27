@@ -1,0 +1,55 @@
+/* src/shared/styles/tokens.css
+   Nguồn duy nhất cho màu, cỡ chữ, khoảng cách.
+   Component dùng var(--...), không gõ mã màu trực tiếp. */
+
+:root {
+  --color-bg:        #f5f7fb;
+  --color-surface:   #ffffff;
+  --color-border:    #dde3ea;
+  --color-primary:   #1f3864;
+  --color-primary-2: #2e5496;
+  --color-text:      #1a1a1a;
+  --color-muted:     #5a6472;
+
+  --color-ok:        #276749;
+  --color-ok-bg:     #eaf6ef;
+  --color-warn:      #9c4221;
+  --color-warn-bg:   #fdf1e7;
+  --color-danger:    #9b2c2c;
+  --color-danger-bg: #fdecec;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+
+  --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-size-body: 14px;
+  --font-size-h1: 22px;
+  --font-size-h2: 17px;
+}
+
+/* Reset tối thiểu — thay cho index.css mặc định của Vite */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+}

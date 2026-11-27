@@ -1,0 +1,114 @@
+# Backlog kỹ thuật — ngoài phạm vi contract v0.1
+
+**Trạng thái contract:** v1 đã chốt, tag `v0.1-contracts` (theo thông báo nhóm).
+**Quy tắc:** không sửa `src/Hrms.Shared/Contracts`. Muốn đổi phải nhắn nhóm, ghi rõ **đổi gì / vì sao / ảnh hưởng ai**, chờ trưởng nhóm trả lời trong 24h và có tag mới.
+**Phạm vi file này:** đề xuất **ngoài tuần 1**, xét ở **tuần 4**. Không mục nào nằm trong contract v0.1.
+
+## Đã có trong v0.1 — không đề xuất lại
+
+- `IAllocationLookup.GetWorkloadAsync` trả `IReadOnlyDictionary<Guid, WorkloadSnapshot>`, luôn có key, không phân công = 0%.
+- `WorkloadSnapshot` gồm `TotalPercent`, `Level`, `Assignments`.
+- `IEmployeeLookup.GetManyAsync` batch theo danh sách id.
+- `IAllocationLookup.GetProjectWorkloadAsync` cho một dự án.
+
+## Tóm tắt
+
+| Mã | Nội dung | Loại | Ảnh hưởng chính | Tuần |
+|---|---|---|---|---|
+| BL-01 | Batch kỹ năng nhiều nhân viên | Contract | Organization (Sơn) → Suggestion (An) | 4 |
+| BL-02 | Batch yêu cầu nhiều dự án | Contract | Projects (Sơn) → Suggestion/Reporting | 4 |
+| BL-03 | Tải công việc theo nhiều dự án (PM) | Contract | Allocation (An) → Reporting (Quân) | 4 |
+| BL-04 | `WorkloadLevel` thay cho `string Level` | Contract | An, Quân, Sơn | 4 |
+| BL-05 | `JoinedDate` trong `EmployeeSnapshot` | Contract | Organization (Sơn) → Suggestion (An) | 4 |
+| BL-06 | Vai trò cần tuyển trong requirement | Contract | Projects (Sơn) → Suggestion (An) | 4 |
+| BL-07 | `ILeaveLookup` — ngày nghỉ đã duyệt | Contract | Organization/Allocation → Suggestion | 4 |
+| BL-08 | `GetActiveAsync` — nhân viên đang làm | Contract | Organization (Sơn) → Reporting (Quân) | 4 |
+| BL-09 | Enum `ProjectStatus` + `ProjectManagerId` | Contract | Projects (Sơn) → Reporting | 4 |
+| BL-10 | Phân biệt không tồn tại / đã nghỉ / đã đóng | Contract | Mọi module gọi lookup | 4 |
+| BL-11 | Quy tắc biên của khoảng ngày và danh sách id | Contract | An, Sơn, Quân | 4 |
+| BL-12 | DTO dashboard (API, không phải contract) | API | Reporting (Quân) + frontend | 4 |
+
+## Chi tiết
+
+### BL-01 — Batch kỹ năng nhiều nhân viên
+
+- **Đổi gì:** thêm overload `GetSkillsAsync(IReadOnlyCollection<Guid> employeeIds, ...)` trả `IReadOnlyDictionary<Guid, IReadOnlyList<EmployeeSkillSnapshot>>`; giữ nguyên hàm lẻ cho màn hồ sơ.
+- **Vì sao:** WF-07 chấm điểm toàn bộ ứng viên. Gọi từng người là N query, vi phạm quy tắc "không gọi database trong vòng lặp" (mục 4.9).
+- **Ảnh hưởng ai:** Organization (Sơn) implement; Suggestion (An) gọi. Không ảnh hưởng frontend tuần 1.
+
+### BL-02 — Batch yêu cầu nhiều dự án
+
+- **Đổi gì:** thêm overload `GetRequirementsAsync(IReadOnlyCollection<Guid> projectIds, ...)` trả dictionary theo `projectId`.
+- **Vì sao:** màn "Dự án thiếu người" cần yêu cầu kỹ năng của nhiều dự án cùng lúc; hiện phải gọi từng dự án.
+- **Ảnh hưởng ai:** Projects (Sơn) implement; Suggestion (An) và Reporting (Quân) gọi.
+
+### BL-03 — Tải công việc theo nhiều dự án (PM)
+
+- **Đổi gì:** thêm `GetWorkloadForProjectsAsync(IReadOnlyCollection<Guid> projectIds, DateOnly from, DateOnly to, ...)`.
+- **Vì sao:** một PM thường phụ trách 3–5 dự án. `GetProjectWorkloadAsync` chỉ nhận 1 dự án, dashboard PM phải gọi lặp N lần.
+- **Ảnh hưởng ai:** Allocation (An) implement; Reporting (Quân) gọi. Cần chốt PM chỉ thấy dự án mình phụ trách.
+
+### BL-04 — `WorkloadLevel` thay cho `string Level`
+
+- **Đổi gì:** thay `string Level` bằng enum `WorkloadLevel { Normal, Warning, Overload }`; JSON dùng `JsonStringEnumConverter` nếu cần giữ dạng chuỗi.
+- **Vì sao:** chuỗi tự do dễ lệch `"Overload"` / `"overload"`, frontend lọc sai. Enum chặn lỗi ngay lúc compile.
+- **Ảnh hưởng ai:** An (Allocation), Quân (Reporting/frontend), Sơn (consumer). Đây là breaking change — càng để lâu càng đắt.
+
+### BL-05 — `JoinedDate` trong `EmployeeSnapshot`
+
+- **Đổi gì:** thêm `DateOnly JoinedDate` vào `EmployeeSnapshot`.
+- **Vì sao:** tie-break thứ 3 của thuật toán chấm điểm là thâm niên (ngày vào làm sớm hơn). Không có field này thì không sort ổn định được khi hai người bằng điểm.
+- **Ảnh hưởng ai:** Organization (Sơn) implement; Suggestion (An) dùng. Thêm tham số vào record là breaking change.
+
+### BL-06 — Vai trò cần tuyển trong requirement
+
+- **Đổi gì:** thêm `Guid? PositionId` + `string? PositionName` vào `ProjectRequirementSnapshot` (hoặc xác định vai trò nằm ở `ProjectSnapshot`).
+- **Vì sao:** tiêu chí S4 (phù hợp vai trò) cần biết dự án tuyển vai trò gì. Hiện chưa có dữ liệu này.
+- **Ảnh hưởng ai:** Projects (Sơn) implement; Suggestion (An) dùng. **Cần chốt:** vai trò nằm ở từng dòng requirement hay ở project? Null = dự án không khai báo → bỏ S4 và chuẩn hóa lại trọng số.
+
+### BL-07 — `ILeaveLookup` — ngày nghỉ đã duyệt
+
+- **Đổi gì:** thêm `GetApprovedLeaveDaysAsync(IReadOnlyCollection<Guid> employeeIds, DateOnly from, DateOnly to, ...)` trả `IReadOnlyDictionary<Guid, int>`.
+- **Vì sao:** công thức S2 cần trừ ngày nghỉ đã duyệt: `max(0, 1 − w/100) × (1 − ngày_nghỉ / tổng_ngày)`. Thiếu dữ liệu này thì S2 sai với người có nghỉ phép (ALG-07).
+- **Ảnh hưởng ai:** Organization/Allocation implement; Suggestion (An) dùng. Chưa có module nào sở hữu dữ liệu nghỉ phép — cần chốt.
+
+### BL-08 — `GetActiveAsync` — danh sách nhân viên đang làm
+
+- **Đổi gì:** thêm `GetActiveAsync(CancellationToken)` trả `IReadOnlyList<EmployeeSnapshot>`.
+- **Vì sao:** dashboard cần đếm tổng/đang hoạt động; WF-07 cần toàn bộ ứng viên làm đầu vào bộ lọc cứng. Hiện chỉ có `GetAsync(id)`, `GetManyAsync(ids)`, `ExistsAsync(id)`.
+- **Ảnh hưởng ai:** Organization (Sơn) implement; Reporting (Quân) và Suggestion (An) dùng.
+
+### BL-09 — Enum `ProjectStatus` + `ProjectManagerId`
+
+- **Đổi gì:** thay `string Status` bằng enum `ProjectStatus { Nhap, DangChay, TamDung, DaDong, DaHuy }`; thêm `Guid ProjectManagerId`.
+- **Vì sao:** so sánh chuỗi dễ sai; `ProjectManagerId` cho phép kiểm tra phạm vi PM ngay từ snapshot thay vì query chéo module.
+- **Ảnh hưởng ai:** Projects (Sơn) implement; Reporting (Quân) dùng. Breaking change.
+
+### BL-10 — Phân biệt không tồn tại / đã nghỉ / đã đóng
+
+- **Đổi gì:** bỏ `ExistsAsync` và `IsActiveAsync`, hoặc đổi sang kết quả có trạng thái rõ ràng; dùng `GetAsync` rồi kiểm tra `IsActive`/`Status`.
+- **Vì sao:** `false` hiện gộp cả "không tồn tại" và "đã nghỉ/đã đóng". WF-06 cần phân biệt 404 với `EMPLOYEE_INACTIVE` / `PROJECT_CLOSED`.
+- **Ảnh hưởng ai:** mọi module gọi lookup (Allocation, Suggestion, Reporting).
+
+### BL-11 — Quy tắc biên của khoảng ngày và danh sách id
+
+- **Đổi gì:** ghi rõ trong XML doc + test: `from > to` xử lý thế nào; khoảng tối đa bao nhiêu ngày (đề xuất 366); `employeeIds` rỗng trả dictionary rỗng; id trùng lặp xử lý một lần; nhân viên 0% thì `Level` là gì.
+- **Vì sao:** không chốt thì mỗi người implement một kiểu, dashboard lệch số.
+- **Ảnh hưởng ai:** An, Sơn, Quân — tất cả bên implement và gọi.
+
+### BL-12 — DTO dashboard (API, không phải contract)
+
+- **Đổi gì:** chốt shape `GET /api/dashboard/summary`: `calculatedAt`, `range { from, to }`, `kpis`, `topOverloaded[]` (có `fullName`, `departmentName`), `projectsShortOfPeople[]`.
+- **Vì sao:** dictionary `Guid → %` không chở được tên/phòng ban, khoảng ngày, thời điểm tính và danh sách dự án thiếu người. Đây là DTO của Reporting, **không đưa vào `Hrms.Shared/Contracts`**.
+- **Ảnh hưởng ai:** Reporting (Quân) implement; frontend dùng ở tuần 4.
+
+## Mẫu tin nhắn khi thực sự cần đổi contract
+
+```text
+[Contract] Đổi: <tên interface/record + thay đổi cụ thể>
+Vì sao: <vấn đề thực tế, WF/ALG liên quan>
+Ảnh hưởng: <module nào implement, module nào gọi, có breaking không>
+Đề xuất: <tag mới + thời điểm>
+```
+
+Chưa có tag mới thì code giữ theo `v0.1-contracts`.
