@@ -22,9 +22,23 @@ public sealed class AllocDbContext(DbContextOptions<AllocDbContext> options)
             });
 
             e.HasKey(x => x.Id);
-            e.Property(x => x.AllocationPct).HasPrecision(5, 2);
-            e.Property(x => x.FromDate).IsRequired();
-            e.Property(x => x.ToDate).IsRequired();
+
+            // Ten cot snake_case de khop quy uoc database cua nhom.
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.ProjectId).HasColumnName("project_id");
+            e.Property(x => x.EmployeeId).HasColumnName("employee_id");
+            e.Property(x => x.AllocationPct)
+                .HasColumnName("allocation_pct")
+                .HasPrecision(5, 2);
+            e.Property(x => x.FromDate)
+                .HasColumnName("from_date")
+                .IsRequired();
+            e.Property(x => x.ToDate)
+                .HasColumnName("to_date")
+                .IsRequired();
+            e.Property(x => x.IsActive).HasColumnName("is_active");
+            e.Property(x => x.CreatedAt).HasColumnName("created_at");
+            e.Property(x => x.CancelledAt).HasColumnName("cancelled_at");
 
             // Truy van tai luon loc theo nhan vien + khoang ngay,
             // nen index dat dung thu tu do.
