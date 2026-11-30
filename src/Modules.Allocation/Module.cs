@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Hrms.Modules.Allocation.Lookups;
+using Hrms.Shared.Contracts;
 
 namespace Hrms.Modules.Allocation;
 
@@ -27,6 +29,7 @@ public sealed class Module : IModule
 
         services.AddDbContext<AllocDbContext>(o => o.UseSqlServer(cs, sql =>
             sql.MigrationsHistoryTable("__ef_migrations", "alloc")));
+        services.AddScoped<IAllocationLookup, AllocationLookup>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder app)
