@@ -6,8 +6,8 @@ public sealed record OverlapViolation(
 
 public static class OverlapDetector
 {
-    // Tuần 1: kiểm theo từng phân công. Tuần 2 gộp các đoạn giao nhau
-    // trước khi so ngưỡng, để không báo trùng một ngày hai lần.
+    // Tuan 1: kiem theo tung phan cong. Tuan 2 gop cac doan giao nhau
+    // truoc khi so nguong, de khong bao trung mot ngay hai lan.
     public static IReadOnlyList<OverlapViolation> FindViolations(
         IEnumerable<AllocationSlice> existing,
         AllocationSlice candidate,
