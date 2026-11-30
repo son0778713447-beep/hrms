@@ -1,4 +1,5 @@
 ﻿using Hrms.Modules.Organization.Data;
+using Hrms.Modules.Organization.Endpoints;
 using Hrms.Modules.Organization.Lookups;
 using Hrms.Shared.Abstractions;
 using Hrms.Shared.Contracts;
@@ -31,6 +32,6 @@ public sealed class Module : IModule
     }
 
     public void MapEndpoints(IEndpointRouteBuilder app)
-    {
-    }
+        => OrgEndpoints.Map(app);
+
 }

@@ -1,0 +1,53 @@
+// ERD schema org — xuat tu database that ngay 30/11/2026.
+// Nguon: docs/erd/columns.txt + sys.foreign_keys.
+// Dan vao https://dbdiagram.io de xem hoac xuat anh.
+
+Table org.departments {
+  id uniqueidentifier [pk]
+  code nvarchar(20) [not null, unique]
+  name nvarchar(120) [not null]
+  is_active bit [not null]
+}
+
+Table org.employees {
+  id uniqueidentifier [pk]
+  code nvarchar(20) [not null, unique]
+  full_name nvarchar(200) [not null]
+  department_id uniqueidentifier [not null, ref: > org.departments.id]
+  position_name nvarchar(120) [not null]
+  is_active bit [not null]
+  joined_date date [not null]
+
+  indexes {
+    department_id
+  }
+}
+
+Table org.skills {
+  id uniqueidentifier [pk]
+  name nvarchar(80) [not null, unique]
+}
+
+Table org.employee_skills {
+  employee_id uniqueidentifier [not null, ref: > org.employees.id]
+  skill_id uniqueidentifier [not null, ref: > org.skills.id]
+  level int [not null, note: '1..5']
+  years decimal(4,1) [not null]
+  is_approved bit [not null]
+
+  indexes {
+    (employee_id, skill_id) [pk]
+  }
+}
+
+Table org.leave_requests {
+  id uniqueidentifier [pk]
+  employee_id uniqueidentifier [not null, ref: > org.employees.id]
+  from_date date [not null]
+  to_date date [not null]
+  status nvarchar(20) [not null, note: 'ChoDuyet | DaDuyet | TuChoi']
+
+  indexes {
+    (employee_id, from_date, to_date)
+  }
+}
