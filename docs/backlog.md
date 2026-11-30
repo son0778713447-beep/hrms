@@ -21,7 +21,7 @@
 | BL-04 | `WorkloadLevel` thay cho `string Level` | Contract | An, Quân, Sơn | 4 |
 | BL-05 | `JoinedDate` trong `EmployeeSnapshot` | Contract | Organization (Sơn) → Suggestion (An) | 4 |
 | BL-06 | Vai trò cần tuyển trong requirement | Contract | Projects (Sơn) → Suggestion (An) | 4 |
-| BL-07 | `ILeaveLookup` — ngày nghỉ đã duyệt | Contract | Organization/Allocation → Suggestion | 4 |
+| BL-07 | `ILeaveLookup` — danh sách ngày nghỉ đã duyệt | Contract | Organization (Sơn) → Suggestion (An) | 4 |
 | BL-08 | `GetActiveAsync` — nhân viên đang làm | Contract | Organization (Sơn) → Reporting (Quân) | 4 |
 | BL-09 | Enum `ProjectStatus` + `ProjectManagerId` | Contract | Projects (Sơn) → Reporting | 4 |
 | BL-10 | Phân biệt không tồn tại / đã nghỉ / đã đóng | Contract | Mọi module gọi lookup | 4 |
@@ -66,11 +66,13 @@
 - **Vì sao:** tiêu chí S4 (phù hợp vai trò) cần biết dự án tuyển vai trò gì. Hiện chưa có dữ liệu này.
 - **Ảnh hưởng ai:** Projects (Sơn) implement; Suggestion (An) dùng. **Cần chốt:** vai trò nằm ở từng dòng requirement hay ở project? Null = dự án không khai báo → bỏ S4 và chuẩn hóa lại trọng số.
 
-### BL-07 — `ILeaveLookup` — ngày nghỉ đã duyệt
+### BL-07 — `ILeaveLookup` — danh sách ngày nghỉ đã duyệt
 
-- **Đổi gì:** thêm `GetApprovedLeaveDaysAsync(IReadOnlyCollection<Guid> employeeIds, DateOnly from, DateOnly to, ...)` trả `IReadOnlyDictionary<Guid, int>`.
-- **Vì sao:** công thức S2 cần trừ ngày nghỉ đã duyệt: `max(0, 1 − w/100) × (1 − ngày_nghỉ / tổng_ngày)`. Thiếu dữ liệu này thì S2 sai với người có nghỉ phép (ALG-07).
-- **Ảnh hưởng ai:** Organization/Allocation implement; Suggestion (An) dùng. Chưa có module nào sở hữu dữ liệu nghỉ phép — cần chốt.
+- **Đổi gì:** `GetApprovedLeaveDaysAsync(IReadOnlyCollection<Guid> employeeIds, DateOnly from, DateOnly to, ...)` trả `IReadOnlyDictionary<Guid, IReadOnlyList<DateOnly>>` — danh sách **từng ngày** nghỉ đã duyệt, không phải số ngày.
+- **Vì sao:** công thức S2 cần trừ ngày nghỉ đã duyệt: `max(0, 1 − w/100) × (1 − ngày_nghỉ / tổng_ngày)` — tính được bằng `.Count`, nên kiểu cũ vẫn đủ cho S2. Nhưng BR-08 buộc phản hồi `LEAVE_OVERLAP` phải kèm **danh sách ngày nghỉ bị trùng**; một con số `int` không dựng lại được ngày nào. Một kiểu dữ liệu phục vụ cả hai chỗ, thay vì hai method gần giống nhau.
+- **Ảnh hưởng ai:** Organization (Sơn) implement `org.leave_requests` + `LeaveLookup`; Suggestion (An) dùng cho S2 và cảnh báo BR-08. Không phá code hiện có — tại thời điểm đổi, chưa ai gọi method này.
+- **Đã chốt quy ước:** nhân viên không nghỉ vẫn có key với danh sách rỗng; `from > to` trả dictionary rỗng; khoảng tối đa 366 ngày; ngày nghỉ trả về đã cắt đúng trong khoảng hỏi.
+- **Trạng thái:** sửa trong `Lookups.cs`, sẽ đi cùng tag `v0.2-contracts` với các mục BL-01…BL-12 đã chấp nhận. Không tạo tag riêng.
 
 ### BL-08 — `GetActiveAsync` — danh sách nhân viên đang làm
 
