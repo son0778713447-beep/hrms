@@ -26,6 +26,8 @@ public sealed class Module : IModule
         services.AddDbContext<OrgDbContext>(o => o.UseSqlServer(cs, sql =>
             sql.MigrationsHistoryTable("__ef_migrations", "org")));
         services.AddScoped<IEmployeeLookup, EmployeeLookup>();
+        services.AddScoped<IEmployeeSkillLookup, SkillLookup>();
+        services.AddScoped<ILeaveLookup, LeaveLookup>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder app)
