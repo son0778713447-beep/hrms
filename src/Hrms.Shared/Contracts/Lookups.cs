@@ -68,14 +68,16 @@ public interface IProjectRequirementLookup
 public interface ILeaveLookup
 {
     /// <summary>
-    /// So ngay nghi da duyet trong khoang, theo tung nhan vien.
-    /// Dung cho tieu chi S2: tru ngay nghi khoi thoi gian san sang.
-    /// Nhan vien khong nghi ngay nao van co key, gia tri 0.
+    /// Danh sach tung ngay nghi da duyet trong khoang, theo tung nhan vien.
+    /// Dung cho tieu chi S2 (so ngay = Count) va BR-08 (liet ke ngay trung).
+    /// Nhan vien khong nghi ngay nao van co key, danh sach rong.
     /// from &gt; to tra dictionary rong. Khoang toi da 366 ngay.
     /// </summary>
-    Task<IReadOnlyDictionary<Guid, int>> GetApprovedLeaveDaysAsync(
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<DateOnly>>> GetApprovedLeaveDaysAsync(
         IReadOnlyCollection<Guid> employeeIds,
-        DateOnly from, DateOnly to, CancellationToken ct = default);
+        DateOnly from,
+        DateOnly to,
+        CancellationToken ct = default);
 }
 
 /// <summary>Tong ty le phan cong cua nhieu nhan vien trong mot khoang ngay.</summary>
