@@ -82,7 +82,7 @@ public sealed class AssignmentService(
 
         var warning = leaveDays.TryGetValue(req.EmployeeId, out var days) && days.Count > 0
             ? new RuleViolation("LEAVE_OVERLAP",
-                $"Phan cong trung {days} ngay nghi phep da duyet.")
+                $"Phan cong trung {days.Count} ngay nghi phep da duyet.")
             : null;
 
         var entity = new Assignment
