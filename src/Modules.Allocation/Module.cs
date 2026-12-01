@@ -6,6 +6,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Hrms.Modules.Allocation.Lookups;
 using Hrms.Shared.Contracts;
+using Hrms.Modules.Allocation.Endpoints;
+using Hrms.Modules.Allocation.Services;
 
 namespace Hrms.Modules.Allocation;
 
@@ -30,9 +32,9 @@ public sealed class Module : IModule
         services.AddDbContext<AllocDbContext>(o => o.UseSqlServer(cs, sql =>
             sql.MigrationsHistoryTable("__ef_migrations", "alloc")));
         services.AddScoped<IAllocationLookup, AllocationLookup>();
+        services.AddScoped<AssignmentService>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder app)
-    {
-    }
+        => AllocEndpoints.Map(app);
 }
