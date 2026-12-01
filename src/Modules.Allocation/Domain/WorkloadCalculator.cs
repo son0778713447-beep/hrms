@@ -2,7 +2,7 @@ namespace Hrms.Modules.Allocation.Domain;
 
 public static class WorkloadCalculator
 {
-    // Không nhân theo số ngày: 60% trong 2 tuần vẫn là 60%.
+    // Khong nhan theo so ngay: 60% trong 2 tuan van la 60%.
     public static decimal Total(
         IEnumerable<AllocationSlice> slices, DateOnly from, DateOnly to)
         => slices

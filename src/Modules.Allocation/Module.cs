@@ -1,7 +1,13 @@
+using Hrms.Modules.Allocation.Data;
 using Hrms.Shared.Abstractions;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Hrms.Modules.Allocation.Lookups;
+using Hrms.Shared.Contracts;
+using Hrms.Modules.Allocation.Endpoints;
+using Hrms.Modules.Allocation.Services;
 
 namespace Hrms.Modules.Allocation;
 
@@ -18,9 +24,17 @@ public sealed class Module : IModule
 
     public void RegisterServices(IServiceCollection services, IConfiguration config)
     {
+        var cs = config.GetConnectionString("Hrms")
+            ?? throw new InvalidOperationException(
+                "Thieu ConnectionStrings:Hrms. Chay: dotnet user-secrets set " +
+                "\"ConnectionStrings:Hrms\" \"...\" --project src/Hrms.Api");
+
+        services.AddDbContext<AllocDbContext>(o => o.UseSqlServer(cs, sql =>
+            sql.MigrationsHistoryTable("__ef_migrations", "alloc")));
+        services.AddScoped<IAllocationLookup, AllocationLookup>();
+        services.AddScoped<AssignmentService>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder app)
-    {
-    }
+        => AllocEndpoints.Map(app);
 }

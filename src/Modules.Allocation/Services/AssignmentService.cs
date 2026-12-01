@@ -1,0 +1,114 @@
+using Hrms.Modules.Allocation.Data;
+using Hrms.Modules.Allocation.Domain;
+using Hrms.Shared.Contracts;
+using Microsoft.EntityFrameworkCore;
+
+namespace Hrms.Modules.Allocation.Services;
+
+public sealed record CreateAssignmentRequest(
+    Guid ProjectId,
+    Guid EmployeeId,
+    decimal AllocationPct,
+    DateOnly FromDate,
+    DateOnly ToDate);
+
+public sealed record CreateAssignmentResult(
+    Guid? Id,
+    RuleViolation? Error,
+    RuleViolation? Warning);
+
+public sealed class AssignmentService(
+    AllocDbContext db,
+    IEmployeeLookup employees,
+    IProjectLookup projects,
+    ILeaveLookup leaves)
+{
+    public async Task<CreateAssignmentResult> CreateAsync(
+        CreateAssignmentRequest req, CancellationToken ct = default)
+    {
+        // BR-02, BR-03: kiem tra thuan, khong can database.
+        var bad = AssignmentRules.CheckPercent(req.AllocationPct)
+                  ?? AssignmentRules.CheckRange(req.FromDate, req.ToDate);
+        if (bad is not null)
+            return new CreateAssignmentResult(null, bad, null);
+
+        // BR-05: nhan vien phai ton tai va con hoat dong.
+        var employee = await employees.GetAsync(req.EmployeeId, ct);
+        if (employee is null)
+            return new CreateAssignmentResult(null,
+                new RuleViolation("EMPLOYEE_NOT_FOUND",
+                    "Khong tim thay nhan vien."), null);
+        if (!employee.IsActive)
+            return new CreateAssignmentResult(null,
+                new RuleViolation("EMPLOYEE_INACTIVE",
+                    $"Nhan vien {employee.Code} da nghi viec."), null);
+
+        // BR-06 va BR-04: du an phai dang chay va khoang ngay phai nam trong du an.
+        var project = await projects.GetAsync(req.ProjectId, ct);
+        if (project is null)
+            return new CreateAssignmentResult(null,
+                new RuleViolation("PROJECT_NOT_FOUND",
+                    "Khong tim thay du an."), null);
+        if (project.Status != "DangChay" || !project.IsActive)
+            return new CreateAssignmentResult(null,
+                new RuleViolation("PROJECT_CLOSED",
+                    $"Du an {project.Code} dang o trang thai {project.Status}."), null);
+        if (req.FromDate < project.StartDate || req.ToDate > project.EndDate)
+            return new CreateAssignmentResult(null,
+                new RuleViolation("ASSIGN_OUTSIDE_PROJECT",
+                    $"Phan cong phai nam trong khoang " +
+                    $"{project.StartDate:dd/MM/yyyy} - {project.EndDate:dd/MM/yyyy}."),
+                null);
+
+        var candidate = new AllocationSlice(
+            Guid.NewGuid(), req.EmployeeId, req.ProjectId,
+            req.AllocationPct, req.FromDate, req.ToDate, true);
+
+        var existing = await LoadSlicesAsync(req.EmployeeId, ct);
+
+        // BR-07: khong trung phan cong trong cung du an.
+        var dup = AssignmentRules.CheckDuplicate(existing, candidate);
+        if (dup is not null)
+            return new CreateAssignmentResult(null, dup, null);
+
+        // BR-01 va BR-10: tong ty le khong vuot 100%.
+        var overload = AssignmentRules.CheckOverload(existing, candidate);
+        if (overload is not null)
+            return new CreateAssignmentResult(null, overload, null);
+
+        // BR-08: trung ngay nghi phep da duyet thi van luu, chi canh bao.
+        var leaveDays = await leaves.GetApprovedLeaveDaysAsync(
+            [req.EmployeeId], req.FromDate, req.ToDate, ct);
+
+        var warning = leaveDays.TryGetValue(req.EmployeeId, out var days) && days.Count > 0
+            ? new RuleViolation("LEAVE_OVERLAP",
+                $"Phan cong trung {days.Count} ngay nghi phep da duyet.")
+            : null;
+
+        var entity = new Assignment
+        {
+            Id = candidate.Id,
+            ProjectId = req.ProjectId,
+            EmployeeId = req.EmployeeId,
+            AllocationPct = req.AllocationPct,
+            FromDate = req.FromDate,
+            ToDate = req.ToDate,
+            IsActive = true
+        };
+
+        db.Assignments.Add(entity);
+        await db.SaveChangesAsync(ct);
+
+        return new CreateAssignmentResult(entity.Id, null, warning);
+    }
+
+    private async Task<List<AllocationSlice>> LoadSlicesAsync(
+        Guid employeeId, CancellationToken ct)
+        => await db.Assignments
+            .AsNoTracking()
+            .Where(a => a.EmployeeId == employeeId && a.IsActive)
+            .Select(a => new AllocationSlice(
+                a.Id, a.EmployeeId, a.ProjectId,
+                a.AllocationPct, a.FromDate, a.ToDate, a.IsActive))
+            .ToListAsync(ct);
+}
