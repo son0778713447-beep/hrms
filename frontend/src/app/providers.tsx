@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ConfigProvider } from "antd";
 import type { ReactNode } from "react";
+import { THEME } from "@/shared/styles/theme";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -11,17 +12,7 @@ const queryClient = new QueryClient({
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <ConfigProvider
-        theme={{
-          token: {
-            colorPrimary: "#1f3864",
-            borderRadius: 8,
-            fontFamily: '"Be Vietnam Pro", "Segoe UI", system-ui, sans-serif',
-          },
-        }}
-      >
-        {children}
-      </ConfigProvider>
+      <ConfigProvider theme={THEME}>{children}</ConfigProvider>
     </QueryClientProvider>
   );
 }
