@@ -361,6 +361,14 @@ namespace Hrms.Modules.Organization.Migrations
                             FromDate = new DateOnly(2026, 12, 20),
                             Status = "ChoDuyet",
                             ToDate = new DateOnly(2026, 12, 25)
+                        },
+                        new
+                        {
+                            Id = new Guid("44444444-4444-4444-4444-444444444403"),
+                            EmployeeId = new Guid("22222222-2222-2222-2222-222222222204"),
+                            FromDate = new DateOnly(2026, 12, 20),
+                            Status = "DaDuyet",
+                            ToDate = new DateOnly(2026, 12, 22)
                         });
                 });
 

@@ -50,9 +50,26 @@ public static class OrgEndpoints
                 string ids, DateOnly from, DateOnly to,
                 ILeaveLookup lookup, CancellationToken ct) =>
         {
-            var parsed = ids.Split(',', StringSplitOptions.RemoveEmptyEntries)
-                            .Select(Guid.Parse)
-                            .ToList();
+            var parsed = new List<Guid>();
+            foreach (var s in ids.Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (!Guid.TryParse(s, out var g))
+                    return Results.Problem(title: "INVALID_IDS",
+                        detail: "Tham so ids phai la danh sach Guid.",
+                        statusCode: StatusCodes.Status400BadRequest);
+                parsed.Add(g);
+            }
+
+            // Hop dong: from > to tra dictionary rong, khong nem loi.
+            if (from > to)
+                return Results.Ok(new Dictionary<Guid, IReadOnlyList<DateOnly>>());
+
+            // Lookup nem khi qua 366 ngay; endpoint phai tra 400 truoc khi goi.
+            if (to.DayNumber - from.DayNumber + 1 > 366)
+                return Results.Problem(title: "RANGE_TOO_LONG",
+                    detail: "Khoang hoi toi da 366 ngay.",
+                    statusCode: StatusCodes.Status400BadRequest);
+
             return Results.Ok(await lookup.GetApprovedLeaveDaysAsync(
                 parsed, from, to, ct));
         })
