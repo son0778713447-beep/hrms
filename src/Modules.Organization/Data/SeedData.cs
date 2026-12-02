@@ -149,6 +149,16 @@ internal static class SeedData
                 FromDate = new DateOnly(2026, 12, 20),
                 ToDate = new DateOnly(2026, 12, 25),
                 Status = "ChoDuyet"
+            },
+            // Don da duyet nam trong khoang cua du an dang chay, de BR-08
+            // co ca duong: NV002 nghi truoc khi DA002 mo nen khong dung duoc.
+            new LeaveRequest
+            {
+                Id = Guid.Parse("44444444-4444-4444-4444-444444444403"),
+                EmployeeId = E4,
+                FromDate = new DateOnly(2026, 12, 20),
+                ToDate = new DateOnly(2026, 12, 22),
+                Status = "DaDuyet"
             });
     }
 }
