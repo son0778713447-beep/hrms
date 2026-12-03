@@ -26,4 +26,13 @@ public sealed class Assignment
 
     /// <summary>Huy mem: giu dong de tra cuu, khong tinh vao tai.</summary>
     public DateTimeOffset? CancelledAt { get; set; }
+
+    /// <summary>
+    /// Ly do bo qua canh bao LEAVE_OVERLAP. Null khi khong co canh bao.
+    /// Do dai toi thieu do AssignmentRules va CHECK cua database kiem.
+    /// </summary>
+    public string? OverrideNote { get; set; }
+
+    /// <summary>Thoi diem nguoi quan ly xac nhan bo qua canh bao.</summary>
+    public DateTimeOffset? OverrideAt { get; set; }
 }

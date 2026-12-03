@@ -19,6 +19,9 @@ public sealed class AllocDbContext(DbContextOptions<AllocDbContext> options)
                     "[allocation_pct] >= 5 AND [allocation_pct] <= 100");
                 t.HasCheckConstraint("ck_assignments_range",
                     "[from_date] < [to_date]");
+                // Bo qua canh bao thi phai viet ly do, khong duoc bam cho xong.
+                t.HasCheckConstraint("ck_assignments_override_note",
+                    "[override_note] IS NULL OR LEN(LTRIM(RTRIM([override_note]))) >= 10");
             });
 
             e.HasKey(x => x.Id);
@@ -39,6 +42,10 @@ public sealed class AllocDbContext(DbContextOptions<AllocDbContext> options)
             e.Property(x => x.IsActive).HasColumnName("is_active");
             e.Property(x => x.CreatedAt).HasColumnName("created_at");
             e.Property(x => x.CancelledAt).HasColumnName("cancelled_at");
+            e.Property(x => x.OverrideNote)
+                .HasColumnName("override_note")
+                .HasMaxLength(500);
+            e.Property(x => x.OverrideAt).HasColumnName("override_at");
 
             // Truy van tai luon loc theo nhan vien + khoang ngay,
             // nen index dat dung thu tu do.
