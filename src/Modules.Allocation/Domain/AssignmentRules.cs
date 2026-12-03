@@ -9,6 +9,7 @@ public static class AssignmentRules
     public const decimal MaxPercent = 100m;
     public const decimal PercentStep = 5m;
     public const int MinOverrideNoteLength = 10;
+    public const int MaxOverrideNoteLength = 500;
 
     /// <summary>BR-02: ty le tu 5 den 100, boi so cua 5.</summary>
     public static RuleViolation? CheckPercent(decimal percent)
@@ -81,9 +82,15 @@ public static class AssignmentRules
             return new RuleViolation("OVERRIDE_NOTE_REQUIRED",
                 "Canh bao LEAVE_OVERLAP phai kem ly do bo qua.");
 
-        if (note.Trim().Length < MinOverrideNoteLength)
+        var length = note.Trim().Length;
+
+        if (length < MinOverrideNoteLength)
             return new RuleViolation("ASSIGN_INVALID_OVERRIDE_NOTE",
                 $"Ly do bo qua phai tu {MinOverrideNoteLength} ky tu tro len.");
+
+        if (length > MaxOverrideNoteLength)
+            return new RuleViolation("ASSIGN_INVALID_OVERRIDE_NOTE",
+                $"Ly do bo qua toi da {MaxOverrideNoteLength} ky tu.");
 
         return null;
     }

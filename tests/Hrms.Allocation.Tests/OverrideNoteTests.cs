@@ -55,4 +55,20 @@ public class OverrideNoteTests
     public void Ly_do_du_dai_thi_qua()
         => Assert.Null(AssignmentRules.CheckOverrideNote(
             "Khach hang yeu cau giu nguoi", true));
+
+    [Fact]
+    public void Ly_do_dai_qua_gioi_han_thi_bao_loi()
+    {
+        var note = new string('a', AssignmentRules.MaxOverrideNoteLength + 1);
+
+        var v = AssignmentRules.CheckOverrideNote(note, true);
+
+        Assert.NotNull(v);
+        Assert.Equal("ASSIGN_INVALID_OVERRIDE_NOTE", v!.Code);
+    }
+
+    [Fact]
+    public void Ly_do_dung_gioi_han_thi_qua()
+        => Assert.Null(AssignmentRules.CheckOverrideNote(
+            new string('a', AssignmentRules.MaxOverrideNoteLength), true));
 }
