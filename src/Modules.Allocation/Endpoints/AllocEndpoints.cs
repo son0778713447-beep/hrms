@@ -42,9 +42,21 @@ public static class AllocEndpoints
                 string ids, DateOnly from, DateOnly to,
                 IAllocationLookup lookup, CancellationToken ct) =>
         {
-            var parsed = ids.Split(',', StringSplitOptions.RemoveEmptyEntries)
-                            .Select(Guid.Parse)
-                            .ToList();
+            var parsed = new List<Guid>();
+            foreach (var s in ids.Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (!Guid.TryParse(s, out var g))
+                    return Results.Problem(title: "INVALID_IDS",
+                        detail: "Tham so ids phai la danh sach Guid.",
+                        statusCode: StatusCodes.Status400BadRequest);
+                parsed.Add(g);
+            }
+
+            if (to.DayNumber - from.DayNumber + 1 > 366)
+                return Results.Problem(title: "RANGE_TOO_LONG",
+                    detail: "Khoang hoi toi da 366 ngay.",
+                    statusCode: StatusCodes.Status400BadRequest);
+
             return Results.Ok(await lookup.GetWorkloadAsync(parsed, from, to, ct));
         })
             .WithName("GetWorkload")
@@ -53,8 +65,15 @@ public static class AllocEndpoints
         g.MapGet("/projects/{projectId:guid}/workload", async (
                 Guid projectId, DateOnly from, DateOnly to,
                 IAllocationLookup lookup, CancellationToken ct) =>
-                Results.Ok(await lookup.GetProjectWorkloadAsync(
-                    projectId, from, to, ct)))
+        {
+            if (to.DayNumber - from.DayNumber + 1 > 366)
+                return Results.Problem(title: "RANGE_TOO_LONG",
+                    detail: "Khoang hoi toi da 366 ngay.",
+                    statusCode: StatusCodes.Status400BadRequest);
+
+            return Results.Ok(await lookup.GetProjectWorkloadAsync(
+                projectId, from, to, ct));
+        })
             .WithName("GetProjectWorkload")
             .WithSummary("Tai cua toan bo nhan vien thuoc mot du an");
 
@@ -76,7 +95,7 @@ public static class AllocEndpoints
             }
 
             return Results.Created(
-                $"/api/alloc/assignments/{result.Id}",
+                "/api/alloc/assignments",
                 new { id = result.Id, warning = result.Warning });
         })
             .WithName("CreateAssignment")
