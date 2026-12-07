@@ -1,18 +1,25 @@
 import { Button, Card, Form, Input, Typography } from "antd";
 import { useState } from "react";
-
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/features/auth/AuthContext";
+import { toApiError } from "@/shared/http/client";
 type FormValues = { userName: string; password: string };
 
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // T3-Q2 moi noi vao API. Tuan nay chi can form chay.
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
   async function onSubmit(values: FormValues) {
     setBusy(true);
     setError(null);
     try {
-      await Promise.resolve(values);
+      await login(values.userName, values.password);
+      navigate("/", { replace: true });
+    } catch (e) {
+      setError(toApiError(e).detail ?? "Tên đăng nhập hoặc mật khẩu không đúng.");
     } finally {
       setBusy(false);
     }

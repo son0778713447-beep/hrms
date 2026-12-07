@@ -5,6 +5,7 @@ import { AppLayout } from "./AppLayout";
 import { featureRoutes } from "./routes";
 import { Providers } from "./providers";
 import "@/shared/styles/tokens.css";
+import { AuthProvider } from "@/features/auth/AuthContext";
 
 const router = createBrowserRouter([
   {
@@ -17,7 +18,9 @@ const router = createBrowserRouter([
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Providers>
-      <RouterProvider router={router} />
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
     </Providers>
   </StrictMode>
 );
