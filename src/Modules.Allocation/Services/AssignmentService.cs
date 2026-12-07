@@ -26,7 +26,7 @@ public sealed class AssignmentService(
     ILeaveLookup leaves)
 {
     public async Task<CreateAssignmentResult> CreateAsync(
-        CreateAssignmentRequest req, CancellationToken ct = default)
+        CreateAssignmentRequest req, Guid actorId, CancellationToken ct = default)
     {
         // BR-02, BR-03: kiem tra thuan, khong can database.
         var bad = AssignmentRules.CheckPercent(req.AllocationPct)
@@ -95,6 +95,9 @@ public sealed class AssignmentService(
         if (overrideError is not null)
             return new CreateAssignmentResult(null, overrideError, null);
 
+        var stamp = AssignmentRules.ResolveOverride(
+            warning is not null, req.OverrideNote, actorId, DateTimeOffset.UtcNow);
+
         var entity = new Assignment
         {
             Id = candidate.Id,
@@ -104,8 +107,9 @@ public sealed class AssignmentService(
             FromDate = req.FromDate,
             ToDate = req.ToDate,
             IsActive = true,
-            OverrideNote = warning is null ? null : req.OverrideNote!.Trim(),
-            OverrideAt = warning is null ? null : DateTimeOffset.UtcNow
+            OverrideNote = stamp?.Note,
+            OverrideAt = stamp?.At,
+            OverrideBy = stamp?.By
         };
 
         db.Assignments.Add(entity);
