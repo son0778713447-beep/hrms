@@ -84,7 +84,7 @@
 
 - **Đổi gì:** thay `string Status` bằng enum `ProjectStatus { Nhap, DangChay, TamDung, DaDong, DaHuy }`; thêm `Guid ProjectManagerId`.
 - **Vì sao:** so sánh chuỗi dễ sai; `ProjectManagerId` cho phép kiểm tra phạm vi PM ngay từ snapshot thay vì query chéo module.
-- **Chặn việc gì:** lọc phân công theo dự án của PM trong module Allocation (`GET /api/alloc/assignments` và hai endpoint workload hiện trả dữ liệu mọi dự án cho PM). `ProjectSnapshot` nằm trong `Hrms.Shared` nên An không tự thêm `ProjectManagerId` được. Xem `docs/alloc-week3.md` (T3-A5). Gắn với BL-03.
+- **Chặn việc gì:** lọc phân công theo dự án của PM trong module Allocation (`GET /api/alloc/assignments` và hai endpoint workload hiện trả dữ liệu mọi dự án cho PM). `ProjectManagerId` đã có trong `ProjectSnapshot` từ tuần 2 nên chỉ còn thiếu bước lọc; không phải sửa `Hrms.Shared`. Xem `docs/alloc-week3.md` (T3-A5). Gắn với BL-03.
 - **Ảnh hưởng ai:** Projects (Sơn) implement; Allocation (An) và Reporting (Quân) dùng. Breaking change.
 
 ### BL-10 — Phân biệt không tồn tại / đã nghỉ / đã đóng
