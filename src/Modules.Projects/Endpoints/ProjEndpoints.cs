@@ -11,7 +11,9 @@ public static class ProjEndpoints
 {
     public static void Map(IEndpointRouteBuilder app)
     {
-        var g = app.MapGroup("/api/proj").WithTags("Projects");
+        // Ca nhom doi dang nhap. Route nao can mo cong khai thi phai goi AllowAnonymous.
+        var g = app.MapGroup("/api/proj").WithTags("Projects")
+            .RequireAuthorization("AnyRole");
 
         g.MapGet("/projects", async (ProjDbContext db, CancellationToken ct) =>
                 await db.Projects
