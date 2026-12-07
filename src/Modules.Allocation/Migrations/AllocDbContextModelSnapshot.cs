@@ -55,6 +55,15 @@ namespace Hrms.Modules.Allocation.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_active");
 
+                    b.Property<DateTimeOffset?>("OverrideAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("override_at");
+
+                    b.Property<string>("OverrideNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("override_note");
+
                     b.Property<Guid>("ProjectId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("project_id");
@@ -71,6 +80,8 @@ namespace Hrms.Modules.Allocation.Migrations
 
                     b.ToTable("assignments", "alloc", t =>
                         {
+                            t.HasCheckConstraint("ck_assignments_override_note", "[override_note] IS NULL OR LEN(LTRIM(RTRIM([override_note]))) >= 10");
+
                             t.HasCheckConstraint("ck_assignments_pct", "[allocation_pct] >= 5 AND [allocation_pct] <= 100");
 
                             t.HasCheckConstraint("ck_assignments_range", "[from_date] < [to_date]");

@@ -10,7 +10,9 @@ public sealed record CreateAssignmentRequest(
     Guid EmployeeId,
     decimal AllocationPct,
     DateOnly FromDate,
-    DateOnly ToDate);
+    DateOnly ToDate,
+    // Tuy chon: chi can khi request sinh canh bao LEAVE_OVERLAP.
+    string? OverrideNote = null);
 
 public sealed record CreateAssignmentResult(
     Guid? Id,
@@ -82,8 +84,16 @@ public sealed class AssignmentService(
 
         var warning = leaveDays.TryGetValue(req.EmployeeId, out var days) && days.Count > 0
             ? new RuleViolation("LEAVE_OVERLAP",
-                $"Phan cong trung {days.Count} ngay nghi phep da duyet.")
+                $"Phan cong trung {days.Count} ngay nghi phep da duyet: " +
+                string.Join(", ", days.Select(d => d.ToString("dd/MM/yyyy"))) + ".")
             : null;
+
+        // Chan TRUOC khi tao entity. Dat sau SaveChangesAsync thi lan goi dau
+        // da ghi mot dong, lan goi lai se dung BR-07 va tra 409 kho hieu.
+        var overrideError = AssignmentRules.CheckOverrideNote(
+            req.OverrideNote, warning is not null);
+        if (overrideError is not null)
+            return new CreateAssignmentResult(null, overrideError, null);
 
         var entity = new Assignment
         {
@@ -93,7 +103,9 @@ public sealed class AssignmentService(
             AllocationPct = req.AllocationPct,
             FromDate = req.FromDate,
             ToDate = req.ToDate,
-            IsActive = true
+            IsActive = true,
+            OverrideNote = warning is null ? null : req.OverrideNote!.Trim(),
+            OverrideAt = warning is null ? null : DateTimeOffset.UtcNow
         };
 
         db.Assignments.Add(entity);
