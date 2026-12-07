@@ -1,83 +1,95 @@
-// src/app/AppLayout.tsx
-import { Avatar, Badge, Layout, Menu } from "antd";
+import { Button, Layout, Menu, Space } from "antd";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Icon } from "@/shared/ui/Icon";
-import "./app.css";
+import { useAuth } from "@/features/auth/AuthContext";
+import type { Role } from "@/features/auth/session";
 
-// Tuan 2 dung gia tri tam. Tuan 3 map tu phien dang nhap.
-export type Role = "Admin" | "PM" | "Viewer";
+type MenuItem = { key: string; label: string; roles: Role[] };
+
+const MENU: MenuItem[] = [
+  { key: "/", label: "Tổng quan", roles: ["Admin", "ProjectManager", "Employee"] },
+  { key: "/projects", label: "Dự án", roles: ["Admin", "ProjectManager", "Employee"] },
+  { key: "/employees", label: "Nhân viên", roles: ["Admin", "ProjectManager"] },
+  { key: "/allocations", label: "Phân công", roles: ["Admin", "ProjectManager"] },
+  { key: "/suggestions", label: "Đề xuất nhân sự", roles: ["Admin", "ProjectManager"] },
+  { key: "/reports", label: "Báo cáo", roles: ["Admin", "ProjectManager", "Employee"] },
+  { key: "/users", label: "Người dùng", roles: ["Admin"] },
+];
 
 const ROLE_LABEL: Record<Role, string> = {
-  Admin: "Quản trị hệ thống",
-  PM: "Quản lý dự án",
-  Viewer: "Chỉ xem",
+  Admin: "Quản trị",
+  ProjectManager: "Quản lý dự án",
+  Employee: "Nhân viên",
 };
 
-const MENU = [
-  { key: "/",            label: "Dashboard",       roles: ["Admin", "PM", "Viewer"] },
-  { key: "/projects",    label: "Dự án",           roles: ["Admin", "PM", "Viewer"] },
-  { key: "/employees",   label: "Nhân viên",       roles: ["Admin", "PM"] },
-  { key: "/allocations", label: "Phân công",       roles: ["Admin", "PM"] },
-  { key: "/suggestions", label: "Đề xuất nhân sự", roles: ["Admin", "PM"] },
-  { key: "/reports",     label: "Báo cáo",         roles: ["Admin", "PM", "Viewer"] },
-  { key: "/users",       label: "Người dùng",      roles: ["Admin"] },
-] as const;
-
-export function AppLayout({ role = "Admin" }: { role?: Role }) {
+export function AppLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { session, logout } = useAuth();
+
+  // Khong co vai tro thi coi nhu Employee. An menu chi la hinh thuc,
+  // quyen that do API kiem.
+  const role: Role = session?.roles[0] ?? "Employee";
 
   const items = MENU
-    .filter((m) => (m.roles as readonly string[]).includes(role))
+    .filter((m) => m.roles.includes(role))
     .map((m) => ({ key: m.key, label: m.label }));
 
-  const current = MENU.find((m) => m.key === pathname);
+  function handleLogout() {
+    logout();
+    navigate("/login", { replace: true });
+  }
 
   return (
-    <Layout className="app-shell">
-      <Layout.Sider width={240} theme="light" className="sider">
-        <div className="brand">
-          <span className="brand__mark" aria-hidden="true">H</span>
-          <span className="brand__text">
-            <strong>HRMS</strong>
-            <small>Quản lý phân bổ nhân lực</small>
-          </span>
+    <Layout style={{ minHeight: "100vh" }}>
+      <Layout.Sider width={232} theme="light">
+        <div
+          style={{
+            padding: "20px 20px 16px",
+            fontWeight: 700,
+            fontSize: "var(--font-size-h2)",
+            color: "var(--color-primary)",
+            letterSpacing: 0.5,
+          }}
+        >
+          HRMS
         </div>
-
         <Menu
-          className="nav"
           mode="inline"
           items={items}
           selectedKeys={[pathname]}
           onClick={(e) => navigate(e.key)}
         />
-
-        <div className="sider__foot">
-          <Avatar size={32} className="sider__avatar">S</Avatar>
-          <span className="sider__who">
-            <strong>Nguyễn Trường Sơn</strong>
-            <small>{ROLE_LABEL[role]}</small>
-          </span>
-        </div>
       </Layout.Sider>
 
       <Layout>
-        <Layout.Header className="topbar">
-          <span className="topbar__crumb">{current?.label ?? "HRMS"}</span>
-          <div className="topbar__right">
-            <button className="topbar__icon" type="button" aria-label="Thông báo">
-              <Badge count={3} size="small" offset={[3, -3]}>
-                <Icon name="bell" />
-              </Badge>
-            </button>
-            <Avatar size={32} className="sider__avatar">S</Avatar>
-          </div>
+        <Layout.Header
+          style={{
+            display: "flex",
+            alignItems: "center",
+            background: "var(--color-surface)",
+            borderBottom: "1px solid var(--color-border)",
+            paddingInline: "var(--space-6)",
+          }}
+        >
+          <span style={{ color: "var(--color-muted)" }}>
+            Quản lý phân bổ nhân lực
+          </span>
+          <div style={{ flex: 1 }} />
+          <Space size="middle">
+            <div style={{ textAlign: "right", lineHeight: 1.25 }}>
+              <div style={{ fontWeight: 600 }}>{session?.fullName}</div>
+              <div style={{ color: "var(--color-muted)", fontSize: 12 }}>
+                {ROLE_LABEL[role]}
+              </div>
+            </div>
+            <Button onClick={handleLogout}>Đăng xuất</Button>
+          </Space>
         </Layout.Header>
 
-        <Layout.Content className="content">
-          <div className="content__inner">
-            <Outlet />
-          </div>
+        <Layout.Content
+          style={{ padding: "var(--space-6)", background: "var(--color-bg)" }}
+        >
+          <Outlet />
         </Layout.Content>
       </Layout>
     </Layout>
