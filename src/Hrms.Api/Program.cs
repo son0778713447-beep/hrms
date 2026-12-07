@@ -1,14 +1,51 @@
 using System.Reflection;
+using System.Text;
 using System.Text.Json.Serialization;
+using Hrms.Modules.Identity.Auth;
 using Hrms.Shared.Abstractions;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
+var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
+    ?? new JwtOptions();
+
+// Get<T> tra object rong khi section vang mat, khong tra null.
+// Vi vay phai kiem tra gia tri that, khong dua vao ?? throw.
+if (string.IsNullOrWhiteSpace(jwt.SigningKey) || jwt.SigningKey.Length < 32)
+    throw new InvalidOperationException(
+        "Thieu Jwt:SigningKey (toi thieu 32 ky tu). Chay: dotnet user-secrets set "
+        + "\"Jwt:SigningKey\" \"<chuoi>\" --project src/Hrms.Api");
 
 builder.Services.ConfigureHttpJsonOptions(o =>
 {
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwt.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+        };
+    });
 
+builder.Services.AddAuthorization(o =>
+{
+    o.AddPolicy("AdminOnly", p => p.RequireRole("Admin"));
+    o.AddPolicy("ManagerOrAdmin", p => p.RequireRole("Admin", "ProjectManager"));
+    o.AddPolicy("AnyRole", p => p.RequireRole("Admin", "ProjectManager", "Employee"));
+});
 // typeof(Program).Assembly chi thay type trong Hrms.Api.
 // Module.cs nam o assembly rieng nen phai load theo ten file DLL
 // trong thu muc output (ProjectReference copy sang).
@@ -32,16 +69,44 @@ foreach (var module in modules)
     module.RegisterServices(builder.Services, builder.Configuration);
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(o =>
+{
+    o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Dan token lay tu /api/auth/login, khong can chu Bearer.",
+    });
+    o.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                    { Type = ReferenceType.SecurityScheme, Id = "Bearer" },
+            },
+            Array.Empty<string>()
+        },
+    });
+});
 
 var app = builder.Build();
+if (app.Environment.IsDevelopment())
+    await Hrms.Modules.Identity.Auth.AuthSeeder.SeedAsync(app.Services);
+
 
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
+// UseAuthentication phai dung truoc UseAuthorization. Dao lai thi User khong co
+// danh tinh va moi RequireRole deu tra 403 du token dung.
+app.UseAuthentication();
+app.UseAuthorization();
 foreach (var module in modules)
 {
     app.Logger.LogInformation("Module nap: {Name} (order {Order})", module.Name, module.Order);
