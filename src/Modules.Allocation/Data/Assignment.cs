@@ -35,4 +35,10 @@ public sealed class Assignment
 
     /// <summary>Thoi diem nguoi quan ly xac nhan bo qua canh bao.</summary>
     public DateTimeOffset? OverrideAt { get; set; }
+
+    /// <summary>
+    /// Ma nguoi dung bam xac nhan. Lay tu claim sub cua token,
+    /// khong lay tu body - client khai minh la ai thi vo nghia.
+    /// </summary>
+    public Guid? OverrideBy { get; set; }
 }
