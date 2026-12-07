@@ -59,6 +59,10 @@ namespace Hrms.Modules.Allocation.Migrations
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("override_at");
 
+                    b.Property<Guid?>("OverrideBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("override_by");
+
                     b.Property<string>("OverrideNote")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)")
