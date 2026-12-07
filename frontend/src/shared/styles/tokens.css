@@ -1,16 +1,27 @@
 /* src/shared/styles/tokens.css
-   Nguồn duy nhất cho màu, cỡ chữ, khoảng cách.
-   Component dùng var(--...), không gõ mã màu trực tiếp. */
+   Nguon duy nhat cho mau, co chu, khoang cach, do dam.
+   Component dung var(--...), khong go ma mau truc tiep.
+   Bang mau PHAI khop src/shared/styles/theme.ts. */
 
 :root {
-  --color-bg:        #f5f7fb;
-  --color-surface:   #ffffff;
-  --color-border:    #dde3ea;
-  --color-primary:   #1f3864;
-  --color-primary-2: #2e5496;
-  --color-text:      #1a1a1a;
-  --color-muted:     #5a6472;
+  /* Nen va duong ke */
+  --color-bg:          #f5f7fb;
+  --color-surface:     #ffffff;
+  --color-surface-2:   #fafbfd;
+  --color-border:      #dde3ea;
+  --color-border-soft: #eef1f5;
 
+  /* Mau nhan */
+  --color-primary:      #1f3864;
+  --color-primary-2:    #2e5496;
+  --color-primary-soft: #eef2f9;
+  --color-primary-line: #c9d5e8;
+
+  /* Chu */
+  --color-text:  #1a1a1a;
+  --color-muted: #5a6472;
+
+  /* Ngu nghia */
   --color-ok:        #276749;
   --color-ok-bg:     #eaf6ef;
   --color-warn:      #9c4221;
@@ -18,32 +29,44 @@
   --color-danger:    #9b2c2c;
   --color-danger-bg: #fdecec;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
+  /* Khoang cach — thang 4px, khong them buoc le */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
 
+  /* Bo goc */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Do dam — hai muc, khong hon */
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, .04),
+                 0 1px 3px rgba(16, 24, 40, .06);
+  --shadow-pop:  0 8px 24px rgba(16, 24, 40, .10);
+
+  /* Chu */
   --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
-  --font-size-body: 14px;
-  --font-size-h1: 22px;
-  --font-size-h2: 17px;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+  --font-size-caption: 12px;
+  --font-size-body:    14px;
+  --font-size-h2:      17px;
+  --font-size-h1:      22px;
+
+  /* Khung */
+  --sider-width:  240px;
+  --header-height: 64px;
+  --content-max:  1440px;
 }
 
-/* Reset tối thiểu — thay cho index.css mặc định của Vite */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html,
-body,
-#root {
-  height: 100%;
-}
+/* Reset toi thieu — thay cho index.css mac dinh cua Vite */
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; }
 
 body {
   margin: 0;
@@ -52,4 +75,7 @@ body {
   color: var(--color-text);
   background: var(--color-bg);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
+
+h1, h2, h3, p { margin: 0; }

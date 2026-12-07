@@ -1,5 +1,6 @@
 import axios from "axios";
 import type { AxiosError } from "axios";
+import { TOKEN_KEY } from "@/features/auth/session";
 
 export type ApiError = {
   status: number;
@@ -16,7 +17,7 @@ export const http = axios.create({
 });
 
 http.interceptors.request.use((config) => {
-  const token = localStorage.getItem("hrms.token");
+  const token = localStorage.getItem(TOKEN_KEY);
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -25,8 +26,14 @@ http.interceptors.response.use(
   (res) => res,
   (error: AxiosError<ApiError>) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem("hrms.token");
-      if (location.pathname !== "/login") location.assign("/login");
+      const url = error.config?.url ?? "";
+
+      // Dang nhap sai cung la 401. Khong duoc day ve /login va tai lai
+      // trang, vi lam vay mat luon thong diep loi vua hien.
+      if (!url.includes("/auth/login")) {
+        localStorage.removeItem(TOKEN_KEY);
+        if (location.pathname !== "/login") location.assign("/login");
+      }
     }
     return Promise.reject(error);
   }

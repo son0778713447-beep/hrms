@@ -1,27 +1,43 @@
-import { Layout, Menu } from "antd";
+import { Button, Layout, Menu, Space } from "antd";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "@/features/auth/AuthContext";
+import type { Role } from "@/features/auth/session";
 
-// Tuần 1 dùng giá trị tạm để xem được menu.
-// Tuần 2 map vai trò thật từ phiên đăng nhập: ADMIN -> "Admin", EMP -> "Viewer".
-export type Role = "Admin" | "PM" | "Viewer";
+type MenuItem = { key: string; label: string; roles: Role[] };
 
-const MENU = [
-  { key: "/",            label: "Dashboard",          roles: ["Admin", "PM", "Viewer"] },
-  { key: "/projects",    label: "Dự án",              roles: ["Admin", "PM", "Viewer"] },
-  { key: "/employees",   label: "Nhân viên",          roles: ["Admin", "PM"] },
-  { key: "/allocations", label: "Phân công",          roles: ["Admin", "PM"] },
-  { key: "/suggestions", label: "Đề xuất nhân sự",    roles: ["Admin", "PM"] },
-  { key: "/reports",     label: "Báo cáo",            roles: ["Admin", "PM", "Viewer"] },
-  { key: "/users",       label: "Người dùng",         roles: ["Admin"] },
-] as const;
+const MENU: MenuItem[] = [
+  { key: "/", label: "Tổng quan", roles: ["Admin", "ProjectManager", "Employee"] },
+  { key: "/projects", label: "Dự án", roles: ["Admin", "ProjectManager", "Employee"] },
+  { key: "/employees", label: "Nhân viên", roles: ["Admin", "ProjectManager"] },
+  { key: "/allocations", label: "Phân công", roles: ["Admin", "ProjectManager"] },
+  { key: "/suggestions", label: "Đề xuất nhân sự", roles: ["Admin", "ProjectManager"] },
+  { key: "/reports", label: "Báo cáo", roles: ["Admin", "ProjectManager", "Employee"] },
+  { key: "/users", label: "Người dùng", roles: ["Admin"] },
+];
 
-export function AppLayout({ role = "Admin" }: { role?: Role }) {
+const ROLE_LABEL: Record<Role, string> = {
+  Admin: "Quản trị",
+  ProjectManager: "Quản lý dự án",
+  Employee: "Nhân viên",
+};
+
+export function AppLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { session, logout } = useAuth();
+
+  // Khong co vai tro thi coi nhu Employee. An menu chi la hinh thuc,
+  // quyen that do API kiem.
+  const role: Role = session?.roles[0] ?? "Employee";
 
   const items = MENU
-    .filter((m) => (m.roles as readonly string[]).includes(role))
+    .filter((m) => m.roles.includes(role))
     .map((m) => ({ key: m.key, label: m.label }));
+
+  function handleLogout() {
+    logout();
+    navigate("/login", { replace: true });
+  }
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
@@ -58,6 +74,16 @@ export function AppLayout({ role = "Admin" }: { role?: Role }) {
           <span style={{ color: "var(--color-muted)" }}>
             Quản lý phân bổ nhân lực
           </span>
+          <div style={{ flex: 1 }} />
+          <Space size="middle">
+            <div style={{ textAlign: "right", lineHeight: 1.25 }}>
+              <div style={{ fontWeight: 600 }}>{session?.fullName}</div>
+              <div style={{ color: "var(--color-muted)", fontSize: 12 }}>
+                {ROLE_LABEL[role]}
+              </div>
+            </div>
+            <Button onClick={handleLogout}>Đăng xuất</Button>
+          </Space>
         </Layout.Header>
 
         <Layout.Content
