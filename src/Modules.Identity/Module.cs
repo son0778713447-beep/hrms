@@ -1,11 +1,12 @@
-﻿using Hrms.Modules.Identity.Data;
+﻿using Hrms.Modules.Identity.Auth;
+using Hrms.Modules.Identity.Data;
+using Hrms.Modules.Identity.Endpoints;
 using Hrms.Shared.Abstractions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Hrms.Modules.Identity.Auth;
 
 namespace Hrms.Modules.Identity;
 
@@ -40,5 +41,6 @@ public sealed class Module : IModule
 
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
+        AuthEndpoints.Map(app);
     }
 }
