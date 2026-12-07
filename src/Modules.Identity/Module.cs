@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Hrms.Modules.Identity.Auth;
 
 namespace Hrms.Modules.Identity;
 
@@ -32,6 +33,8 @@ public sealed class Module : IModule
         })
         .AddRoles<IdentityRole<Guid>>()
         .AddEntityFrameworkStores<AuthDbContext>();
+        services.Configure<JwtOptions>(config.GetSection(JwtOptions.SectionName));
+        services.AddScoped<TokenService>();
 
     }
 
