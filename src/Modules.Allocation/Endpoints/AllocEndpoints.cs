@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace Hrms.Modules.Allocation.Endpoints;
 
@@ -31,12 +32,16 @@ public static class AllocEndpoints
                     a.ProjectId,
                     a.AllocationPct,
                     a.FromDate,
-                    a.ToDate
+                    a.ToDate,
+                    a.OverrideNote,
+                    a.OverrideBy,
+                    a.OverrideAt
                 })
                 .ToListAsync(ct));
         })
             .WithName("ListAssignments")
-            .WithSummary("Danh sach phan cong dang hieu luc");
+            .WithSummary("Danh sach phan cong dang hieu luc")
+            .RequireAuthorization("AnyRole");
 
         g.MapGet("/workload", async (
                 string ids, DateOnly from, DateOnly to,
@@ -60,7 +65,8 @@ public static class AllocEndpoints
             return Results.Ok(await lookup.GetWorkloadAsync(parsed, from, to, ct));
         })
             .WithName("GetWorkload")
-            .WithSummary("Tai cua nhieu nhan vien trong mot khoang");
+            .WithSummary("Tai cua nhieu nhan vien trong mot khoang")
+            .RequireAuthorization("ManagerOrAdmin");
 
         g.MapGet("/projects/{projectId:guid}/workload", async (
                 Guid projectId, DateOnly from, DateOnly to,
@@ -75,13 +81,24 @@ public static class AllocEndpoints
                 projectId, from, to, ct));
         })
             .WithName("GetProjectWorkload")
-            .WithSummary("Tai cua toan bo nhan vien thuoc mot du an");
+            .WithSummary("Tai cua toan bo nhan vien thuoc mot du an")
+            .RequireAuthorization("ManagerOrAdmin");
 
         g.MapPost("/assignments", async (
                 CreateAssignmentRequest req,
+                HttpContext http,
                 AssignmentService svc, CancellationToken ct) =>
         {
-            var result = await svc.CreateAsync(req, ct);
+            // JwtBearer da doi "sub" thanh ClaimTypes.NameIdentifier.
+            var raw = http.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                      ?? http.User.FindFirstValue("sub");
+
+            if (!Guid.TryParse(raw, out var actorId))
+                return Results.Problem(title: "ACTOR_UNKNOWN",
+                    detail: "Token khong co ma nguoi dung.",
+                    statusCode: StatusCodes.Status401Unauthorized);
+
+            var result = await svc.CreateAsync(req, actorId, ct);
 
             if (result.Error is { } err)
             {
@@ -99,6 +116,7 @@ public static class AllocEndpoints
                 new { id = result.Id, warning = result.Warning });
         })
             .WithName("CreateAssignment")
-            .WithSummary("Tao phan cong moi, kiem du 10 quy tac");
+            .WithSummary("Tao phan cong moi, kiem du 10 quy tac")
+            .RequireAuthorization("ManagerOrAdmin");
     }
 }

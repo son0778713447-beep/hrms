@@ -94,4 +94,24 @@ public static class AssignmentRules
 
         return null;
     }
+
+    /// <summary>Ba cot override ghi cung mot luc, hoac khong ghi gi.</summary>
+    public sealed record OverrideStamp(string Note, DateTimeOffset At, Guid By);
+
+    /// <summary>
+    /// Quyet dinh ba cot override. Tach khoi service de test duoc
+    /// ma khong can database.
+    /// </summary>
+    public static OverrideStamp? ResolveOverride(
+        bool hasWarning, string? note, Guid actorId, DateTimeOffset now)
+    {
+        if (!hasWarning) return null;
+
+        // Endpoint da chan truong hop nay bang 401. Toi day la loi lap trinh.
+        if (actorId == Guid.Empty)
+            throw new ArgumentException("Thieu ma nguoi xac nhan.", nameof(actorId));
+
+        return new OverrideStamp(
+            (note ?? string.Empty).Trim(), now.ToUniversalTime(), actorId);
+    }
 }
