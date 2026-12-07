@@ -6,12 +6,22 @@ import { featureRoutes } from "./routes";
 import { Providers } from "./providers";
 import "@/shared/styles/tokens.css";
 import { AuthProvider } from "@/features/auth/AuthContext";
+import { RequireAuth } from "@/features/auth/RequireAuth";
+
+// /login khong duoc nam trong lop chan, neu khong se lap vo tan.
+const loginRoutes = featureRoutes.filter((r) => r.path === "/login");
+const appRoutes = featureRoutes.filter((r) => r.path !== "/login");
 
 const router = createBrowserRouter([
+  ...loginRoutes,
   {
     path: "/",
-    element: <AppLayout />,
-    children: featureRoutes,
+    element: (
+      <RequireAuth>
+        <AppLayout />
+      </RequireAuth>
+    ),
+    children: appRoutes,
   },
 ]);
 
