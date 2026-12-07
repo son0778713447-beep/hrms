@@ -46,6 +46,7 @@ public sealed class AllocDbContext(DbContextOptions<AllocDbContext> options)
                 .HasColumnName("override_note")
                 .HasMaxLength(500);
             e.Property(x => x.OverrideAt).HasColumnName("override_at");
+            e.Property(x => x.OverrideBy).HasColumnName("override_by");
 
             // Truy van tai luon loc theo nhan vien + khoang ngay,
             // nen index dat dung thu tu do.
