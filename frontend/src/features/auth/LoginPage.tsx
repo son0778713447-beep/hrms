@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { toApiError } from "@/shared/http/client";
 import "./LoginPage.css";
@@ -16,6 +16,7 @@ export default function LoginPage() {
 
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   function clearFieldError(field: keyof FieldErrors) {
     setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
@@ -36,7 +37,11 @@ export default function LoginPage() {
     setError(null);
     try {
       await login(userName, password);
-      navigate("/", { replace: true });
+      const state = location.state as { from?: unknown } | null;
+      const from = typeof state?.from === "string" ? state.from : null;
+      navigate(from && from.startsWith("/") && from !== "/login" ? from : "/", {
+        replace: true,
+      });
     } catch (err) {
       setError(toApiError(err).detail ?? "Tên đăng nhập hoặc mật khẩu không đúng.");
     } finally {
