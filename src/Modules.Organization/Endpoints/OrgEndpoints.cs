@@ -11,7 +11,9 @@ public static class OrgEndpoints
 {
     public static void Map(IEndpointRouteBuilder app)
     {
-        var g = app.MapGroup("/api/org").WithTags("Organization");
+        // Ca nhom doi dang nhap. Route nao can mo cong khai thi phai goi AllowAnonymous.
+        var g = app.MapGroup("/api/org").WithTags("Organization")
+            .RequireAuthorization("AnyRole");
 
         g.MapGet("/employees", async (OrgDbContext db, CancellationToken ct) =>
                 await db.Employees
@@ -74,6 +76,8 @@ public static class OrgEndpoints
                 parsed, from, to, ct));
         })
             .WithName("GetLeaveDays")
-            .WithSummary("Cac ngay nghi da duyet theo nhan vien");
+            .WithSummary("Cac ngay nghi da duyet theo nhan vien")
+            // Chat hon policy cua nhom: nhan vien khong duoc xem nghi cua nguoi khac.
+            .RequireAuthorization("ManagerOrAdmin");
     }
 }
