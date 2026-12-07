@@ -1,5 +1,6 @@
 ﻿using Hrms.Modules.Identity.Data;
 using Hrms.Shared.Abstractions;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -22,6 +23,16 @@ public sealed class Module : IModule
 
         services.AddDbContext<AuthDbContext>(o => o.UseSqlServer(cs, sql =>
             sql.MigrationsHistoryTable("__ef_migrations", "auth")));
+        services.AddIdentityCore<AuthUser>(o =>
+        {
+            o.Password.RequiredLength = 8;
+            o.Password.RequireDigit = true;
+            o.Password.RequireUppercase = true;
+            o.User.RequireUniqueEmail = true;
+        })
+        .AddRoles<IdentityRole<Guid>>()
+        .AddEntityFrameworkStores<AuthDbContext>();
+
     }
 
     public void MapEndpoints(IEndpointRouteBuilder app)

@@ -35,6 +35,9 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+if (app.Environment.IsDevelopment())
+    await Hrms.Modules.Identity.Auth.AuthSeeder.SeedAsync(app.Services);
+
 
 if (app.Environment.IsDevelopment())
 {

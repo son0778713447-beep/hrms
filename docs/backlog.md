@@ -104,6 +104,25 @@
 - **Vì sao:** dictionary `Guid → %` không chở được tên/phòng ban, khoảng ngày, thời điểm tính và danh sách dự án thiếu người. Đây là DTO của Reporting, **không đưa vào `Hrms.Shared/Contracts`**.
 - **Ảnh hưởng ai:** Reporting (Quân) implement; frontend dùng ở tuần 4.
 
+### BL-13 — Ghi nhận khi bỏ qua cảnh báo BR-08 (GVHD hỏi)
+
+- **Đổi gì:** thêm `override_note` (nvarchar 500), `override_by` (Guid), `override_at` (datetimeoffset) vào `alloc.assignments`. `POST /api/alloc/assignments` nhận thêm `overrideNote`; request nào sinh cảnh báo mà thiếu note thì trả 409 `OVERRIDE_NOTE_REQUIRED`. Chỉ áp cho BR-08 — BR-01/04/05/06/07 là ràng buộc dữ liệu, bỏ qua không có nghĩa.
+- **Vì sao:** GVHD hỏi hai lần (mục BR-05 và BR-06 trong báo cáo): bỏ qua cảnh báo thì cơ chế ghi log/override note xử lý thế nào trong DB. Hiện `alloc.assignments` có 9 cột, không cột nào nhớ lần lưu đó đã cảnh báo. Cảnh báo trả về trong response rồi mất.
+- **Chưa làm:** đã chốt để buổi riêng Sơn + An, không làm trong tuần 2. Chọn hướng ba cột, **không** làm bảng `assignment_audit` — bảng audit là việc của tuần sau nếu còn thời gian.
+- **Ảnh hưởng ai:** An implement (module Allocation); Sơn viết mục báo cáo; Quân thêm ô nhập lý do vào form phân công.
+
+### BL-14 — Cảnh báo BR-08 phải nêu ngày cụ thể
+
+- **Đổi gì:** `AssignmentService` dòng 83–85 đang trả `"Phan cong trung 3 ngay nghi phep da duyet."` — có số ngày, không có ngày nào. Trả kèm danh sách ngày `["2026-12-20","2026-12-21","2026-12-22"]`.
+- **Vì sao:** người quản lý không kiểm được cảnh báo nếu không biết trùng ngày nào; cũng không dùng lại được cho BL-13 (ô nhập lý do cần hiện đúng ngày đang trùng).
+- **Ảnh hưởng ai:** An sửa service; Quân hiển thị danh sách ngày trong thông báo.
+
+### BL-15 — Ba chỗ trả 500 khi tham số sai (module Allocation)
+
+- **Đổi gì:** `AllocEndpoints.cs` dòng 46 dùng `Guid.Parse` trần → đổi `Guid.TryParse`, trả 400. Endpoint danh sách trả `Location` header trỏ route không tồn tại → bỏ hoặc trỏ đúng. Kiểm `from > to` trước khi vào service.
+- **Vì sao:** cùng loại lỗi đã sửa ở `/api/org/leave-days` (commit `34eb006`); Allocation còn nguyên.
+- **Ảnh hưởng ai:** An.
+
 ## Mẫu tin nhắn khi thực sự cần đổi contract
 
 ```text
