@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using Hrms.Modules.Allocation.Domain;
 
 namespace Hrms.Modules.Allocation.Endpoints;
 
@@ -16,36 +17,62 @@ public static class AllocEndpoints
         var g = app.MapGroup("/api/alloc").WithTags("Allocation");
 
         g.MapGet("/assignments", async (
-                Guid? employeeId, AllocDbContext db, CancellationToken ct) =>
+                Guid? employeeId, HttpContext http, IProjectLookup projects,
+                AllocDbContext db, CancellationToken ct) =>
         {
+            var (scope, error) = await ReadScopeAsync(http, projects, ct);
+            if (scope is null) return error!;
+
             var q = db.Assignments.AsNoTracking().Where(a => a.IsActive);
+
+            if (scope.IsProjectManager)
+            {
+                var projectIds = scope.ProjectIds.ToList();   // EF can List<Guid>
+                q = q.Where(a => projectIds.Contains(a.ProjectId));
+            }
+            else if (!scope.IsAdmin)   // Employee
+            {
+                if (employeeId is { } asked && asked != scope.EmployeeId)
+                    return Results.Problem(title: "OUT_OF_SCOPE",
+                        detail: "Ban chi duoc xem phan cong cua chinh minh.",
+                        statusCode: StatusCodes.Status403Forbidden);
+
+                var me = scope.EmployeeId;
+                q = q.Where(a => a.EmployeeId == me);
+            }
 
             if (employeeId is { } id)
                 q = q.Where(a => a.EmployeeId == id);
 
-            return Results.Ok(await q
+            var rows = await q
                 .OrderBy(a => a.FromDate)
-                .Select(a => new
-                {
-                    a.Id,
-                    a.EmployeeId,
-                    a.ProjectId,
-                    a.AllocationPct,
-                    a.FromDate,
-                    a.ToDate,
-                    a.OverrideNote,
-                    a.OverrideBy,
-                    a.OverrideAt
-                })
-                .ToListAsync(ct));
+                .Select(a => new AssignmentListItem(
+                    a.Id, a.ProjectId, a.EmployeeId, a.AllocationPct,
+                    a.FromDate, a.ToDate,
+                    a.OverrideNote, a.OverrideBy, a.OverrideAt))
+                .ToListAsync(ct);
+
+            // Ghi chu override la noi bo cua quan ly: Employee khong duoc thay.
+            if (!scope.IsAdmin && !scope.IsProjectManager)
+                rows = rows
+                    .Select(r => r with
+                    {
+                        OverrideNote = null,
+                        OverrideBy = null,
+                        OverrideAt = null
+                    })
+                    .ToList();
+
+            return Results.Ok(rows);
         })
             .WithName("ListAssignments")
-            .WithSummary("Danh sach phan cong dang hieu luc")
+            .WithSummary("Danh sach phan cong dang hieu luc, theo pham vi")
             .RequireAuthorization("AnyRole");
 
         g.MapGet("/workload", async (
-                string ids, DateOnly from, DateOnly to,
-                IAllocationLookup lookup, CancellationToken ct) =>
+            string ids, DateOnly from, DateOnly to,
+            HttpContext http, IProjectLookup projects, AllocDbContext db,
+            IAllocationLookup lookup, CancellationToken ct) =>
         {
             var parsed = new List<Guid>();
             foreach (var s in ids.Split(',', StringSplitOptions.RemoveEmptyEntries))
@@ -62,6 +89,26 @@ public static class AllocEndpoints
                     detail: "Khoang hoi toi da 366 ngay.",
                     statusCode: StatusCodes.Status400BadRequest);
 
+            var (scope, error) = await ReadScopeAsync(http, projects, ct);
+            if (scope is null) return error!;
+
+            if (scope.IsProjectManager)
+            {
+                var projectIds = scope.ProjectIds.ToList();
+                var allowed = await db.Assignments.AsNoTracking()
+                    .Where(a => a.IsActive && projectIds.Contains(a.ProjectId))
+                    .Select(a => a.EmployeeId)
+                    .Distinct()
+                    .ToListAsync(ct);
+
+                var outside = ScopeRules.OutsideScope(parsed, allowed);
+                if (outside.Count > 0)
+                    return Results.Problem(title: "OUT_OF_SCOPE",
+                        detail: "Khong co quyen xem tai cua: "
+                                + string.Join(", ", outside.Take(3)),
+                        statusCode: StatusCodes.Status403Forbidden);
+            }
+
             return Results.Ok(await lookup.GetWorkloadAsync(parsed, from, to, ct));
         })
             .WithName("GetWorkload")
@@ -69,9 +116,18 @@ public static class AllocEndpoints
             .RequireAuthorization("ManagerOrAdmin");
 
         g.MapGet("/projects/{projectId:guid}/workload", async (
-                Guid projectId, DateOnly from, DateOnly to,
-                IAllocationLookup lookup, CancellationToken ct) =>
+            Guid projectId, DateOnly from, DateOnly to,
+            HttpContext http, IProjectLookup projects,
+            IAllocationLookup lookup, CancellationToken ct) =>
         {
+            var (scope, error) = await ReadScopeAsync(http, projects, ct);
+            if (scope is null) return error!;
+
+            if (scope.IsProjectManager && !scope.ProjectIds.Contains(projectId))
+                return Results.Problem(title: "OUT_OF_SCOPE",
+                    detail: "Ban khong quan ly du an nay.",
+                    statusCode: StatusCodes.Status403Forbidden);
+
             if (to.DayNumber - from.DayNumber + 1 > 366)
                 return Results.Problem(title: "RANGE_TOO_LONG",
                     detail: "Khoang hoi toi da 366 ngay.",
@@ -85,20 +141,20 @@ public static class AllocEndpoints
             .RequireAuthorization("ManagerOrAdmin");
 
         g.MapPost("/assignments", async (
-                CreateAssignmentRequest req,
-                HttpContext http,
-                AssignmentService svc, CancellationToken ct) =>
+            CreateAssignmentRequest req,
+            HttpContext http, IProjectLookup projects,
+            AssignmentService svc, CancellationToken ct) =>
         {
-            // JwtBearer da doi "sub" thanh ClaimTypes.NameIdentifier.
-            var raw = http.User.FindFirstValue(ClaimTypes.NameIdentifier)
-                      ?? http.User.FindFirstValue("sub");
+            var (scope, error) = await ReadScopeAsync(http, projects, ct);
+            if (scope is null) return error!;
 
-            if (!Guid.TryParse(raw, out var actorId))
-                return Results.Problem(title: "ACTOR_UNKNOWN",
-                    detail: "Token khong co ma nguoi dung.",
-                    statusCode: StatusCodes.Status401Unauthorized);
+            if (scope.IsProjectManager && !scope.ProjectIds.Contains(req.ProjectId))
+                return Results.Problem(title: "OUT_OF_SCOPE",
+                    detail: "Ban khong quan ly du an nay.",
+                    statusCode: StatusCodes.Status403Forbidden);
 
-            var result = await svc.CreateAsync(req, actorId, ct);
+            // override_by luon la sub (ma tai khoan), khong phai emp_id.
+            var result = await svc.CreateAsync(req, scope.ActorId, ct);
 
             if (result.Error is { } err)
             {
@@ -119,4 +175,49 @@ public static class AllocEndpoints
             .WithSummary("Tao phan cong moi, kiem du 10 quy tac")
             .RequireAuthorization("ManagerOrAdmin");
     }
+
+    private sealed record AllocScope(
+        bool IsAdmin, bool IsProjectManager,
+        Guid ActorId,                       // claim sub: dung cho override_by
+        Guid? EmployeeId,                   // claim emp_id: dung de tra pham vi
+        IReadOnlyCollection<Guid> ProjectIds);
+
+    private static async Task<(AllocScope? Scope, IResult? Error)> ReadScopeAsync(
+        HttpContext http, IProjectLookup projects, CancellationToken ct)
+    {
+        var user = http.User;
+
+        // JwtBearer da doi "sub" thanh ClaimTypes.NameIdentifier.
+        var raw = user.FindFirstValue(ClaimTypes.NameIdentifier)
+                  ?? user.FindFirstValue("sub");
+        if (!Guid.TryParse(raw, out var actorId))
+            return (null, Results.Problem(title: "ACTOR_UNKNOWN",
+                detail: "Token khong co ma nguoi dung.",
+                statusCode: StatusCodes.Status401Unauthorized));
+
+        // Admin kiem TRUOC: tai khoan co ca hai role van khong bi gioi han,
+        // va khong can emp_id.
+        if (user.IsInRole("Admin"))
+            return (new AllocScope(true, false, actorId, null, []), null);
+
+        // PM va Employee deu phai noi voi ho so nhan vien.
+        if (!Guid.TryParse(user.FindFirstValue("emp_id"), out var empId))
+            return (null, Results.Problem(title: "EMPLOYEE_NOT_LINKED",
+                detail: "Tai khoan chua noi voi ho so nhan vien, lien he Admin.",
+                statusCode: StatusCodes.Status403Forbidden));
+
+        if (user.IsInRole("ProjectManager"))
+        {
+            var mine = await projects.GetByManagerAsync(empId, ct);   // Guid NHAN VIEN
+            return (new AllocScope(false, true, actorId, empId,
+                mine.Select(p => p.Id).ToList()), null);
+        }
+
+        // Employee
+        return (new AllocScope(false, false, actorId, empId, []), null);
+    }
 }
+public sealed record AssignmentListItem(
+    Guid Id, Guid ProjectId, Guid EmployeeId, decimal AllocationPct,
+    DateOnly FromDate, DateOnly ToDate,
+    string? OverrideNote, Guid? OverrideBy, DateTimeOffset? OverrideAt);
