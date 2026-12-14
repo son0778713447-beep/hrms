@@ -92,6 +92,46 @@ public sealed class AllocationLookup(AllocDbContext db) : IAllocationLookup
         return await GetWorkloadAsync(employeeIds, from, to, ct);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyDictionary<Guid, WorkloadSnapshot>>>
+        GetWorkloadForProjectsAsync(
+            IReadOnlyCollection<Guid> projectIds, DateOnly from, DateOnly to,
+            CancellationToken ct = default)
+    {
+        var result = new Dictionary<Guid, IReadOnlyDictionary<Guid, WorkloadSnapshot>>();
+
+        if (projectIds.Count == 0 || from > to)
+            return result;
+
+        if (to.DayNumber - from.DayNumber + 1 > MaxRangeDays)
+            throw new ArgumentOutOfRangeException(nameof(to), "Khoang hoi toi da 366 ngay.");
+
+        var ids = projectIds.Distinct().ToList();
+        foreach (var id in ids)
+            result[id] = new Dictionary<Guid, WorkloadSnapshot>();
+
+        var rows = await db.Assignments
+            .AsNoTracking()
+            .Where(a => ids.Contains(a.ProjectId) && a.IsActive
+                        && a.FromDate <= to && a.ToDate >= from)
+            .Select(a => new { a.ProjectId, a.EmployeeId })
+            .ToListAsync(ct);
+
+        if (rows.Count == 0)
+            return result;
+
+        // Tai tra ve la tai TOAN BO cua nguoi do, khong phai phan trong du an.
+        var employeeIds = rows.Select(r => r.EmployeeId).Distinct().ToList();
+        var workloads = await GetWorkloadAsync(employeeIds, from, to, ct);
+
+        foreach (var group in rows.GroupBy(r => r.ProjectId))
+            result[group.Key] = group
+                .Select(r => r.EmployeeId)
+                .Distinct()
+                .Where(workloads.ContainsKey)
+                .ToDictionary(id => id, id => workloads[id]);
+
+        return result;
+    }
 
     /// <summary>Nguong theo hop dong: Normal duoi 90, Warning 90..100, Overload tren 100.</summary>
     private static WorkloadLevel LevelOf(decimal total)
