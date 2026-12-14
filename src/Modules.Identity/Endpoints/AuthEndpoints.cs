@@ -13,7 +13,8 @@ public sealed record LoginRequest(string UserName, string Password);
 public sealed record LoginResponse(
     string AccessToken, DateTimeOffset ExpiresAt, string FullName, IReadOnlyList<string> Roles);
 
-public sealed record MeResponse(Guid Id, string FullName, string Email, IReadOnlyList<string> Roles);
+public sealed record MeResponse(
+    Guid Id, string FullName, string Email, IReadOnlyList<string> Roles, Guid? EmployeeId);
 
 public static class AuthEndpoints
 {
@@ -39,7 +40,8 @@ public static class AuthEndpoints
 
             var roles = await users.GetRolesAsync(user);
             var (accessToken, expiresAt) = tokens.Create(
-                user.Id, user.FullName, user.Email ?? string.Empty, roles.ToList());
+                user.Id, user.FullName, user.Email ?? string.Empty, roles.ToList(),
+                user.EmployeeId);
 
             return Results.Ok(new LoginResponse(
                 accessToken, expiresAt, user.FullName, roles.ToList()));
@@ -64,7 +66,8 @@ public static class AuthEndpoints
 
             var roles = await users.GetRolesAsync(user);
             return Results.Ok(new MeResponse(
-                user.Id, user.FullName, user.Email ?? string.Empty, roles.ToList()));
+                user.Id, user.FullName, user.Email ?? string.Empty, roles.ToList(),
+                user.EmployeeId));
         })
         .RequireAuthorization()
         .WithName("Me")

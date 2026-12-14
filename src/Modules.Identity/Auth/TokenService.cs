@@ -11,7 +11,8 @@ public sealed class TokenService(IOptions<JwtOptions> options)
     private readonly JwtOptions _options = options.Value;
 
     public (string Token, DateTimeOffset ExpiresAt) Create(
-        Guid userId, string fullName, string email, IReadOnlyList<string> roles)
+        Guid userId, string fullName, string email, IReadOnlyList<string> roles,
+        Guid? employeeId = null)
     {
         var now = DateTimeOffset.UtcNow;
         var expires = now.AddMinutes(_options.ExpiryMinutes);
@@ -30,6 +31,10 @@ public sealed class TokenService(IOptions<JwtOptions> options)
 
         foreach (var role in roles)
             claims.Add(new Claim("role", role));
+
+        // Claim ngan, giong quy uoc sub/unique_name. Doc lai bang FindFirstValue("emp_id").
+        if (employeeId is { } eid)
+            claims.Add(new Claim("emp_id", eid.ToString()));
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.SigningKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);

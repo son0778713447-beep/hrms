@@ -138,4 +138,24 @@ public sealed class TokenServiceTests
         Assert.ThrowsAny<SecurityTokenException>(
             () => new JwtSecurityTokenHandler().ValidateToken(broken, Parameters(KeyA), out _));
     }
+
+    [Fact]
+    public void Create_CoEmpIdKhiTruyenVao()
+    {
+        var employeeId = Guid.Parse("22222222-2222-2222-2222-222222222203");
+
+        var (token, _) = Service().Create(UserId, "Son", "a@b.c", Roles, employeeId);
+
+        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
+        Assert.Equal(employeeId.ToString(), jwt.Claims.Single(c => c.Type == "emp_id").Value);
+    }
+
+    [Fact]
+    public void Create_KhongCoEmpIdKhiNull()
+    {
+        var (token, _) = Service().Create(UserId, "Son", "a@b.c", Roles, null);
+
+        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
+        Assert.DoesNotContain(jwt.Claims, c => c.Type == "emp_id");
+    }
 }

@@ -17,6 +17,7 @@ public sealed class AuthDbContext(DbContextOptions<AuthDbContext> options)
         {
             b.ToTable("users");
             b.Property(x => x.FullName).HasMaxLength(200).IsRequired();
+            b.Property(x => x.EmployeeId).HasColumnName("employee_id");
             b.HasIndex(x => x.NormalizedUserName).IsUnique();
         });
 
