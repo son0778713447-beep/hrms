@@ -46,4 +46,15 @@ public sealed class EmployeeLookup(OrgDbContext db) : IEmployeeLookup
                 e.JoinedDate))
             .ToListAsync(ct);
     }
+    // Code la chuoi nen NV0010 dung truoc NV002; du lieu mau it nen chap nhan.
+    public async Task<IReadOnlyList<EmployeeSnapshot>> GetActiveAsync(
+        CancellationToken ct = default)
+        => await db.Employees
+            .AsNoTracking()
+            .Where(e => e.IsActive)
+            .OrderBy(e => e.Code)
+            .Select(e => new EmployeeSnapshot(
+                e.Id, e.Code, e.FullName, e.DepartmentId,
+                e.Department.Name, e.PositionName, e.IsActive, e.JoinedDate))
+            .ToListAsync(ct);
 }
