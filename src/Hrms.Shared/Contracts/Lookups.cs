@@ -28,6 +28,9 @@ public interface IEmployeeLookup
     /// <summary>Lay mot nhan vien. Null neu khong ton tai.</summary>
     Task<EmployeeSnapshot?> GetAsync(Guid id, CancellationToken ct = default);
 
+    /// <summary>Nhan vien dang lam viec (IsActive). Sap theo Code.</summary>
+    Task<IReadOnlyList<EmployeeSnapshot>> GetActiveAsync(CancellationToken ct = default);
+
     /// <summary>
     /// Lay nhieu nhan vien cung luc - mot query, khong phai N query.
     /// Id khong ton tai thi khong co trong ket qua, khong nem loi.
@@ -54,6 +57,17 @@ public interface IProjectLookup
     /// khong con IsActiveAsync.
     /// </summary>
     Task<ProjectSnapshot?> GetAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>Du an dang hieu luc (IsActive). Sap theo Code.</summary>
+    Task<IReadOnlyList<ProjectSnapshot>> GetActiveAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Du an dang hieu luc ma nguoi nay phu trach (ProjectManagerId = managerId).
+    /// Sap theo Code. Nguoi khong phu trach du an nao tra danh sach rong.
+    /// Dung de gioi han pham vi doc cua ProjectManager, khong thay cho phan quyen.
+    /// </summary>
+    Task<IReadOnlyList<ProjectSnapshot>> GetByManagerAsync(
+        Guid managerId, CancellationToken ct = default);
 }
 
 /// <summary>Yeu cau ky nang cua du an - dau vao cua thuat toan cham diem.</summary>
@@ -62,6 +76,14 @@ public interface IProjectRequirementLookup
     /// <summary>Ky nang du an can, kem cap toi thieu va trong so.</summary>
     Task<IReadOnlyList<ProjectRequirementSnapshot>> GetRequirementsAsync(
         Guid projectId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Yeu cau ky nang cua nhieu du an trong mot query.
+    /// Du an khong co yeu cau nao van co key voi danh sach rong.
+    /// Danh sach rong tra dictionary rong. Id trung lap xu ly mot lan.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<ProjectRequirementSnapshot>>> GetRequirementsAsync(
+        IReadOnlyCollection<Guid> projectIds, CancellationToken ct = default);
 }
 
 /// <summary>Ngay nghi phep da duyet cua nhan vien.</summary>
@@ -101,4 +123,21 @@ public interface IAllocationLookup
     Task<IReadOnlyDictionary<Guid, WorkloadSnapshot>> GetProjectWorkloadAsync(
         Guid projectId,
         DateOnly from, DateOnly to, CancellationToken ct = default);
+
+    /// <summary>
+    /// Tai cua nhan vien theo tung du an trong mot khoang.
+    /// Ket qua: projectId -> (employeeId -> tai TOAN BO cua nguoi do,
+    /// khong phai rieng phan trong du an). Nho vay PM nhin duoc nguoi trong
+    /// du an minh quan ly co bi qua tai hay khong.
+    /// Du an khong co phan cong tra dictionary rong.
+    /// Id trung lap xu ly mot lan.
+    /// Danh sach rong hoac from &gt; to tra dictionary rong.
+    /// Khoang toi da 366 ngay, qua thi nem ArgumentOutOfRangeException.
+    /// </summary>
+    // Than mac dinh tam thoi de build khong do; module Allocation se implement.
+    Task<IReadOnlyDictionary<Guid, IReadOnlyDictionary<Guid, WorkloadSnapshot>>>
+        GetWorkloadForProjectsAsync(
+            IReadOnlyCollection<Guid> projectIds, DateOnly from, DateOnly to,
+            CancellationToken ct = default)
+        => throw new NotImplementedException();
 }
