@@ -15,18 +15,19 @@
 
 | Mã | Nội dung | Loại | Ảnh hưởng chính | Tuần |
 |---|---|---|---|---|
-| BL-01 | Batch kỹ năng nhiều nhân viên | Contract | Organization (Sơn) → Suggestion (An) | 4 |
-| BL-02 | Batch yêu cầu nhiều dự án | Contract | Projects (Sơn) → Suggestion/Reporting | 4 |
-| BL-03 | Tải công việc theo nhiều dự án (PM) | Contract | Allocation (An) → Reporting (Quân) | 4 |
+| BL-01 | Batch kỹ năng nhiều nhân viên | Contract | Organization (Sơn) → Suggestion (An) | Dời tuần 5 |
+| BL-02 | Batch yêu cầu nhiều dự án | Contract | Projects (Sơn) → Suggestion/Reporting | Có trong v0.2 |
+| BL-03 | Tải công việc theo nhiều dự án (PM) | Contract | Allocation (An) → Reporting (Quân) | Có trong v0.2 |
 | BL-04 | `WorkloadLevel` thay cho `string Level` | Contract | An, Quân, Sơn | 4 |
 | BL-05 | `JoinedDate` trong `EmployeeSnapshot` | Contract | Organization (Sơn) → Suggestion (An) | 4 |
 | BL-06 | Vai trò cần tuyển trong requirement | Contract | Projects (Sơn) → Suggestion (An) | 4 |
 | BL-07 | `ILeaveLookup` — danh sách ngày nghỉ đã duyệt | Contract | Organization (Sơn) → Suggestion (An) | 4 |
-| BL-08 | `GetActiveAsync` — nhân viên đang làm | Contract | Organization (Sơn) → Reporting (Quân) | 4 |
-| BL-09 | Enum `ProjectStatus` + `ProjectManagerId` | Contract | Projects (Sơn) → Reporting | 4 |
+| BL-08 | `GetActiveAsync` — nhân viên đang làm | Contract | Organization (Sơn) → Reporting (Quân) | Có trong v0.2 |
+| BL-09 | Enum `ProjectStatus` + `ProjectManagerId` | Contract | Projects (Sơn) → Reporting | Enum dời tuần 5 |
 | BL-10 | Phân biệt không tồn tại / đã nghỉ / đã đóng | Contract | Mọi module gọi lookup | 4 |
 | BL-11 | Quy tắc biên của khoảng ngày và danh sách id | Contract | An, Sơn, Quân | 4 |
 | BL-12 | DTO dashboard (API, không phải contract) | API | Reporting (Quân) + frontend | 4 |
+| BL-16 | `GetByManagerAsync`: dự án theo người phụ trách | Contract | Projects (Sơn) → Allocation (An), Reporting (Quân) | Có trong v0.2 |
 
 ## Chi tiết
 
@@ -35,18 +36,21 @@
 - **Đổi gì:** thêm overload `GetSkillsAsync(IReadOnlyCollection<Guid> employeeIds, ...)` trả `IReadOnlyDictionary<Guid, IReadOnlyList<EmployeeSkillSnapshot>>`; giữ nguyên hàm lẻ cho màn hồ sơ.
 - **Vì sao:** WF-07 chấm điểm toàn bộ ứng viên. Gọi từng người là N query, vi phạm quy tắc "không gọi database trong vòng lặp" (mục 4.9).
 - **Ảnh hưởng ai:** Organization (Sơn) implement; Suggestion (An) gọi. Không ảnh hưởng frontend tuần 1.
+- **Trạng thái:** dời tuần 5, làm cùng Suggestion vì tuần 4 chưa có nơi gọi.
 
 ### BL-02 — Batch yêu cầu nhiều dự án
 
 - **Đổi gì:** thêm overload `GetRequirementsAsync(IReadOnlyCollection<Guid> projectIds, ...)` trả dictionary theo `projectId`.
 - **Vì sao:** màn "Dự án thiếu người" cần yêu cầu kỹ năng của nhiều dự án cùng lúc; hiện phải gọi từng dự án.
 - **Ảnh hưởng ai:** Projects (Sơn) implement; Suggestion (An) và Reporting (Quân) gọi.
+- **Trạng thái:** có trong v0.2.
 
 ### BL-03 — Tải công việc theo nhiều dự án (PM)
 
 - **Đổi gì:** thêm `GetWorkloadForProjectsAsync(IReadOnlyCollection<Guid> projectIds, DateOnly from, DateOnly to, ...)`.
 - **Vì sao:** một PM thường phụ trách 3–5 dự án. `GetProjectWorkloadAsync` chỉ nhận 1 dự án, dashboard PM phải gọi lặp N lần.
 - **Ảnh hưởng ai:** Allocation (An) implement; Reporting (Quân) gọi. Cần chốt PM chỉ thấy dự án mình phụ trách.
+- **Trạng thái:** có trong v0.2 (chữ ký); Allocation implement trong tuần 4.
 
 ### BL-04 — `WorkloadLevel` thay cho `string Level`
 
@@ -79,6 +83,7 @@
 - **Đổi gì:** thêm `GetActiveAsync(CancellationToken)` trả `IReadOnlyList<EmployeeSnapshot>`.
 - **Vì sao:** dashboard cần đếm tổng/đang hoạt động; WF-07 cần toàn bộ ứng viên làm đầu vào bộ lọc cứng. Hiện chỉ có `GetAsync(id)`, `GetManyAsync(ids)`, `ExistsAsync(id)`.
 - **Ảnh hưởng ai:** Organization (Sơn) implement; Reporting (Quân) và Suggestion (An) dùng.
+- **Trạng thái:** có trong v0.2.
 
 ### BL-09 — Enum `ProjectStatus` + `ProjectManagerId`
 
@@ -86,6 +91,7 @@
 - **Vì sao:** so sánh chuỗi dễ sai; `ProjectManagerId` cho phép kiểm tra phạm vi PM ngay từ snapshot thay vì query chéo module.
 - **Chặn việc gì:** lọc phân công theo dự án của PM trong module Allocation (`GET /api/alloc/assignments` và hai endpoint workload hiện trả dữ liệu mọi dự án cho PM). `ProjectManagerId` đã có trong `ProjectSnapshot` từ tuần 2 nên chỉ còn thiếu bước lọc; không phải sửa `Hrms.Shared`. Xem `docs/alloc-week3.md` (T3-A5). Gắn với BL-03.
 - **Ảnh hưởng ai:** Projects (Sơn) implement; Allocation (An) và Reporting (Quân) dùng. Breaking change.
+- **Trạng thái:** enum dời tuần 5; `ProjectManagerId` đã có từ tuần 2.
 
 ### BL-10 — Phân biệt không tồn tại / đã nghỉ / đã đóng
 
@@ -123,6 +129,13 @@
 - **Đổi gì:** `AllocEndpoints.cs` dòng 46 dùng `Guid.Parse` trần → đổi `Guid.TryParse`, trả 400. Endpoint danh sách trả `Location` header trỏ route không tồn tại → bỏ hoặc trỏ đúng. Kiểm `from > to` trước khi vào service.
 - **Vì sao:** cùng loại lỗi đã sửa ở `/api/org/leave-days` (commit `34eb006`); Allocation còn nguyên.
 - **Ảnh hưởng ai:** An.
+
+### BL-16 — `GetByManagerAsync`: dự án theo người phụ trách
+
+- **Đổi gì:** thêm `IProjectLookup.GetByManagerAsync(Guid managerId, CancellationToken)` trả các dự án đang hiệu lực mà người này phụ trách.
+- **Vì sao:** giới hạn phạm vi PM cần tập dự án của một người; trước đó chỉ có `GetAsync(id)`.
+- **Ảnh hưởng ai:** Projects (Sơn) implement; Allocation (An) và Reporting (Quân) gọi. Chỉ thêm, không breaking.
+- **Trạng thái:** có trong v0.2.
 
 ## Mẫu tin nhắn khi thực sự cần đổi contract
 
