@@ -12,7 +12,8 @@ internal static class SeedData
     private static readonly Guid P2 = Guid.Parse("55555555-5555-5555-5555-555555555502");
     private static readonly Guid P3 = Guid.Parse("55555555-5555-5555-5555-555555555503");
  
-    private static readonly Guid Manager = Guid.Parse("22222222-2222-2222-2222-222222222201");
+    private static readonly Guid Manager1 = Guid.Parse("22222222-2222-2222-2222-222222222201"); // NV001
+    private static readonly Guid Manager2 = Guid.Parse("22222222-2222-2222-2222-222222222202"); // NV002
  
     private static readonly Guid Sk1 = Guid.Parse("33333333-3333-3333-3333-333333333301");
     private static readonly Guid Sk2 = Guid.Parse("33333333-3333-3333-3333-333333333302");
@@ -30,7 +31,7 @@ internal static class SeedData
                 Status = "DangChay",
                 StartDate = new DateOnly(2026, 12, 1),
                 EndDate = new DateOnly(2027, 3, 31),
-                ProjectManagerId = Manager,
+                ProjectManagerId = Manager1,
                 RequiredPositionName = null,
                 IsActive = true
             },
@@ -42,7 +43,7 @@ internal static class SeedData
                 Status = "DangChay",
                 StartDate = new DateOnly(2026, 12, 15),
                 EndDate = new DateOnly(2027, 2, 28),
-                ProjectManagerId = Manager,
+                ProjectManagerId = Manager2,
                 RequiredPositionName = "Lập trình viên backend",
                 IsActive = true
             },
@@ -54,7 +55,7 @@ internal static class SeedData
                 Status = "Nhap",
                 StartDate = new DateOnly(2027, 1, 1),
                 EndDate = new DateOnly(2027, 2, 28),
-                ProjectManagerId = Manager,
+                ProjectManagerId = Manager1,
                 RequiredPositionName = null,
                 IsActive = true
             });

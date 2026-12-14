@@ -102,7 +102,7 @@ namespace Hrms.Modules.Projects.Migrations
                             EndDate = new DateOnly(2027, 2, 28),
                             IsActive = true,
                             Name = "Cổng thông tin nội bộ",
-                            ProjectManagerId = new Guid("22222222-2222-2222-2222-222222222201"),
+                            ProjectManagerId = new Guid("22222222-2222-2222-2222-222222222202"),
                             RequiredPositionName = "Lập trình viên backend",
                             StartDate = new DateOnly(2026, 12, 15),
                             Status = "DangChay"
