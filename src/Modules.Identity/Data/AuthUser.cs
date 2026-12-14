@@ -14,4 +14,10 @@ public sealed class AuthUser : IdentityUser<Guid>
     public bool IsActive { get; set; } = true;
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>
+    /// Ma nhan vien tuong ung trong org.employees. Tham chieu logic,
+    /// khong co khoa ngoai vi khac schema. Null voi tai khoan khong phai nhan vien.
+    /// </summary>
+    public Guid? EmployeeId { get; set; }
 }
