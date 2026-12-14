@@ -131,9 +131,10 @@ public sealed class TokenServiceTests
     {
         var (token, _) = Service().Create(UserId, "Son", "a@b.c", Roles);
 
-        // Doi ky tu cuoi cua phan chu ky, giu nguyen do dai.
-        var last = token[^1];
-        var broken = token[..^1] + (last == 'A' ? 'B' : 'A');
+        // Doi ky tu DAU cua phan chu ky, giu nguyen do dai. Khong doi ky tu cuoi:
+        // no chi mang 4 bit that, doi A thanh B thi chu ky giai ma ra y nguyen.
+        var i = token.LastIndexOf('.') + 1;
+        var broken = token[..i] + (token[i] == 'A' ? 'B' : 'A') + token[(i + 1)..];
 
         Assert.ThrowsAny<SecurityTokenException>(
             () => new JwtSecurityTokenHandler().ValidateToken(broken, Parameters(KeyA), out _));
