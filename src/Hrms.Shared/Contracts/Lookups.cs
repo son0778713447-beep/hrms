@@ -35,6 +35,9 @@ public interface IEmployeeLookup
     /// Lay nhieu nhan vien cung luc - mot query, khong phai N query.
     /// Id khong ton tai thi khong co trong ket qua, khong nem loi.
     /// Danh sach rong tra danh sach rong.
+    /// Id trung lap xu ly mot lan.
+    /// Khac GetWorkloadAsync (luon co key cho moi id): day la co y, vi ham nay
+    /// tra ho so, khong co ho so thi khong co gi de tra.
     /// </summary>
     Task<IReadOnlyList<EmployeeSnapshot>> GetManyAsync(
         IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
@@ -65,6 +68,7 @@ public interface IProjectLookup
     /// Du an dang hieu luc ma nguoi nay phu trach (ProjectManagerId = managerId).
     /// Sap theo Code. Nguoi khong phu trach du an nao tra danh sach rong.
     /// Dung de gioi han pham vi doc cua ProjectManager, khong thay cho phan quyen.
+    /// managerId la Id NHAN VIEN (claim emp_id), khong phai Id tai khoan (claim sub).
     /// </summary>
     Task<IReadOnlyList<ProjectSnapshot>> GetByManagerAsync(
         Guid managerId, CancellationToken ct = default);
@@ -93,6 +97,9 @@ public interface ILeaveLookup
     /// Danh sach tung ngay nghi da duyet trong khoang, theo tung nhan vien.
     /// Dung cho tieu chi S2 (so ngay = Count) va BR-08 (liet ke ngay trung).
     /// Nhan vien khong nghi ngay nao van co key, danh sach rong.
+    /// Danh sach id rong tra dictionary rong. Id trung lap xu ly mot lan.
+    /// Khoang qua 366 ngay thi nem ArgumentOutOfRangeException;
+    /// endpoint phai tra 400 truoc khi goi.
     /// from &gt; to tra dictionary rong. Khoang toi da 366 ngay.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, IReadOnlyList<DateOnly>>> GetApprovedLeaveDaysAsync(
@@ -110,6 +117,9 @@ public interface IAllocationLookup
     /// Level = Normal, Assignments rong.
     /// Id trung lap xu ly mot lan. Danh sach rong tra dictionary rong.
     /// from &gt; to tra dictionary rong. Khoang toi da 366 ngay.
+    /// Id khong ton tai van co key voi 0% / Normal (khac GetManyAsync).
+    /// Khoang qua 366 ngay thi nem ArgumentOutOfRangeException;
+    /// endpoint phai tra 400 truoc khi goi.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, WorkloadSnapshot>> GetWorkloadAsync(
         IReadOnlyCollection<Guid> employeeIds,
@@ -130,6 +140,7 @@ public interface IAllocationLookup
     /// khong phai rieng phan trong du an). Nho vay PM nhin duoc nguoi trong
     /// du an minh quan ly co bi qua tai hay khong.
     /// Du an khong co phan cong tra dictionary rong.
+    /// Nghia la: du an do van co key, gia tri la dictionary rong.
     /// Id trung lap xu ly mot lan.
     /// Danh sach rong hoac from &gt; to tra dictionary rong.
     /// Khoang toi da 366 ngay, qua thi nem ArgumentOutOfRangeException.
