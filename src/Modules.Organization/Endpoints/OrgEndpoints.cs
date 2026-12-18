@@ -33,6 +33,16 @@ public static class OrgEndpoints
             .WithName("ListEmployees")
             .WithSummary("Danh sach nhan vien");
 
+        g.MapGet("/departments", async (OrgDbContext db, CancellationToken ct) =>
+                await db.Departments
+                    .AsNoTracking()
+                    .Where(d => d.IsActive)
+                    .OrderBy(d => d.Name)
+                    .Select(d => new { d.Id, d.Code, d.Name })
+                    .ToListAsync(ct))
+            .WithName("ListDepartments")
+            .WithSummary("Danh sach phong ban dang hoat dong");
+
         g.MapGet("/employees/{id:guid}", async (
                 Guid id, IEmployeeLookup lookup, CancellationToken ct) =>
         {
