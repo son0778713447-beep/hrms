@@ -1,6 +1,6 @@
 # Backlog kỹ thuật — ngoài phạm vi contract v0.1
 
-**Trạng thái contract:** v1 đã chốt, tag `v0.1-contracts` (theo thông báo nhóm).
+**Trạng thái contract:** v1 đã chốt, tag `v0.1-contracts` (theo thông báo nhóm). Tuần 5 thêm v0.3 (BL-01), tag `v0.3-contracts` sau khi merge.
 **Quy tắc:** không sửa `src/Hrms.Shared/Contracts`. Muốn đổi phải nhắn nhóm, ghi rõ **đổi gì / vì sao / ảnh hưởng ai**, chờ trưởng nhóm trả lời trong 24h và có tag mới.
 **Phạm vi file này:** đề xuất **ngoài tuần 1**, xét ở **tuần 4**. Không mục nào nằm trong contract v0.1.
 
@@ -15,7 +15,7 @@
 
 | Mã | Nội dung | Loại | Ảnh hưởng chính | Tuần |
 |---|---|---|---|---|
-| BL-01 | Batch kỹ năng nhiều nhân viên | Contract | Organization (Sơn) → Suggestion (An) | Dời tuần 5 |
+| BL-01 | Batch kỹ năng nhiều nhân viên | Contract | Organization (Sơn) → Suggestion (An) | Có trong v0.3 (chờ merge) |
 | BL-02 | Batch yêu cầu nhiều dự án | Contract | Projects (Sơn) → Suggestion/Reporting | Có trong v0.2 |
 | BL-03 | Tải công việc theo nhiều dự án (PM) | Contract | Allocation (An) → Reporting (Quân) | Có trong v0.2 |
 | BL-04 | `WorkloadLevel` thay cho `string Level` | Contract | An, Quân, Sơn | 4 |
@@ -23,7 +23,7 @@
 | BL-06 | Vai trò cần tuyển trong requirement | Contract | Projects (Sơn) → Suggestion (An) | 4 |
 | BL-07 | `ILeaveLookup` — danh sách ngày nghỉ đã duyệt | Contract | Organization (Sơn) → Suggestion (An) | 4 |
 | BL-08 | `GetActiveAsync` — nhân viên đang làm | Contract | Organization (Sơn) → Reporting (Quân) | Có trong v0.2 |
-| BL-09 | Enum `ProjectStatus` + `ProjectManagerId` | Contract | Projects (Sơn) → Reporting | Enum dời tuần 5 |
+| BL-09 | Enum `ProjectStatus` + `ProjectManagerId` | Contract | Projects (Sơn) → Reporting | Enum hoãn sang tuần 6 (quyết định 21/12); `ProjectManagerId` đã có |
 | BL-10 | Phân biệt không tồn tại / đã nghỉ / đã đóng | Contract | Mọi module gọi lookup | 4 |
 | BL-11 | Quy tắc biên của khoảng ngày và danh sách id | Contract | An, Sơn, Quân | 4 |
 | BL-12 | DTO dashboard (API, không phải contract) | API | Reporting (Quân) + frontend | 4 |
@@ -36,7 +36,7 @@
 - **Đổi gì:** thêm overload `GetSkillsAsync(IReadOnlyCollection<Guid> employeeIds, ...)` trả `IReadOnlyDictionary<Guid, IReadOnlyList<EmployeeSkillSnapshot>>`; giữ nguyên hàm lẻ cho màn hồ sơ.
 - **Vì sao:** WF-07 chấm điểm toàn bộ ứng viên. Gọi từng người là N query, vi phạm quy tắc "không gọi database trong vòng lặp" (mục 4.9).
 - **Ảnh hưởng ai:** Organization (Sơn) implement; Suggestion (An) gọi. Không ảnh hưởng frontend tuần 1.
-- **Trạng thái:** dời tuần 5, làm cùng Suggestion vì tuần 4 chưa có nơi gọi.
+- **Trạng thái:** có trong v0.3. Contract + `SkillLookup` implement trên nhánh `feat/contract-v03-skill-batch` (chờ ack/merge, sau đó tag `v0.3-contracts`). Quy ước biên: id trùng xử lý 1 lần, danh sách rỗng trả dictionary rỗng, mọi id đều có key (rỗng nếu không có kỹ năng hoặc không tồn tại), chỉ trả kỹ năng đã duyệt.
 
 ### BL-02 — Batch yêu cầu nhiều dự án
 
@@ -68,7 +68,7 @@
 
 - **Đổi gì:** thêm `Guid? PositionId` + `string? PositionName` vào `ProjectRequirementSnapshot` (hoặc xác định vai trò nằm ở `ProjectSnapshot`).
 - **Vì sao:** tiêu chí S4 (phù hợp vai trò) cần biết dự án tuyển vai trò gì. Hiện chưa có dữ liệu này.
-- **Ảnh hưởng ai:** Projects (Sơn) implement; Suggestion (An) dùng. **Cần chốt:** vai trò nằm ở từng dòng requirement hay ở project? Null = dự án không khai báo → bỏ S4 và chuẩn hóa lại trọng số.
+- **Ảnh hưởng ai:** Projects (Sơn) implement; Suggestion (An) dùng. **Cần chốt:** vai trò nằm ở từng dòng requirement hay ở project? Null = dự án không khai báo → S4 = 1.0 (không phạt oan ứng viên), theo công thức chốt tuần 5 của An.
 
 ### BL-07 — `ILeaveLookup` — danh sách ngày nghỉ đã duyệt
 
@@ -91,7 +91,7 @@
 - **Vì sao:** so sánh chuỗi dễ sai; `ProjectManagerId` cho phép kiểm tra phạm vi PM ngay từ snapshot thay vì query chéo module.
 - **Chặn việc gì:** lọc phân công theo dự án của PM trong module Allocation (`GET /api/alloc/assignments` và hai endpoint workload hiện trả dữ liệu mọi dự án cho PM). `ProjectManagerId` đã có trong `ProjectSnapshot` từ tuần 2 nên chỉ còn thiếu bước lọc; không phải sửa `Hrms.Shared`. Xem `docs/alloc-week3.md` (T3-A5). Gắn với BL-03.
 - **Ảnh hưởng ai:** Projects (Sơn) implement; Allocation (An) và Reporting (Quân) dùng. Breaking change.
-- **Trạng thái:** enum dời tuần 5; `ProjectManagerId` đã có từ tuần 2.
+- **Trạng thái:** quyết định 21/12: hoãn enum sang tuần 6, làm bằng PR riêng, không gộp feature khác. `ProjectManagerId` đã có từ tuần 2.
 
 ### BL-10 — Phân biệt không tồn tại / đã nghỉ / đã đóng
 
@@ -115,7 +115,7 @@
 
 - **Đổi gì:** thêm `override_note` (nvarchar 500), `override_by` (Guid), `override_at` (datetimeoffset) vào `alloc.assignments`. `POST /api/alloc/assignments` nhận thêm `overrideNote`; request nào sinh cảnh báo mà thiếu note thì trả 409 `OVERRIDE_NOTE_REQUIRED`. Chỉ áp cho BR-08 — BR-01/04/05/06/07 là ràng buộc dữ liệu, bỏ qua không có nghĩa.
 - **Vì sao:** GVHD hỏi hai lần (mục BR-05 và BR-06 trong báo cáo): bỏ qua cảnh báo thì cơ chế ghi log/override note xử lý thế nào trong DB. Hiện `alloc.assignments` có 9 cột, không cột nào nhớ lần lưu đó đã cảnh báo. Cảnh báo trả về trong response rồi mất.
-- **Chưa làm:** đã chốt để buổi riêng Sơn + An, không làm trong tuần 2. Chọn hướng ba cột, **không** làm bảng `assignment_audit` — bảng audit là việc của tuần sau nếu còn thời gian.
+- **Trạng thái:** đã làm. `override_note/by/at` có trong entity, service, rules, endpoint và test. Đã chọn hướng ba cột, không làm bảng `assignment_audit`.
 - **Ảnh hưởng ai:** An implement (module Allocation); Sơn viết mục báo cáo; Quân thêm ô nhập lý do vào form phân công.
 
 ### BL-14 — Cảnh báo BR-08 phải nêu ngày cụ thể
@@ -123,12 +123,14 @@
 - **Đổi gì:** `AssignmentService` dòng 83–85 đang trả `"Phan cong trung 3 ngay nghi phep da duyet."` — có số ngày, không có ngày nào. Trả kèm danh sách ngày `["2026-12-20","2026-12-21","2026-12-22"]`.
 - **Vì sao:** người quản lý không kiểm được cảnh báo nếu không biết trùng ngày nào; cũng không dùng lại được cho BL-13 (ô nhập lý do cần hiện đúng ngày đang trùng).
 - **Ảnh hưởng ai:** An sửa service; Quân hiển thị danh sách ngày trong thông báo.
+- **Trạng thái:** đã làm. Cảnh báo BR-08 trả kèm danh sách ngày cụ thể.
 
 ### BL-15 — Ba chỗ trả 500 khi tham số sai (module Allocation)
 
 - **Đổi gì:** `AllocEndpoints.cs` dòng 46 dùng `Guid.Parse` trần → đổi `Guid.TryParse`, trả 400. Endpoint danh sách trả `Location` header trỏ route không tồn tại → bỏ hoặc trỏ đúng. Kiểm `from > to` trước khi vào service.
 - **Vì sao:** cùng loại lỗi đã sửa ở `/api/org/leave-days` (commit `34eb006`); Allocation còn nguyên.
 - **Ảnh hưởng ai:** An.
+- **Trạng thái:** đã làm. Dùng `TryParse` và kiểm tra khoảng ngày, trả 400 thay vì 500.
 
 ### BL-16 — `GetByManagerAsync`: dự án theo người phụ trách
 
