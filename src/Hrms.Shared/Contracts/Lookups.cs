@@ -49,6 +49,17 @@ public interface IEmployeeSkillLookup
     /// <summary>Ky nang da duyet cua mot nhan vien. Chua duyet thi khong tra ve.</summary>
     Task<IReadOnlyList<EmployeeSkillSnapshot>> GetSkillsAsync(
         Guid employeeId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Ky nang da duyet cua nhieu nhan vien trong mot query - khong phai N query.
+    /// LUON co key cho moi id truyen vao: nhan vien khong co ky nang (hoac id
+    /// khong ton tai) van co key voi danh sach rong, khong nem loi.
+    /// Danh sach rong tra dictionary rong. Id trung lap xu ly mot lan.
+    /// Chi tra ky nang da duyet. Moi danh sach sap theo Level giam dan,
+    /// roi Years giam dan.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<EmployeeSkillSnapshot>>> GetSkillsAsync(
+        IReadOnlyCollection<Guid> employeeIds, CancellationToken ct = default);
 }
 
 /// <summary>Doc thong tin du an.</summary>
