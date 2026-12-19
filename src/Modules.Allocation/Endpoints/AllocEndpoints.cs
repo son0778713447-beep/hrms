@@ -174,6 +174,41 @@ public static class AllocEndpoints
             .WithName("CreateAssignment")
             .WithSummary("Tao phan cong moi, kiem du 10 quy tac")
             .RequireAuthorization("ManagerOrAdmin");
+
+        g.MapPost("/assignments/{id:guid}/cancel", async (
+        Guid id, HttpContext http, IProjectLookup projects,
+        AllocDbContext db, CancellationToken ct) =>
+        {
+            var (scope, error) = await ReadScopeAsync(http, projects, ct);
+            if (scope is null) return error!;
+
+            // Tim theo id bat ke IsActive: khong ton tai moi la 404, da huy la 409.
+            var a = await db.Assignments.FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (a is null)
+                return Results.Problem(title: "ASSIGNMENT_NOT_FOUND",
+                    detail: "Khong tim thay phan cong.",
+                    statusCode: StatusCodes.Status404NotFound);
+
+            if (scope.IsProjectManager && !scope.ProjectIds.Contains(a.ProjectId))
+                return Results.Problem(title: "OUT_OF_SCOPE",
+                    detail: "Ban khong quan ly du an cua phan cong nay.",
+                    statusCode: StatusCodes.Status403Forbidden);
+
+            if (!a.IsActive)
+                return Results.Problem(title: "ASSIGNMENT_ALREADY_CANCELLED",
+                    detail: "Phan cong nay da bi huy.",
+                    statusCode: StatusCodes.Status409Conflict);
+
+            // Huy mem: khong xoa cung, giu lai de truy vet.
+            a.IsActive = false;
+            a.CancelledAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(ct);
+
+            return Results.Ok(new { id = a.Id, cancelledAt = a.CancelledAt });
+        })
+            .WithName("CancelAssignment")
+            .WithSummary("Huy mem mot phan cong (IsActive = false)")
+            .RequireAuthorization("ManagerOrAdmin");
     }
 
     private sealed record AllocScope(
