@@ -1,4 +1,7 @@
 using Hrms.Modules.Reporting.Dashboard;
+using Hrms.Modules.Reporting.Endpoints;
+using Hrms.Shared.Contracts;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Hrms.Reporting.Tests;
 
@@ -110,5 +113,80 @@ public class DashboardServiceTests
         Assert.Empty(s.ByDepartment);
         Assert.Empty(s.TopOverloaded);
         Assert.Empty(s.ProjectsShortOfPeople);
+    }
+
+    [Fact]
+    public async Task Admin_loc_phong_ban_chi_tra_nhan_vien_phong_do()
+    {
+        var s = await Service().GetUtilizationForAdminAsync(
+            DashboardFixture.From, DashboardFixture.To, Ids.DeptCntt);
+
+        Assert.Equal(Ids.DeptCntt, s.DepartmentId);
+        Assert.Equal(new[] { Ids.A, Ids.B }, s.Rows.Select(r => r.EmployeeId));
+
+        var row = s.Rows[0];
+        Assert.Equal("NV-A", row.EmployeeCode);
+        Assert.Equal("Nguyen Van A", row.FullName);
+        Assert.Equal("CNTT", row.DepartmentName);
+        Assert.Equal(120m, row.TotalPercent);
+        Assert.Equal(WorkloadLevel.Overload, row.Level);
+        Assert.Equal(1, row.ActiveAssignmentCount);
+
+        Assert.Equal(2, s.Kpis.TotalEmployees);
+        Assert.Equal(1, s.Kpis.Overloaded);
+        Assert.Equal(90.0m, s.Kpis.AvgUtilization);
+    }
+
+    [Fact]
+    public async Task Pm_utilization_khong_thay_nhan_vien_ngoai_scope()
+    {
+        var s = await Service().GetUtilizationForManagerAsync(
+            Ids.Pm, DashboardFixture.From, DashboardFixture.To, null);
+
+        var row = Assert.Single(s.Rows);
+        Assert.Equal(Ids.C, row.EmployeeId);
+        Assert.Equal("NV-C", row.EmployeeCode);
+        Assert.Equal(95m, row.TotalPercent);
+        Assert.Equal(WorkloadLevel.Warning, row.Level);
+        Assert.Equal(1, row.ActiveAssignmentCount);
+
+        var filteredOut = await Service().GetUtilizationForManagerAsync(
+            Ids.Pm, DashboardFixture.From, DashboardFixture.To, Ids.DeptCntt);
+        Assert.Empty(filteredOut.Rows);
+    }
+
+    [Fact]
+    public async Task Employee_utilization_chi_thay_chinh_minh()
+    {
+        var s = await Service().GetUtilizationForEmployeeAsync(
+            Ids.C, DashboardFixture.From, DashboardFixture.To, null);
+
+        var row = Assert.Single(s.Rows);
+        Assert.Equal(Ids.C, row.EmployeeId);
+        Assert.Equal("NV-C", row.EmployeeCode);
+        Assert.Equal(95m, row.TotalPercent);
+        Assert.Equal(WorkloadLevel.Warning, row.Level);
+        Assert.Equal(1, row.ActiveAssignmentCount);
+
+        var filteredOut = await Service().GetUtilizationForEmployeeAsync(
+            Ids.C, DashboardFixture.From, DashboardFixture.To, Ids.DeptCntt);
+        Assert.Empty(filteredOut.Rows);
+    }
+
+    [Fact]
+    public void Utilization_range_khong_hop_le_tra_loi_dung_quy_uoc()
+    {
+        Assert.Null(DashboardEndpoints.CheckRange(
+            DashboardFixture.From, DashboardFixture.To));
+
+        var reversed = Assert.IsType<ProblemHttpResult>(DashboardEndpoints.CheckRange(
+            DashboardFixture.To, DashboardFixture.From));
+        Assert.Equal(400, reversed.StatusCode);
+        Assert.Equal("INVALID_RANGE", reversed.ProblemDetails.Title);
+
+        var tooLong = Assert.IsType<ProblemHttpResult>(DashboardEndpoints.CheckRange(
+            new DateOnly(2026, 1, 1), new DateOnly(2027, 1, 2)));
+        Assert.Equal(400, tooLong.StatusCode);
+        Assert.Equal("RANGE_TOO_LONG", tooLong.ProblemDetails.Title);
     }
 }
