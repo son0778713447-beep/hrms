@@ -81,7 +81,7 @@ public sealed class SuggestionService(
         // 7. Ghep thanh ung vien va cham diem
         var candidates = active.Select(e => new SuggestionCandidate(
                 e.Id, e.Code, e.FullName, e.DepartmentName, e.PositionName, e.JoinedDate,
-                workloadMap.TryGetValue(e.Id, out var w) ? Convert.ToDecimal(w.TotalPercent) : 0m,
+                workloadMap.TryGetValue(e.Id, out var w) ? w.TotalPercent : 0m,
                 skillMap.TryGetValue(e.Id, out var s) ? s : [],
                 leaveMap.TryGetValue(e.Id, out var l) ? l : []))
             .ToList();
@@ -95,3 +95,4 @@ public sealed class SuggestionService(
             null);
     }
 }
+
