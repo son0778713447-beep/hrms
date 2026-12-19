@@ -15,6 +15,9 @@ internal static class Ids
     public static readonly Guid P1 = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb01");
     public static readonly Guid P2 = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb02");
     public static readonly Guid P3 = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb03");
+
+    public static readonly Guid DeptCntt = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddd01");
+    public static readonly Guid DeptKt = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddd02");
 }
 
 internal sealed record FakeAssignment(Guid ProjectId, decimal Percent);
@@ -33,13 +36,13 @@ internal static class DashboardFixture
 
     private static IReadOnlyList<EmployeeSnapshot> Employees() =>
     [
-        new(Ids.A, "NV-A", "Nguyen Van A", Guid.Empty, "CNTT", "Dev",
+        new(Ids.A, "NV-A", "Nguyen Van A", Ids.DeptCntt, "CNTT", "Dev",
             true, new DateOnly(2020, 1, 1)),
-        new(Ids.B, "NV-B", "Tran Thi B", Guid.Empty, "CNTT", "Dev",
+        new(Ids.B, "NV-B", "Tran Thi B", Ids.DeptCntt, "CNTT", "Dev",
             true, new DateOnly(2021, 1, 1)),
-        new(Ids.C, "NV-C", "Le Van C", Guid.Empty, "KT", "Ke toan",
+        new(Ids.C, "NV-C", "Le Van C", Ids.DeptKt, "KT", "Ke toan",
             true, new DateOnly(2022, 1, 1)),
-        new(Ids.D, "NV-D", "Pham Thi D", Guid.Empty, "KT", "Ke toan",
+        new(Ids.D, "NV-D", "Pham Thi D", Ids.DeptKt, "KT", "Ke toan",
             true, new DateOnly(2023, 1, 1)),
     ];
 

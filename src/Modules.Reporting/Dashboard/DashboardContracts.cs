@@ -31,3 +31,19 @@ public sealed record DashboardSummary(
     IReadOnlyList<DepartmentLoad> ByDepartment,
     IReadOnlyList<OverloadedEmployee> TopOverloaded,
     IReadOnlyList<ShortProject> ProjectsShortOfPeople);
+
+public sealed record UtilizationRow(
+    Guid EmployeeId,
+    string EmployeeCode,
+    string FullName,
+    string DepartmentName,
+    decimal TotalPercent,
+    WorkloadLevel Level,
+    int ActiveAssignmentCount);
+
+public sealed record UtilizationReport(
+    DateTimeOffset CalculatedAt,
+    DashboardRange Range,
+    Guid? DepartmentId,
+    IReadOnlyList<UtilizationRow> Rows,
+    DashboardKpis Kpis);
