@@ -131,6 +131,10 @@ export function DashboardPage() {
   const apiError = isError ? toApiError(error) : null;
   const isEmployee = session?.roles.includes("Employee") ?? false;
   const isManager = session?.roles.includes("ProjectManager") ?? false;
+  const canViewSuggestions =
+    session?.roles.some(
+      (role) => role === "Admin" || role === "ProjectManager",
+    ) ?? false;
 
   const sub = apiError
     ? undefined
@@ -144,13 +148,21 @@ export function DashboardPage() {
         title="Tổng quan"
         sub={sub}
         actions={
-          <Button
-            icon={<Icon name="refresh" />}
-            loading={isFetching}
-            onClick={() => refetch()}
-          >
-            Làm mới
-          </Button>
+          <>
+            <Button onClick={() => navigate("/reports")}>Xem báo cáo</Button>
+            {canViewSuggestions ? (
+              <Button onClick={() => navigate("/suggestions")}>
+                Gợi ý nhân sự
+              </Button>
+            ) : null}
+            <Button
+              icon={<Icon name="refresh" />}
+              loading={isFetching}
+              onClick={() => refetch()}
+            >
+              Làm mới
+            </Button>
+          </>
         }
       />
 

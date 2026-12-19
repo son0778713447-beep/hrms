@@ -1,0 +1,42 @@
+/* features/reports/reports.css */
+.report-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.report-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.report-field__label {
+  font-size: var(--font-size-caption);
+  color: var(--color-muted);
+}
+
+.report-field__control {
+  width: 168px;
+}
+
+.report-field__control--department {
+  width: 224px;
+}
+
+.report-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.report-departments-error {
+  flex-basis: 100%;
+  font-size: var(--font-size-caption);
+  color: var(--color-danger);
+}
+
+.report-table {
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}

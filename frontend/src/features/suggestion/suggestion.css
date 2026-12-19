@@ -1,0 +1,132 @@
+/* features/suggestion/suggestion.css */
+.suggestion-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.suggestion-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.suggestion-field__label {
+  font-size: var(--font-size-caption);
+  color: var(--color-muted);
+}
+
+.suggestion-field__control--date {
+  width: 148px;
+}
+
+.suggestion-field__control--pct {
+  width: 120px;
+}
+
+.suggestion-field__control--project {
+  width: 280px;
+}
+
+.suggestion-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.suggestion-inline-error {
+  flex-basis: 100%;
+  font-size: var(--font-size-caption);
+  color: var(--color-danger);
+}
+
+.suggestion-table {
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.suggestion-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.suggestion-skills {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.suggestion-skill-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-caption);
+}
+
+.suggestion-skill-tag {
+  padding: 2px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.suggestion-skill-tag--matched {
+  border-color: var(--color-primary-line);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.suggestion-skill-tag--missing {
+  border-color: var(--color-warn);
+  background: var(--color-warn-bg);
+  color: var(--color-warn);
+}
+
+.suggestion-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--font-size-caption);
+  color: var(--color-warn);
+}
+
+.assign-summary {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+.assign-summary dt {
+  color: var(--color-muted);
+}
+
+.assign-summary dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.assign-error {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-size: var(--font-size-caption);
+}
+
+.assign-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.assign-note__label {
+  font-weight: 500;
+}
