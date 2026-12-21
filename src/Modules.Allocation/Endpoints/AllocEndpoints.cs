@@ -176,35 +176,34 @@ public static class AllocEndpoints
             .RequireAuthorization("ManagerOrAdmin");
 
         g.MapPost("/assignments/{id:guid}/cancel", async (
-        Guid id, HttpContext http, IProjectLookup projects,
-        AllocDbContext db, CancellationToken ct) =>
+            Guid id, HttpContext http, IProjectLookup projects,
+            AllocDbContext db, AssignmentService svc, CancellationToken ct) =>
         {
             var (scope, error) = await ReadScopeAsync(http, projects, ct);
             if (scope is null) return error!;
 
-            // Tim theo id bat ke IsActive: khong ton tai moi la 404, da huy la 409.
-            var a = await db.Assignments.FirstOrDefaultAsync(x => x.Id == id, ct);
-            if (a is null)
+            var projectId = await db.Assignments.AsNoTracking()
+                .Where(x => x.Id == id)
+                .Select(x => (Guid?)x.ProjectId)
+                .FirstOrDefaultAsync(ct);
+            if (projectId is null)
                 return Results.Problem(title: "ASSIGNMENT_NOT_FOUND",
                     detail: "Khong tim thay phan cong.",
                     statusCode: StatusCodes.Status404NotFound);
 
-            if (scope.IsProjectManager && !scope.ProjectIds.Contains(a.ProjectId))
+            if (scope.IsProjectManager && !scope.ProjectIds.Contains(projectId.Value))
                 return Results.Problem(title: "OUT_OF_SCOPE",
                     detail: "Ban khong quan ly du an cua phan cong nay.",
                     statusCode: StatusCodes.Status403Forbidden);
 
-            if (!a.IsActive)
-                return Results.Problem(title: "ASSIGNMENT_ALREADY_CANCELLED",
-                    detail: "Phan cong nay da bi huy.",
-                    statusCode: StatusCodes.Status409Conflict);
+            var (cancelledId, cancelledAt, err) = await svc.CancelAsync(id, ct);
+            if (err is not null)
+                return Results.Problem(title: err.Code, detail: err.Message,
+                    statusCode: err.Code == "ASSIGNMENT_NOT_FOUND"
+                        ? StatusCodes.Status404NotFound
+                        : StatusCodes.Status409Conflict);
 
-            // Huy mem: khong xoa cung, giu lai de truy vet.
-            a.IsActive = false;
-            a.CancelledAt = DateTimeOffset.UtcNow;
-            await db.SaveChangesAsync(ct);
-
-            return Results.Ok(new { id = a.Id, cancelledAt = a.CancelledAt });
+            return Results.Ok(new { id = cancelledId, cancelledAt });
         })
             .WithName("CancelAssignment")
             .WithSummary("Huy mem mot phan cong (IsActive = false)")

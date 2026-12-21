@@ -2,6 +2,7 @@
 using Hrms.Modules.Allocation.Domain;
 using Hrms.Shared.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Hrms.Modules.Allocation.Services;
 
@@ -30,7 +31,9 @@ public sealed class AssignmentService(
     AllocDbContext db,
     IEmployeeLookup employees,
     IProjectLookup projects,
-    ILeaveLookup leaves)
+    ILeaveLookup leaves,
+    INotificationWriter notifications,
+    ILogger<AssignmentService> logger)
 {
     public async Task<CreateAssignmentResult> CreateAsync(
         CreateAssignmentRequest req, Guid actorId, CancellationToken ct = default)
@@ -121,6 +124,13 @@ public sealed class AssignmentService(
 
         db.Assignments.Add(entity);
         await db.SaveChangesAsync(ct);
+
+        await SafeNotifyAsync(
+            req.EmployeeId,
+            "Phân công mới",
+            $"Bạn được phân công vào dự án {project.Code} - {project.Name} " +
+            $"với tỷ lệ {req.AllocationPct:0}% từ {req.FromDate:dd/MM/yyyy} đến {req.ToDate:dd/MM/yyyy}.",
+            "/profile", ct);
 
         return new CreateAssignmentResult(entity.Id, null, warning);
     }
@@ -215,7 +225,38 @@ public sealed class AssignmentService(
         entity.OverrideBy = stamp?.By;
 
         await db.SaveChangesAsync(ct);
+        await SafeNotifyAsync(
+            entity.EmployeeId,
+            "Phân công đã thay đổi",
+            $"Phân công dự án {project.Code} - {project.Name} được cập nhật thành " +
+            $"{req.AllocationPct:0}% từ {req.FromDate:dd/MM/yyyy} đến {req.ToDate:dd/MM/yyyy}.",
+            "/profile", ct);
         return new CreateAssignmentResult(entity.Id, null, warning);
+    }
+
+    public async Task<(Guid? Id, DateTimeOffset? CancelledAt, RuleViolation? Error)> CancelAsync(
+        Guid id, CancellationToken ct = default)
+    {
+    var entity = await db.Assignments.FirstOrDefaultAsync(x => x.Id == id, ct);
+    if (entity is null)
+        return (null, null, new RuleViolation("ASSIGNMENT_NOT_FOUND", "Khong tim thay phan cong."));
+    if (!entity.IsActive)
+        return (null, null, new RuleViolation("ASSIGNMENT_ALREADY_CANCELLED", "Phan cong nay da bi huy."));
+
+    entity.IsActive = false;
+    entity.CancelledAt = DateTimeOffset.UtcNow;
+    await db.SaveChangesAsync(ct);
+
+    var project = await projects.GetAsync(entity.ProjectId, ct);
+    var projectText = project is null ? entity.ProjectId.ToString() : $"{project.Code} - {project.Name}";
+
+    await SafeNotifyAsync(
+        entity.EmployeeId,
+        "Phân công đã hủy",
+        $"Phân công của bạn tại dự án {projectText} đã được hủy.",
+        "/profile", ct);
+
+    return (entity.Id, entity.CancelledAt, null);
     }
 
     private async Task<List<AllocationSlice>> LoadSlicesAsync(
@@ -227,5 +268,22 @@ public sealed class AssignmentService(
                 a.Id, a.EmployeeId, a.ProjectId,
                 a.AllocationPct, a.FromDate, a.ToDate, a.IsActive))
             .ToListAsync(ct);
+
+    private async Task SafeNotifyAsync(
+    Guid employeeId, string title, string body, string link, CancellationToken ct)
+    {
+        try
+        {
+            await notifications.WriteAsync(employeeId, title, body, link, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Khong ghi duoc thong bao cho {EmployeeId}", employeeId);
+        }
+    }
 }
 
