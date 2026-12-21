@@ -2,6 +2,7 @@
 using Hrms.Modules.Allocation.Services;
 using Hrms.Shared.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Hrms.Allocation.Tests;
@@ -41,10 +42,35 @@ public class UpdateAssignmentTests
         var leaves = new FakeLeaves(leave ?? new Dictionary<Guid, IReadOnlyList<DateOnly>>());
 
         // Khi A3 them INotificationWriter va ILogger vao constructor, chi sua dong nay.
-        var svc = new AssignmentService(db, employees, projects, leaves);
+        var svc = new AssignmentService(
+            db, employees, projects, leaves,
+            new FakeNotifications(), NullLogger<AssignmentService>.Instance);
         return (db, svc);
     }
 
+    private static (AllocDbContext Db, AssignmentService Svc, FakeNotifications Ntf) MakeWithNotify(
+        bool throwNotify = false)
+    {
+        var options = new DbContextOptionsBuilder<AllocDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        var db = new AllocDbContext(options);
+
+        var employees = new FakeEmployees(new EmployeeSnapshot(
+            Emp, "NV003", "Le Hoang Quan", Guid.Empty, "CNTT", "Dev",
+            true, new DateOnly(2022, 1, 1)));
+
+        var projects = new FakeProjects(new ProjectSnapshot(
+            P1, "DA002", "Cong thong tin", Open,
+            D("2026-12-01"), D("2027-03-31"), Guid.Empty, null, true));
+
+        var leaves = new FakeLeaves(new Dictionary<Guid, IReadOnlyList<DateOnly>>());
+        var ntf = new FakeNotifications(throwNotify);
+        var svc = new AssignmentService(
+            db, employees, projects, leaves, ntf, NullLogger<AssignmentService>.Instance);
+        return (db, svc, ntf);
+    }
+    
     private static async Task<Assignment> Seed(
         AllocDbContext db, Guid project, decimal pct, string from, string to,
         bool active = true, string? note = null)
@@ -317,6 +343,45 @@ public class UpdateAssignmentTests
         Assert.Null(saved.OverrideAt);
         Assert.Null(saved.OverrideBy);
     }
+    // ---------------- BR-07----------------
+    [Fact]
+    public async Task Tao_sua_huy_deu_ghi_thong_bao()
+    {
+        var (_, svc, ntf) = MakeWithNotify();
+
+        var created = await svc.CreateAsync(
+            new CreateAssignmentRequest(P1, Emp, 30m, D("2026-12-10"), D("2026-12-20")), Actor);
+        Assert.Null(created.Error);
+        Assert.Single(ntf.Calls);
+
+        var updated = await svc.UpdateAsync(
+            created.Id!.Value, Req(40m, "2026-12-10", "2026-12-20"), Actor);
+        Assert.Null(updated.Error);
+        Assert.Equal(2, ntf.Calls.Count);
+
+        var cancelled = await svc.CancelAsync(created.Id.Value);
+        Assert.Null(cancelled.Error);
+        Assert.Equal(3, ntf.Calls.Count);
+        Assert.All(ntf.Calls, c => Assert.Equal(Emp, c.Recipient));
+    }
+
+    [Fact]
+    public async Task Thong_bao_loi_khong_pha_giao_dich_tao_va_sua()
+    {
+        var (db, svc, _) = MakeWithNotify(throwNotify: true);
+
+        var created = await svc.CreateAsync(
+            new CreateAssignmentRequest(P1, Emp, 30m, D("2026-12-10"), D("2026-12-20")), Actor);
+        Assert.Null(created.Error);
+        Assert.NotNull(created.Id);
+
+        var updated = await svc.UpdateAsync(
+            created.Id!.Value, Req(50m, "2026-12-10", "2026-12-20"), Actor);
+        Assert.Null(updated.Error);
+
+        var saved = await Reload(db, created.Id.Value);
+        Assert.Equal(50m, saved.AllocationPct);
+    }
 
     // ---------------- Lookup gia ----------------
 
@@ -362,5 +427,18 @@ public class UpdateAssignmentTests
             return Task.FromResult<IReadOnlyDictionary<Guid, IReadOnlyList<DateOnly>>>(result);
         }
     }
+
+    private sealed class FakeNotifications(bool shouldThrow = false) : INotificationWriter
+    {
+        public List<(Guid Recipient, string Title, string Body, string? Link)> Calls { get; } = [];
+
+        public Task WriteAsync(Guid recipientEmployeeId, string title, string body,
+            string? link = null, CancellationToken ct = default)
+        {
+            if (shouldThrow) throw new InvalidOperationException("DB loi");
+            Calls.Add((recipientEmployeeId, title, body, link));
+            return Task.CompletedTask;
+        }
+    }   
 }
 
