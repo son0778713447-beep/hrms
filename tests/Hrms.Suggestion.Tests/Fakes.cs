@@ -37,9 +37,9 @@ internal sealed class World
 
     public List<ProjectSnapshot> Projects { get; } =
     [
-        Proj(Sid.P1, "P1", "DangChay", Sid.OtherPm, "Dev"),
-        Proj(Sid.P2, "P2", "DangChay", Sid.PmEmp, "Dev"),
-        Proj(Sid.P3, "P3", "Nhap", Sid.OtherPm, "Dev"),
+        Proj(Sid.P1, "P1", ProjectStatus.DangChay, Sid.OtherPm, "Dev"),
+        Proj(Sid.P2, "P2", ProjectStatus.DangChay, Sid.PmEmp, "Dev"),
+        Proj(Sid.P3, "P3", ProjectStatus.Nhap, Sid.OtherPm, "Dev"),
     ];
 
     public Dictionary<Guid, IReadOnlyList<ProjectRequirementSnapshot>> Reqs { get; } = new()
@@ -97,7 +97,7 @@ internal sealed class World
                true, new DateOnly(2022, 1, 1));
 
     private static ProjectSnapshot Proj(
-        Guid id, string code, string status, Guid manager, string? role)
+        Guid id, string code, ProjectStatus status, Guid manager, string? role)
         => new(id, code, "Du an " + code, status,
                new DateOnly(2026, 1, 1), new DateOnly(2027, 12, 31), manager, role, true);
 
@@ -221,3 +221,4 @@ internal sealed class FakeLeaves(IReadOnlyDictionary<Guid, IReadOnlyList<DateOnl
         return Task.FromResult<IReadOnlyDictionary<Guid, IReadOnlyList<DateOnly>>>(result);
     }
 }
+

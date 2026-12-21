@@ -1,4 +1,4 @@
-using Hrms.Modules.Allocation.Data;
+﻿using Hrms.Modules.Allocation.Data;
 using Hrms.Modules.Allocation.Domain;
 using Hrms.Shared.Contracts;
 using Microsoft.EntityFrameworkCore;
@@ -128,3 +128,4 @@ public sealed class AssignmentService(
                 a.AllocationPct, a.FromDate, a.ToDate, a.IsActive))
             .ToListAsync(ct);
 }
+
