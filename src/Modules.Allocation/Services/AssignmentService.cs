@@ -51,7 +51,7 @@ public sealed class AssignmentService(
             return new CreateAssignmentResult(null,
                 new RuleViolation("PROJECT_NOT_FOUND",
                     "Khong tim thay du an."), null);
-        if (project.Status != "DangChay" || !project.IsActive)
+        if (project.Status != ProjectStatus.DangChay || !project.IsActive)
             return new CreateAssignmentResult(null,
                 new RuleViolation("PROJECT_CLOSED",
                     $"Du an {project.Code} dang o trang thai {project.Status}."), null);

@@ -79,6 +79,96 @@ public sealed class DashboardService(
             includeShortProjects: false, from, to);
     }
 
+    /// <summary>Admin: moi nhan vien IsActive, loc theo phong ban sau scope.</summary>
+    public async Task<UtilizationReport> GetUtilizationForAdminAsync(
+        DateOnly from, DateOnly to, Guid? departmentId, CancellationToken ct = default)
+    {
+        var staff = await employees.GetActiveAsync(ct);
+        var workloads = await allocation.GetWorkloadAsync(
+            staff.Select(e => e.Id).ToList(), from, to, ct);
+
+        var scopeProjects = await projects.GetActiveAsync(ct);
+        var activeProjects = scopeProjects.Count(p => p.IsActive && p.Status == ProjectStatus.DangChay);
+
+        return BuildUtilization(staff, workloads, departmentId, activeProjects, from, to);
+    }
+
+    /// <summary>PM: nhan vien thuoc du an minh quan ly, loc theo phong ban sau scope.</summary>
+    public async Task<UtilizationReport> GetUtilizationForManagerAsync(
+        Guid managerEmployeeId, DateOnly from, DateOnly to, Guid? departmentId,
+        CancellationToken ct = default)
+    {
+        var scopeProjects = await projects.GetByManagerAsync(managerEmployeeId, ct);
+
+        var perProject = await allocation.GetWorkloadForProjectsAsync(
+            scopeProjects.Select(p => p.Id).ToList(), from, to, ct);
+
+        var workloads = new Dictionary<Guid, WorkloadSnapshot>();
+        foreach (var (_, people) in perProject)
+        {
+            foreach (var (employeeId, snapshot) in people)
+                workloads[employeeId] = snapshot;
+        }
+
+        var staff = await employees.GetManyAsync(workloads.Keys.ToList(), ct);
+        var activeProjects = scopeProjects.Count(p => p.IsActive && p.Status == ProjectStatus.DangChay);
+
+        return BuildUtilization(staff, workloads, departmentId, activeProjects, from, to);
+    }
+
+    /// <summary>Employee: chi chinh minh, loc theo phong ban sau scope.</summary>
+    public async Task<UtilizationReport> GetUtilizationForEmployeeAsync(
+        Guid employeeId, DateOnly from, DateOnly to, Guid? departmentId,
+        CancellationToken ct = default)
+    {
+        var workloads = await allocation.GetWorkloadAsync([employeeId], from, to, ct);
+
+        var mine = workloads.TryGetValue(employeeId, out var snapshot)
+            ? snapshot.Assignments.Select(a => a.ProjectId).Distinct().ToHashSet()
+            : [];
+
+        var scopeProjects = (await projects.GetActiveAsync(ct))
+            .Where(p => mine.Contains(p.Id))
+            .ToList();
+
+        var staff = await employees.GetManyAsync([employeeId], ct);
+        var activeProjects = scopeProjects.Count(p => p.IsActive && p.Status == ProjectStatus.DangChay);
+
+        return BuildUtilization(staff, workloads, departmentId, activeProjects, from, to);
+    }
+
+    private static UtilizationReport BuildUtilization(
+        IReadOnlyList<EmployeeSnapshot> staff,
+        IReadOnlyDictionary<Guid, WorkloadSnapshot> workloads,
+        Guid? departmentId,
+        int activeProjects,
+        DateOnly from, DateOnly to)
+    {
+        var rows = staff
+            .Where(e => departmentId is null || e.DepartmentId == departmentId.Value)
+            .Select(e =>
+            {
+                var workload = workloads.TryGetValue(e.Id, out var w) ? w : NoWorkload;
+                return new UtilizationRow(
+                    e.Id, e.Code, e.FullName, e.DepartmentName,
+                    workload.TotalPercent, workload.Level, workload.Assignments.Count);
+            })
+            .ToList();
+
+        var total = rows.Count;
+        var overloaded = rows.Count(r => r.Level == WorkloadLevel.Overload);
+        var avg = total == 0
+            ? 0m
+            : Round1(rows.Sum(r => r.TotalPercent) / total);
+
+        return new UtilizationReport(
+            DateTimeOffset.UtcNow,
+            new DashboardRange(from, to),
+            departmentId,
+            rows,
+            new DashboardKpis(total, overloaded, avg, activeProjects));
+    }
+
     private static DashboardSummary Build(
         IReadOnlyList<EmployeeSnapshot> staff,
         IReadOnlyList<ProjectSnapshot> scopeProjects,
@@ -131,7 +221,7 @@ public sealed class DashboardService(
         var shortage = new List<ShortProject>();
         if (includeShortProjects)
         {
-            foreach (var p in scopeProjects.Where(p => p.IsActive && p.Status == "DangChay"))
+            foreach (var p in scopeProjects.Where(p => p.IsActive && p.Status == ProjectStatus.DangChay))
             {
                 var headcount = required.TryGetValue(p.Id, out var list)
                     ? list.Sum(x => x.Headcount)
@@ -151,7 +241,7 @@ public sealed class DashboardService(
                 .ToList();
         }
 
-        var activeProjects = scopeProjects.Count(p => p.IsActive && p.Status == "DangChay");
+        var activeProjects = scopeProjects.Count(p => p.IsActive && p.Status == ProjectStatus.DangChay);
 
         return new DashboardSummary(
             DateTimeOffset.UtcNow,
@@ -167,7 +257,7 @@ public sealed class DashboardService(
         RequirementsAsync(IReadOnlyList<ProjectSnapshot> scopeProjects, CancellationToken ct)
     {
         var ids = scopeProjects
-            .Where(p => p.IsActive && p.Status == "DangChay")
+            .Where(p => p.IsActive && p.Status == ProjectStatus.DangChay)
             .Select(p => p.Id)
             .ToList();
 

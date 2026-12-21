@@ -1,3 +1,4 @@
+using Hrms.Shared.Contracts;
 using Microsoft.EntityFrameworkCore;
  
 namespace Hrms.Modules.Projects.Data;
@@ -28,7 +29,7 @@ internal static class SeedData
                 Id = P1,
                 Code = "DA001",
                 Name = "Hệ thống quản lý nhân sự",
-                Status = "DangChay",
+                Status = ProjectStatus.DangChay,
                 StartDate = new DateOnly(2026, 12, 1),
                 EndDate = new DateOnly(2027, 3, 31),
                 ProjectManagerId = Manager1,
@@ -40,7 +41,7 @@ internal static class SeedData
                 Id = P2,
                 Code = "DA002",
                 Name = "Cổng thông tin nội bộ",
-                Status = "DangChay",
+                Status = ProjectStatus.DangChay,
                 StartDate = new DateOnly(2026, 12, 15),
                 EndDate = new DateOnly(2027, 2, 28),
                 ProjectManagerId = Manager2,
@@ -52,7 +53,7 @@ internal static class SeedData
                 Id = P3,
                 Code = "DA003",
                 Name = "Dự án thử nghiệm quy trình",
-                Status = "Nhap",
+                Status = ProjectStatus.Nhap,
                 StartDate = new DateOnly(2027, 1, 1),
                 EndDate = new DateOnly(2027, 2, 28),
                 ProjectManagerId = Manager1,
