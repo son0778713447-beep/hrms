@@ -1,3 +1,4 @@
+using Hrms.Shared.Contracts;
 namespace Hrms.Modules.Projects.Data;
  
 /// <summary>
@@ -12,10 +13,10 @@ public sealed class Project
     public string Code { get; set; } = string.Empty;
  
     public string Name { get; set; } = string.Empty;
- 
+
     /// <summary>Nhap | DangChay | TamDung | DaDong | DaHuy</summary>
-    public string Status { get; set; } = "Nhap";
- 
+    public ProjectStatus Status { get; set; } = ProjectStatus.Nhap;
+
     public DateOnly StartDate { get; set; }
  
     public DateOnly EndDate { get; set; }
