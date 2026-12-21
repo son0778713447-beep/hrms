@@ -42,5 +42,6 @@ public sealed class Module : IModule
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
         AuthEndpoints.Map(app);
+        UserAdminEndpoints.Map(app);
     }
 }
