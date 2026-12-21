@@ -1,0 +1,146 @@
+﻿using Hrms.Modules.Identity.Services;
+using Xunit;
+
+namespace Hrms.Identity.Tests;
+
+public class UserAdminRulesTests
+{
+    private static readonly Guid Actor = Guid.NewGuid();
+    private static readonly Guid Other = Guid.NewGuid();
+    private static readonly Guid Staff = Guid.NewGuid();
+
+    private static UserSnapshot U(Guid id, bool active = true, bool admin = false)
+        => new(id, active, admin);
+
+    [Fact]
+    public void ValidRoles_chi_gom_ba_vai_tro()
+        => Assert.Equal(
+            ["Admin", "ProjectManager", "Employee"], UserAdminRules.ValidRoles);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("admin")]
+    [InlineData("Boss")]
+    public void ChangeRole_vai_tro_khong_hop_le(string role)
+    {
+        var e = UserAdminRules.CheckChangeRole(Actor, Staff, role,
+            [U(Actor, admin: true), U(Staff)]);
+        Assert.NotNull(e);
+        Assert.Equal("INVALID_ROLE", e.Code);
+        Assert.Equal(400, e.StatusCode);
+    }
+
+    [Fact]
+    public void ChangeRole_khong_tim_thay_nguoi_dung()
+    {
+        var e = UserAdminRules.CheckChangeRole(Actor, Guid.NewGuid(), "Employee",
+            [U(Actor, admin: true)]);
+        Assert.NotNull(e);
+        Assert.Equal("USER_NOT_FOUND", e.Code);
+        Assert.Equal(404, e.StatusCode);
+    }
+
+    [Fact]
+    public void ChangeRole_tu_ha_quyen_bi_chan()
+    {
+        var e = UserAdminRules.CheckChangeRole(Actor, Actor, "Employee",
+            [U(Actor, admin: true), U(Other, admin: true)]);
+        Assert.NotNull(e);
+        Assert.Equal("CANNOT_DEMOTE_SELF", e.Code);
+        Assert.Equal(409, e.StatusCode);
+    }
+
+    [Fact]
+    public void ChangeRole_tu_giu_Admin_khong_loi()
+    {
+        var e = UserAdminRules.CheckChangeRole(Actor, Actor, "Admin",
+            [U(Actor, admin: true)]);
+        Assert.Null(e);
+    }
+
+    [Fact]
+    public void ChangeRole_ha_quyen_Admin_cuoi_cung_bi_chan()
+    {
+        var e = UserAdminRules.CheckChangeRole(Actor, Other, "Employee",
+            [U(Other, admin: true), U(Staff)]);
+        Assert.NotNull(e);
+        Assert.Equal("LAST_ADMIN", e.Code);
+        Assert.Equal(409, e.StatusCode);
+    }
+
+    [Fact]
+    public void ChangeRole_ha_quyen_Admin_khac_khi_con_Admin_hoat_dong()
+    {
+        var e = UserAdminRules.CheckChangeRole(Actor, Other, "Employee",
+            [U(Actor, admin: true), U(Other, admin: true)]);
+        Assert.Null(e);
+    }
+
+    [Fact]
+    public void ChangeRole_Admin_con_lai_da_khoa_thi_khong_tinh()
+    {
+        var e = UserAdminRules.CheckChangeRole(Actor, Other, "Employee",
+            [U(Actor, active: false, admin: true), U(Other, admin: true)]);
+        Assert.NotNull(e);
+        Assert.Equal("LAST_ADMIN", e.Code);
+    }
+
+    [Fact]
+    public void ChangeRole_Employee_len_ProjectManager_thanh_cong()
+    {
+        var e = UserAdminRules.CheckChangeRole(Actor, Staff, "ProjectManager",
+            [U(Actor, admin: true), U(Staff)]);
+        Assert.Null(e);
+    }
+
+    [Fact]
+    public void Lock_tu_khoa_bi_chan()
+    {
+        var e = UserAdminRules.CheckLock(Actor, Actor,
+            [U(Actor, admin: true), U(Other, admin: true)]);
+        Assert.NotNull(e);
+        Assert.Equal("CANNOT_LOCK_SELF", e.Code);
+        Assert.Equal(409, e.StatusCode);
+    }
+
+    [Fact]
+    public void Lock_Admin_cuoi_cung_bi_chan()
+    {
+        var e = UserAdminRules.CheckLock(Actor, Other,
+            [U(Other, admin: true), U(Staff)]);
+        Assert.NotNull(e);
+        Assert.Equal("LAST_ADMIN", e.Code);
+    }
+
+    [Fact]
+    public void Lock_nguoi_thuong_thanh_cong()
+    {
+        var e = UserAdminRules.CheckLock(Actor, Staff,
+            [U(Actor, admin: true), U(Staff)]);
+        Assert.Null(e);
+    }
+
+    [Fact]
+    public void Lock_khong_tim_thay()
+    {
+        var e = UserAdminRules.CheckLock(Actor, Guid.NewGuid(), [U(Actor, admin: true)]);
+        Assert.NotNull(e);
+        Assert.Equal("USER_NOT_FOUND", e.Code);
+        Assert.Equal(404, e.StatusCode);
+    }
+
+    [Fact]
+    public void Unlock_khong_tim_thay()
+    {
+        var e = UserAdminRules.CheckUnlock(Guid.NewGuid(), [U(Actor, admin: true)]);
+        Assert.NotNull(e);
+        Assert.Equal("USER_NOT_FOUND", e.Code);
+    }
+
+    [Fact]
+    public void Unlock_thanh_cong()
+    {
+        var e = UserAdminRules.CheckUnlock(Staff, [U(Staff, active: false)]);
+        Assert.Null(e);
+    }
+}

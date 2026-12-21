@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Hrms.Modules.Identity.Auth;
 
-/// <summary>Tao ba vai tro va ba tai khoan demo. Chay lai nhieu lan khong sao.</summary>
+/// <summary>Tao ba vai tro va cac tai khoan demo. Chay lai nhieu lan khong sao.</summary>
 public static class AuthSeeder
 {
     public const string DemoPassword = "Hrms@2026";
@@ -13,6 +13,8 @@ public static class AuthSeeder
     private static readonly Guid EmpSon = Guid.Parse("22222222-2222-2222-2222-222222222201");  // NV001
     private static readonly Guid EmpAn = Guid.Parse("22222222-2222-2222-2222-222222222202");   // NV002
     private static readonly Guid EmpQuan = Guid.Parse("22222222-2222-2222-2222-222222222203"); // NV003
+    private static readonly Guid EmpChau = Guid.Parse("22222222-2222-2222-2222-222222222204"); // NV004
+    private static readonly Guid EmpHong = Guid.Parse("22222222-2222-2222-2222-222222222205"); // NV005
 
     public static async Task SeedAsync(IServiceProvider services)
     {
@@ -27,10 +29,14 @@ public static class AuthSeeder
         await UpsertAsync(users, "admin", "Nguyen Truong Son", "admin@hrms.local", "Admin", EmpSon);
         await UpsertAsync(users, "pm", "Tran Nhat An", "pm@hrms.local", "ProjectManager", EmpAn);
         await UpsertAsync(users, "emp", "Le Hoang Quan", "emp@hrms.local", "Employee", EmpQuan);
+        await UpsertAsync(users, "emp2", "Pham Minh Chau", "emp2@hrms.local", "Employee", EmpChau);
+        // emp3 bi khoa san de demo man hinh mo khoa.
+        await UpsertAsync(users, "emp3", "Vo Thi Hong", "emp3@hrms.local", "Employee", EmpHong,
+            isActive: false);
     }
 
     private static async Task UpsertAsync(UserManager<AuthUser> users, string userName,
-        string fullName, string email, string role, Guid? employeeId)
+        string fullName, string email, string role, Guid? employeeId, bool isActive = true)
     {
         var user = await users.FindByNameAsync(userName);
         if (user is null)
@@ -41,7 +47,8 @@ public static class AuthSeeder
                 Email = email,
                 FullName = fullName,
                 EmailConfirmed = true,
-                IsActive = true,
+                // Chi dat luc tao moi: chay lai khong khoa/mo lai tai khoan da chinh tay.
+                IsActive = isActive,
             };
 
             var created = await users.CreateAsync(user, DemoPassword);
