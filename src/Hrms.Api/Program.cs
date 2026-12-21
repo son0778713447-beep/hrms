@@ -1,8 +1,10 @@
 using System.Reflection;
 using System.Text;
 using System.Text.Json.Serialization;
+using Hrms.Api.Notifications;
 using Hrms.Modules.Identity.Auth;
 using Hrms.Shared.Abstractions;
+using Hrms.Shared.Contracts;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -64,6 +66,8 @@ if (modules.Length == 0)
     throw new InvalidOperationException(
         "Khong nap duoc module nao. Kiem tra cac file Hrms.Modules.*.dll "
         + "trong thu muc: " + AppContext.BaseDirectory);
+
+builder.Services.AddScoped<INotificationWriter, NullNotificationWriter>();
 
 foreach (var module in modules)
     module.RegisterServices(builder.Services, builder.Configuration);

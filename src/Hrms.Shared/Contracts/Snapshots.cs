@@ -25,7 +25,7 @@ public sealed record ProjectSnapshot(
     Guid Id,
     string Code,
     string Name,
-    string Status,                  // Nhap | DangChay | TamDung | DaDong | DaHuy
+    ProjectStatus Status,           // Nhap | DangChay | TamDung | DaDong | DaHuy
     DateOnly StartDate,
     DateOnly EndDate,
     Guid ProjectManagerId,          // PM chi thay du an co id nay = minh
