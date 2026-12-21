@@ -48,13 +48,13 @@ internal static class DashboardFixture
 
     private static IReadOnlyList<ProjectSnapshot> Projects() =>
     [
-        new(Ids.P1, "P1", "Du an 1", "DangChay",
+        new(Ids.P1, "P1", "Du an 1", ProjectStatus.DangChay,
             new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31),
             Ids.Other, null, true),
-        new(Ids.P2, "P2", "Du an 2", "DangChay",
+        new(Ids.P2, "P2", "Du an 2", ProjectStatus.DangChay,
             new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31),
             Ids.Pm, null, true),
-        new(Ids.P3, "P3", "Du an 3", "Nhap",
+        new(Ids.P3, "P3", "Du an 3", ProjectStatus.Nhap,
             new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31),
             Ids.Other, null, true),
     ];

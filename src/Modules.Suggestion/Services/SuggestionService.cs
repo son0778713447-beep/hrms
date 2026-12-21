@@ -64,7 +64,7 @@ public sealed class SuggestionService(
         }
 
         // Trang thai du an
-        if (!project.IsActive || project.Status != "DangChay")
+        if (!project.IsActive || project.Status != ProjectStatus.DangChay)
             return Fail("PROJECT_CLOSED",
                 "Chi goi y nhan su cho du an dang chay (trang thai hien tai: " + project.Status + ").", 409);
 

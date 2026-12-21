@@ -88,7 +88,7 @@ public sealed class DashboardService(
             staff.Select(e => e.Id).ToList(), from, to, ct);
 
         var scopeProjects = await projects.GetActiveAsync(ct);
-        var activeProjects = scopeProjects.Count(p => p.IsActive && p.Status == "DangChay");
+        var activeProjects = scopeProjects.Count(p => p.IsActive && p.Status == ProjectStatus.DangChay);
 
         return BuildUtilization(staff, workloads, departmentId, activeProjects, from, to);
     }
@@ -111,7 +111,7 @@ public sealed class DashboardService(
         }
 
         var staff = await employees.GetManyAsync(workloads.Keys.ToList(), ct);
-        var activeProjects = scopeProjects.Count(p => p.IsActive && p.Status == "DangChay");
+        var activeProjects = scopeProjects.Count(p => p.IsActive && p.Status == ProjectStatus.DangChay);
 
         return BuildUtilization(staff, workloads, departmentId, activeProjects, from, to);
     }
@@ -132,7 +132,7 @@ public sealed class DashboardService(
             .ToList();
 
         var staff = await employees.GetManyAsync([employeeId], ct);
-        var activeProjects = scopeProjects.Count(p => p.IsActive && p.Status == "DangChay");
+        var activeProjects = scopeProjects.Count(p => p.IsActive && p.Status == ProjectStatus.DangChay);
 
         return BuildUtilization(staff, workloads, departmentId, activeProjects, from, to);
     }
@@ -221,7 +221,7 @@ public sealed class DashboardService(
         var shortage = new List<ShortProject>();
         if (includeShortProjects)
         {
-            foreach (var p in scopeProjects.Where(p => p.IsActive && p.Status == "DangChay"))
+            foreach (var p in scopeProjects.Where(p => p.IsActive && p.Status == ProjectStatus.DangChay))
             {
                 var headcount = required.TryGetValue(p.Id, out var list)
                     ? list.Sum(x => x.Headcount)
@@ -241,7 +241,7 @@ public sealed class DashboardService(
                 .ToList();
         }
 
-        var activeProjects = scopeProjects.Count(p => p.IsActive && p.Status == "DangChay");
+        var activeProjects = scopeProjects.Count(p => p.IsActive && p.Status == ProjectStatus.DangChay);
 
         return new DashboardSummary(
             DateTimeOffset.UtcNow,
@@ -257,7 +257,7 @@ public sealed class DashboardService(
         RequirementsAsync(IReadOnlyList<ProjectSnapshot> scopeProjects, CancellationToken ct)
     {
         var ids = scopeProjects
-            .Where(p => p.IsActive && p.Status == "DangChay")
+            .Where(p => p.IsActive && p.Status == ProjectStatus.DangChay)
             .Select(p => p.Id)
             .ToList();
 

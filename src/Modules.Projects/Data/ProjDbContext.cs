@@ -25,7 +25,7 @@ public sealed class ProjDbContext(DbContextOptions<ProjDbContext> options)
             e.HasKey(x => x.Id);
             e.Property(x => x.Code).HasMaxLength(20).IsRequired();
             e.Property(x => x.Name).HasMaxLength(200).IsRequired();
-            e.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
             e.Property(x => x.RequiredPositionName).HasMaxLength(120);
 
             e.Property(x => x.Id).HasColumnName("id");
