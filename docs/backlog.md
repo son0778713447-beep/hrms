@@ -1,6 +1,6 @@
 # Backlog kỹ thuật — ngoài phạm vi contract v0.1
 
-**Trạng thái contract:** v1 đã chốt, tag `v0.1-contracts` (theo thông báo nhóm). Tuần 5 thêm v0.3 (BL-01), tag `v0.3-contracts` sau khi merge.
+**Trạng thái contract:** v1 đã chốt, tag `v0.1-contracts` (theo thông báo nhóm). Tuần 5: v0.3 gồm BL-01 (batch skills), BL-09 (enum ProjectStatus) và `INotificationWriter`; đã tag `v0.3-contracts` ngày 21/12/2026.
 **Quy tắc:** không sửa `src/Hrms.Shared/Contracts`. Muốn đổi phải nhắn nhóm, ghi rõ **đổi gì / vì sao / ảnh hưởng ai**, chờ trưởng nhóm trả lời trong 24h và có tag mới.
 **Phạm vi file này:** đề xuất **ngoài tuần 1**, xét ở **tuần 4**. Không mục nào nằm trong contract v0.1.
 
@@ -15,7 +15,7 @@
 
 | Mã | Nội dung | Loại | Ảnh hưởng chính | Tuần |
 |---|---|---|---|---|
-| BL-01 | Batch kỹ năng nhiều nhân viên | Contract | Organization (Sơn) → Suggestion (An) | Có trong v0.3 (chờ merge) |
+| BL-01 | Batch kỹ năng nhiều nhân viên | Contract | Organization (Sơn) → Suggestion (An) | Xong 21/12 (v0.3-contracts) |
 | BL-02 | Batch yêu cầu nhiều dự án | Contract | Projects (Sơn) → Suggestion/Reporting | Có trong v0.2 |
 | BL-03 | Tải công việc theo nhiều dự án (PM) | Contract | Allocation (An) → Reporting (Quân) | Có trong v0.2 |
 | BL-04 | `WorkloadLevel` thay cho `string Level` | Contract | An, Quân, Sơn | 4 |
@@ -23,7 +23,7 @@
 | BL-06 | Vai trò cần tuyển trong requirement | Contract | Projects (Sơn) → Suggestion (An) | 4 |
 | BL-07 | `ILeaveLookup` — danh sách ngày nghỉ đã duyệt | Contract | Organization (Sơn) → Suggestion (An) | 4 |
 | BL-08 | `GetActiveAsync` — nhân viên đang làm | Contract | Organization (Sơn) → Reporting (Quân) | Có trong v0.2 |
-| BL-09 | Enum `ProjectStatus` + `ProjectManagerId` | Contract | Projects (Sơn) → Reporting | Enum hoãn sang tuần 6 (quyết định 21/12); `ProjectManagerId` đã có |
+| BL-09 | Enum `ProjectStatus` + `ProjectManagerId` | Contract | Projects (Sơn) → Reporting | Xong 21/12 (v0.3-contracts) |
 | BL-10 | Phân biệt không tồn tại / đã nghỉ / đã đóng | Contract | Mọi module gọi lookup | 4 |
 | BL-11 | Quy tắc biên của khoảng ngày và danh sách id | Contract | An, Sơn, Quân | 4 |
 | BL-12 | DTO dashboard (API, không phải contract) | API | Reporting (Quân) + frontend | 4 |
@@ -36,7 +36,7 @@
 - **Đổi gì:** thêm overload `GetSkillsAsync(IReadOnlyCollection<Guid> employeeIds, ...)` trả `IReadOnlyDictionary<Guid, IReadOnlyList<EmployeeSkillSnapshot>>`; giữ nguyên hàm lẻ cho màn hồ sơ.
 - **Vì sao:** WF-07 chấm điểm toàn bộ ứng viên. Gọi từng người là N query, vi phạm quy tắc "không gọi database trong vòng lặp" (mục 4.9).
 - **Ảnh hưởng ai:** Organization (Sơn) implement; Suggestion (An) gọi. Không ảnh hưởng frontend tuần 1.
-- **Trạng thái:** có trong v0.3. Contract + `SkillLookup` implement trên nhánh `feat/contract-v03-skill-batch` (chờ ack/merge, sau đó tag `v0.3-contracts`). Quy ước biên: id trùng xử lý 1 lần, danh sách rỗng trả dictionary rỗng, mọi id đều có key (rỗng nếu không có kỹ năng hoặc không tồn tại), chỉ trả kỹ năng đã duyệt.
+- **Trạng thái:** đã làm, có trong `v0.3-contracts` (merge PR #35). Quy ước biên: id trùng xử lý 1 lần, danh sách rỗng trả dictionary rỗng, mọi id đều có key (rỗng nếu không có kỹ năng hoặc không tồn tại), chỉ trả kỹ năng đã duyệt.
 
 ### BL-02 — Batch yêu cầu nhiều dự án
 
@@ -91,7 +91,7 @@
 - **Vì sao:** so sánh chuỗi dễ sai; `ProjectManagerId` cho phép kiểm tra phạm vi PM ngay từ snapshot thay vì query chéo module.
 - **Chặn việc gì:** lọc phân công theo dự án của PM trong module Allocation (`GET /api/alloc/assignments` và hai endpoint workload hiện trả dữ liệu mọi dự án cho PM). `ProjectManagerId` đã có trong `ProjectSnapshot` từ tuần 2 nên chỉ còn thiếu bước lọc; không phải sửa `Hrms.Shared`. Xem `docs/alloc-week3.md` (T3-A5). Gắn với BL-03.
 - **Ảnh hưởng ai:** Projects (Sơn) implement; Allocation (An) và Reporting (Quân) dùng. Breaking change.
-- **Trạng thái:** quyết định 21/12: hoãn enum sang tuần 6, làm bằng PR riêng, không gộp feature khác. `ProjectManagerId` đã có từ tuần 2.
+- **Trạng thái:** đã làm 21/12 (PR #42, `v0.3-contracts`). Enum `ProjectStatus` trong Shared; migration `ProjectStatusEnum` rỗng (cột vẫn nvarchar(20)); API vẫn trả tên enum dạng chữ (`"DangChay"`). `ProjectManagerId` có từ tuần 2.
 
 ### BL-10 — Phân biệt không tồn tại / đã nghỉ / đã đóng
 
