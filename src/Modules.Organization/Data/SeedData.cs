@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace Hrms.Modules.Organization.Data;
 
@@ -54,6 +54,8 @@ internal static class SeedData
                 DepartmentId = D1,
                 PositionName = "Nhóm trưởng kỹ thuật",
                 IsActive = true,
+                Email = "nv001@hrms.local",
+                Phone = "0900000001",
                 JoinedDate = new DateOnly(2023, 3, 1)
             },
             new Employee
@@ -64,6 +66,8 @@ internal static class SeedData
                 DepartmentId = D1,
                 PositionName = "Lập trình viên backend",
                 IsActive = true,
+                Email = "nv002@hrms.local",
+                Phone = "0900000002",
                 JoinedDate = new DateOnly(2024, 6, 15)
             },
             new Employee
@@ -74,6 +78,8 @@ internal static class SeedData
                 DepartmentId = D1,
                 PositionName = "Lập trình viên full-stack",
                 IsActive = true,
+                Email = "nv003@hrms.local",
+                Phone = "0900000003",
                 JoinedDate = new DateOnly(2024, 9, 2)
             },
             new Employee
@@ -84,6 +90,8 @@ internal static class SeedData
                 DepartmentId = D1,
                 PositionName = "Chuyên viên phân tích nghiệp vụ",
                 IsActive = true,
+                Email = "nv004@hrms.local",
+                Phone = "0900000004",
                 JoinedDate = new DateOnly(2022, 1, 10)
             },
             new Employee
@@ -94,6 +102,8 @@ internal static class SeedData
                 DepartmentId = D2,
                 PositionName = "Kế toán tổng hợp",
                 IsActive = true,
+                Email = "nv005@hrms.local",
+                Phone = "0900000005",
                 JoinedDate = new DateOnly(2021, 8, 20)
             },
             new Employee
@@ -104,6 +114,8 @@ internal static class SeedData
                 DepartmentId = D2,
                 PositionName = "Kế toán viên",
                 IsActive = false,
+                Email = "nv006@hrms.local",
+                Phone = "0900000006",
                 JoinedDate = new DateOnly(2020, 5, 5)
             });
 

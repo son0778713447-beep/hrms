@@ -16,6 +16,10 @@ public sealed class Employee
 
     public bool IsActive { get; set; } = true;
 
+    public string? Email { get; set; }
+
+    public string? Phone { get; set; }
+
     /// <summary>Dung lam tieu chi pha hoa thu ba cua thuat toan cham diem.</summary>
     public DateOnly JoinedDate { get; set; }
 

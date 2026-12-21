@@ -41,6 +41,8 @@ public sealed class OrgDbContext(DbContextOptions<OrgDbContext> options)
             e.Property(x => x.DepartmentId).HasColumnName("department_id");
             e.Property(x => x.PositionName).HasColumnName("position_name").HasMaxLength(120).IsRequired();
             e.Property(x => x.IsActive).HasColumnName("is_active");
+            e.Property(x => x.Email).HasColumnName("email").HasMaxLength(200);
+            e.Property(x => x.Phone).HasColumnName("phone").HasMaxLength(30);
             e.Property(x => x.JoinedDate).HasColumnName("joined_date");
 
             e.HasIndex(x => x.Code)

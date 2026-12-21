@@ -88,6 +88,11 @@ namespace Hrms.Modules.Organization.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("department_id");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("email");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -101,6 +106,11 @@ namespace Hrms.Modules.Organization.Migrations
                     b.Property<DateOnly>("JoinedDate")
                         .HasColumnType("date")
                         .HasColumnName("joined_date");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("phone");
 
                     b.Property<string>("PositionName")
                         .IsRequired()
@@ -125,9 +135,11 @@ namespace Hrms.Modules.Organization.Migrations
                             Id = new Guid("22222222-2222-2222-2222-222222222201"),
                             Code = "NV001",
                             DepartmentId = new Guid("11111111-1111-1111-1111-111111111101"),
+                            Email = "nv001@hrms.local",
                             FullName = "Nguyễn Trường Sơn",
                             IsActive = true,
                             JoinedDate = new DateOnly(2023, 3, 1),
+                            Phone = "0900000001",
                             PositionName = "Nhóm trưởng kỹ thuật"
                         },
                         new
@@ -135,9 +147,11 @@ namespace Hrms.Modules.Organization.Migrations
                             Id = new Guid("22222222-2222-2222-2222-222222222202"),
                             Code = "NV002",
                             DepartmentId = new Guid("11111111-1111-1111-1111-111111111101"),
+                            Email = "nv002@hrms.local",
                             FullName = "Trần Nhật An",
                             IsActive = true,
                             JoinedDate = new DateOnly(2024, 6, 15),
+                            Phone = "0900000002",
                             PositionName = "Lập trình viên backend"
                         },
                         new
@@ -145,9 +159,11 @@ namespace Hrms.Modules.Organization.Migrations
                             Id = new Guid("22222222-2222-2222-2222-222222222203"),
                             Code = "NV003",
                             DepartmentId = new Guid("11111111-1111-1111-1111-111111111101"),
+                            Email = "nv003@hrms.local",
                             FullName = "Lê Hoàng Quân",
                             IsActive = true,
                             JoinedDate = new DateOnly(2024, 9, 2),
+                            Phone = "0900000003",
                             PositionName = "Lập trình viên full-stack"
                         },
                         new
@@ -155,9 +171,11 @@ namespace Hrms.Modules.Organization.Migrations
                             Id = new Guid("22222222-2222-2222-2222-222222222204"),
                             Code = "NV004",
                             DepartmentId = new Guid("11111111-1111-1111-1111-111111111101"),
+                            Email = "nv004@hrms.local",
                             FullName = "Phạm Minh Châu",
                             IsActive = true,
                             JoinedDate = new DateOnly(2022, 1, 10),
+                            Phone = "0900000004",
                             PositionName = "Chuyên viên phân tích nghiệp vụ"
                         },
                         new
@@ -165,9 +183,11 @@ namespace Hrms.Modules.Organization.Migrations
                             Id = new Guid("22222222-2222-2222-2222-222222222205"),
                             Code = "NV005",
                             DepartmentId = new Guid("11111111-1111-1111-1111-111111111102"),
+                            Email = "nv005@hrms.local",
                             FullName = "Võ Thị Hồng",
                             IsActive = true,
                             JoinedDate = new DateOnly(2021, 8, 20),
+                            Phone = "0900000005",
                             PositionName = "Kế toán tổng hợp"
                         },
                         new
@@ -175,9 +195,11 @@ namespace Hrms.Modules.Organization.Migrations
                             Id = new Guid("22222222-2222-2222-2222-222222222206"),
                             Code = "NV006",
                             DepartmentId = new Guid("11111111-1111-1111-1111-111111111102"),
+                            Email = "nv006@hrms.local",
                             FullName = "Đặng Quốc Bảo",
                             IsActive = false,
                             JoinedDate = new DateOnly(2020, 5, 5),
+                            Phone = "0900000006",
                             PositionName = "Kế toán viên"
                         });
                 });
