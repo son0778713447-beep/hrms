@@ -58,6 +58,9 @@ Production package validation passed: 99 files / 17,683,706 bytes before manifes
 - Applied the three reviewed audit migrations through the authenticated HTTPS SQL console. Verified all three migration entries, preserved both extra data migrations, and retained **16 employees / 6 projects / 3 assignments**. Assignment audit contains **3 ImportedLegacy** snapshots; percentage constraint is enabled and trusted, including the multiple-of-five rule. Post-migration data allocated/used **8.00/5.875 MB**, log **8.00/1.125 MB**. Original default website page was backed up locally outside the repository; database restore has not been tested.
 - PR [#49](https://github.com/son0778713447-beep/hrms/pull/49) is open. Initial remote frontend CI succeeded; backend failed because tests confirmed `localhost` while CI supplies `localhost,1433`. Tests now confirm the actual fixture DataSource, without changing production target checks. Collision/overload tests assert the specific refusal reason rather than accepting an unrelated target-validation error; wrong-host/port refusals cover both data and account commands. Local backend **247/247**, frontend **21/21**, lint/build passed (existing lint warning only). An explicit local TCP-port run could not connect to local SQL at port 1433; remote CI must verify that endpoint configuration.
 - Direct remote SQL connection with encryption and certificate validation failed with a certificate principal-name mismatch. Validation has not been disabled; remote data/account seeding remains pending secure connectivity.
+- The same read-only connection probe using **Microsoft.Data.SqlClient 5.1.6** (the application provider) reproduced SQL error `-2146893022`, certificate principal-name mismatch, with `Encrypt=true;TrustServerCertificate=false`. This is not limited to the earlier PowerShell/System.Data provider. No authenticated seed/upload will proceed until the provider supplies a correctly matching SQL certificate/endpoint or a documented authenticated certificate hostname; no guessed hostname or certificate-validation bypass.
+- Rebuilt and validated clean candidate `f7bc3dfadaa9bea118f7eaace0ffed5bc9b6605a`: `artifacts/somee/20261222T223223230Z-f7bc3df`, `dirtySource=false`, `net9.0/win-x86/framework-dependent`, **17,594,835 bytes** before manifest. Manifest SHA-256: `546A83AA1C34939D315897C8E8F0B8AC443BD600B5EDE2D4022D6E4BDA16EAAA`. Candidate is not uploaded. HTTPS root recheck returns 200 and the provider's default page/ad script, not HRMS.
+- Remote CI for `f7bc3df` is **green for backend and frontend**, both push run [51187140147](https://github.com/son0778713447-beep/hrms/actions/runs/51187140147) and PR run [51187150898](https://github.com/son0778713447-beep/hrms/actions/runs/51187150898). These results verify the actual Linux SQL TCP1433 fixture configuration. Subsequent evidence-only commits are not included in this candidate's CI/artifact claims.
 
 ## Audit boundaries
 
@@ -69,7 +72,6 @@ Production package validation passed: 99 files / 17,683,706 bytes before manifes
 
 ## Still pending
 
-- Green remote backend CI after the test-target correction.
 - Secure SQL connectivity for explicit data/account seed, clean final-candidate rebuild and upload, followed by hosted HTTPS/role/ads/capacity smoke checks.
 - GitHub PR approval (one required), green checks/merge and matching the remote commit to deployed output. No branch-protection bypass.
 
