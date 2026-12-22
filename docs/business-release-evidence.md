@@ -22,9 +22,10 @@ Design and requirements mapping: [approved design](superpowers/specs/2026-12-23-
 | UI workflows | Browser on isolated SQL: employee201, project201, requirements200, manual allocation201; missing leave reason blocked; accepted leave returns LEAVE_OVERLAP; read-only audit shows actor/time/reason/snapshots |
 | Responsive / roles | Local Playwright smoke: Admin11 + PM9 + Employee5 routes at 1440/1280/768/390 (100 route/viewport checks); no page-wide overflow, mobile Drawer opens/closes, Employee menu excludes user administration |
 | Session cache | Regression observed RED then GREEN: logout removes previously scoped React Query data; login also clears cache |
+| Explicit demo seed | 6 real-SQL/pure regressions: deterministic valid dataset, idempotent across months preserving unrelated data/user edits, collision/overload/target refusal, separate linked Identity accounts without password resets; local allocation 8 MB data + 8 MB log |
 
 Latest local backend command: `dotnet test Hrms.sln --nologo --verbosity quiet`.
-Result after management workflows: **235 passed, 0 failed**, including 13 full-host API and 7 SQL integration tests.
+Result after demo tooling: **241 passed, 0 failed**, including 19 full-host API/seeder and 7 SQL integration tests.
 Test databases are generated `Hrms_Test_<guid>` on local SQL Server, created/dropped by their fixture only.
 SQL data/log and build caches are on E:. No hosted database was used by these tests.
 
@@ -44,7 +45,6 @@ Employee roster is `/employees`; the previous bench view remains available at `/
 
 ## Still pending
 
-- Explicit non-destructive demo seeder.
 - Production packaging, output/size/security inspection and local Production smoke.
 - Remote CI execution (workflow exists, but no remote run is claimed).
 - Somee preflight, backup, HTTPS verification, migration, seed and upload.
