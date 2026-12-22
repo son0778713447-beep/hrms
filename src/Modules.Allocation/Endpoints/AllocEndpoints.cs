@@ -16,6 +16,24 @@ public static class AllocEndpoints
     {
         var g = app.MapGroup("/api/alloc").WithTags("Allocation");
 
+        g.MapGet("/assignments/{id:guid}/history", async (
+            Guid id, HttpContext http, IProjectLookup projects, AllocDbContext db, CancellationToken ct) =>
+        {
+            var (scope, error) = await ReadScopeAsync(http, projects, ct);
+            if (scope is null) return error!;
+            if (!scope.IsAdmin && !scope.IsProjectManager)
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            var projectId = await db.Assignments.AsNoTracking().Where(a => a.Id == id)
+                .Select(a => (Guid?)a.ProjectId).SingleOrDefaultAsync(ct);
+            if (projectId is null) return Results.NotFound();
+            if (!scope.IsAdmin && !scope.ProjectIds.Contains(projectId.Value))
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            return Results.Ok(await db.AssignmentAudits.AsNoTracking()
+                .Where(a => a.AssignmentId == id).OrderBy(a => a.OccurredAt).ThenBy(a => a.Id).ToListAsync(ct));
+        })
+            .WithName("AssignmentHistory")
+            .RequireAuthorization("ManagerOrAdmin");
+
         g.MapGet("/assignments", async (
                 Guid? employeeId, HttpContext http, IProjectLookup projects,
                 AllocDbContext db, CancellationToken ct) =>
@@ -196,7 +214,7 @@ public static class AllocEndpoints
                     detail: "Ban khong quan ly du an cua phan cong nay.",
                     statusCode: StatusCodes.Status403Forbidden);
 
-            var (cancelledId, cancelledAt, err) = await svc.CancelAsync(id, ct);
+            var (cancelledId, cancelledAt, err) = await svc.CancelAsync(id, scope.ActorId, ct);
             if (err is not null)
                 return Results.Problem(title: err.Code, detail: err.Message,
                     statusCode: err.Code == "ASSIGNMENT_NOT_FOUND"

@@ -9,6 +9,104 @@ namespace Hrms.Allocation.Tests;
 
 public class UpdateAssignmentTests
 {
+    [Fact]
+    public async Task Override_create_update_remove_overlap_retains_all_historic_events()
+    {
+        var (db, svc) = Make(leave: LeaveOn12And13());
+        var created = await svc.CreateAsync(new(P1, Emp, 30m, D("2026-12-10"), D("2026-12-20"),
+            "Khach hang yeu cau gap"), Actor);
+        Assert.Null(created.Error);
+        var updated = await svc.UpdateAsync(created.Id!.Value,
+            Req(40m, "2026-12-10", "2026-12-20", "Da thong nhat voi nhan vien"), Actor);
+        Assert.Null(updated.Error);
+        var cleared = await svc.UpdateAsync(created.Id.Value, Req(40m, "2026-12-20", "2026-12-31"), Actor);
+        Assert.Null(cleared.Error);
+        var events = await db.AssignmentAudits.OrderBy(a => a.OccurredAt).ToListAsync();
+        Assert.Equal(new[] { "Created", "Updated", "Updated" }, events.Select(a => a.Action));
+        Assert.All(events, a => Assert.Equal(Actor, a.ActorId));
+        Assert.Null(events[0].BeforeJson);
+        Assert.Equal("Khach hang yeu cau gap", events[0].Reason);
+        Assert.Contains("Khach hang yeu cau gap", events[1].BeforeJson!);
+        Assert.Contains("Da thong nhat voi nhan vien", events[2].BeforeJson!);
+        Assert.Null((await Reload(db, created.Id.Value)).OverrideNote);
+    }
+
+    [Fact]
+    public async Task Failed_validation_saves_neither_assignment_nor_audit()
+    {
+        var (db, svc) = Make();
+        var result = await svc.CreateAsync(new(P1, Emp, 7m, D("2026-12-10"), D("2026-12-20")), Actor);
+        AssertError(result, "ASSIGN_PERCENT_INVALID");
+        Assert.Empty(await db.Assignments.ToListAsync());
+        Assert.Empty(await db.AssignmentAudits.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Overload_is_not_overrideable()
+    {
+        var (db, svc) = Make();
+        await Seed(db, P2, 80m, "2026-12-10", "2026-12-20");
+        var result = await svc.CreateAsync(new(P1, Emp, 30m, D("2026-12-10"), D("2026-12-20"),
+            "Duoc phep cua quan ly"), Actor);
+        AssertError(result, "ALLOC_OVERLOAD");
+        Assert.Single(await db.Assignments.ToListAsync());
+        Assert.Empty(await db.AssignmentAudits.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Audit_events_cannot_be_changed_or_deleted()
+    {
+        var (db, svc) = Make();
+        await svc.CreateAsync(new(P1, Emp, 30m, D("2026-12-10"), D("2026-12-20")), Actor);
+        var audit = await db.AssignmentAudits.SingleAsync();
+        audit.Reason = "rewritten reason";
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+        db.Entry(audit).State = EntityState.Unchanged;
+        db.AssignmentAudits.Remove(audit);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 1)]
+    public async Task Notify_distinct_employee_and_pm(bool managerIsEmployee, int expected)
+    {
+        var (_, svc, ntf) = MakeWithNotify(manager: managerIsEmployee ? Emp : Actor);
+        var created = await svc.CreateAsync(new(P1, Emp, 30m, D("2026-12-10"), D("2026-12-20")), Actor);
+        Assert.Null(created.Error);
+        Assert.Equal(expected, ntf.Calls.Count);
+        Assert.Contains(ntf.Calls, c => c.Recipient == Emp && c.Link == "/profile");
+        if (!managerIsEmployee)
+            Assert.Contains(ntf.Calls, c => c.Recipient == Actor && c.Link == "/allocations");
+        Assert.Null((await svc.UpdateAsync(created.Id!.Value, Req(40m, "2026-12-10", "2026-12-20"), Actor)).Error);
+        Assert.Equal(expected * 2, ntf.Calls.Count);
+        Assert.Null((await svc.CancelAsync(created.Id.Value, Actor)).Error);
+        Assert.Equal(expected * 3, ntf.Calls.Count);
+    }
+
+    [Fact]
+    public async Task Near_limit_has_warning_at_90_percent()
+    {
+        var (_, svc) = Make();
+        var result = await svc.CreateAsync(new(P1, Emp, 90m, D("2026-12-10"), D("2026-12-20")), Actor);
+        Assert.Null(result.Error);
+        Assert.Equal("NEAR_FULL", result.Warning?.Code);
+    }
+
+    [Fact]
+    public async Task Near_limit_does_not_bypass_leave_acknowledgement()
+    {
+        var (db, svc) = Make(leave: LeaveOn12And13());
+        var rejected = await svc.CreateAsync(new(P1, Emp, 90m, D("2026-12-10"), D("2026-12-20")), Actor);
+        AssertError(rejected, "OVERRIDE_NOTE_REQUIRED");
+        Assert.Empty(await db.Assignments.ToListAsync());
+        var accepted = await svc.CreateAsync(new(P1, Emp, 90m, D("2026-12-10"), D("2026-12-20"),
+            "Nhan vien da dong y"), Actor);
+        Assert.Null(accepted.Error);
+        Assert.Equal("LEAVE_OVERLAP", accepted.Warning?.Code);
+        Assert.Equal("Nhan vien da dong y", (await db.AssignmentAudits.SingleAsync()).Reason);
+    }
+
     private static readonly Guid Emp = Guid.Parse("22222222-2222-2222-2222-222222222203");
     private static readonly Guid P1 = Guid.Parse("55555555-5555-5555-5555-555555555502");
     private static readonly Guid P2 = Guid.Parse("55555555-5555-5555-5555-555555555501");
@@ -49,7 +147,7 @@ public class UpdateAssignmentTests
     }
 
     private static (AllocDbContext Db, AssignmentService Svc, FakeNotifications Ntf) MakeWithNotify(
-        bool throwNotify = false)
+        bool throwNotify = false, Guid? manager = null)
     {
         var options = new DbContextOptionsBuilder<AllocDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
@@ -62,7 +160,7 @@ public class UpdateAssignmentTests
 
         var projects = new FakeProjects(new ProjectSnapshot(
             P1, "DA002", "Cong thong tin", Open,
-            D("2026-12-01"), D("2027-03-31"), Guid.Empty, null, true));
+            D("2026-12-01"), D("2027-03-31"), manager ?? Guid.Empty, null, true));
 
         var leaves = new FakeLeaves(new Dictionary<Guid, IReadOnlyList<DateOnly>>());
         var ntf = new FakeNotifications(throwNotify);
@@ -359,7 +457,7 @@ public class UpdateAssignmentTests
         Assert.Null(updated.Error);
         Assert.Equal(2, ntf.Calls.Count);
 
-        var cancelled = await svc.CancelAsync(created.Id.Value);
+        var cancelled = await svc.CancelAsync(created.Id.Value, Actor);
         Assert.Null(cancelled.Error);
         Assert.Equal(3, ntf.Calls.Count);
         Assert.All(ntf.Calls, c => Assert.Equal(Emp, c.Recipient));
@@ -392,10 +490,14 @@ public class UpdateAssignmentTests
             new CreateAssignmentRequest(P1, Emp, 30m, D("2026-12-10"), D("2026-12-20")), Actor);
         Assert.Null(created.Error);
 
-        var cancelled = await svc.CancelAsync(created.Id!.Value);
+        var cancelled = await svc.CancelAsync(created.Id!.Value, Actor);
 
         Assert.Null(cancelled.Error);
         Assert.False((await Reload(db, created.Id.Value)).IsActive);
+        var audit = await db.AssignmentAudits.SingleAsync(a => a.Action == "Cancelled");
+        Assert.Equal(Actor, audit.ActorId);
+        Assert.Contains("\"IsActive\":true", audit.BeforeJson!);
+        Assert.Contains("\"IsActive\":false", audit.AfterJson);
     }
 
     // ---------------- Lookup gia ----------------
