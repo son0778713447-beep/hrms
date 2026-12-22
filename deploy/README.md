@@ -10,6 +10,8 @@ Each run creates a fresh ignored `artifacts/somee/<UTC timestamp>-<commit>/` dir
 
 The script places React in `wwwroot`, forces IIS `Production`, disables stdout logging, excludes Development/local configuration and rejects source/maps/debug files, obvious secrets, frontend files over a conservative 500 KB budget, or total output over 150 MB. These are package checks, not a replacement for the host's actual accepted limits. No migration or seed runs at startup. There is no seed/reset API.
 
+The Somee-only publish step includes the provider's existing HTTPS advertising loader in the HTML shell. Hosted inspection found no automatic ad injection for this ASP.NET Core SPA. The loader is not modified or hidden; verify its visible banner in a normal browser. API JSON and JavaScript assets must remain unmodified. Local/non-Somee frontend builds do not include the provider loader.
+
 Application UI routes are explicitly allowlisted (including `/employees/bench`). Refreshing `/projects` returns the SPA; unknown API/static/source paths stay 404 instead of HTML. The SPA is public, but all data operations continue to require current server-side role/scope checks.
 
 ## Remote gates — before any mutation
