@@ -15,7 +15,7 @@ public class SuggestionRulesTests
 
     private static ProjectSnapshot Project(string? role = Backend)
         => new(Guid.Parse("55555555-5555-5555-5555-555555555502"), "DA002", "Cong thong tin",
-               "DangChay", new DateOnly(2026, 12, 15), new DateOnly(2027, 2, 28),
+               ProjectStatus.DangChay, new DateOnly(2026, 12, 15), new DateOnly(2027, 2, 28),
                Guid.Parse("22222222-2222-2222-2222-222222222202"), role, true);
 
     private static readonly ProjectRequirementSnapshot[] Reqs =

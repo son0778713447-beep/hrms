@@ -141,8 +141,9 @@ id project_id is_active cancelled_at
 
 | Còn hở | Vì sao | Để tuần nào |
 | --- | --- | --- |
-| Cập nhật phân công (BR-09) | Phải loại bản ghi đang sửa khỏi tập so sánh và xử lý lại dấu override | Tuần 6 |
-| Người đã thuộc dự án trong danh sách gợi ý, tùy cách chọn | BR-07 sẽ từ chối khi tạo | Tuần 6 |
+| Cập nhật phân công (BR-09) | Phải loại bản ghi đang sửa khỏi tập so sánh và xử lý lại dấu override | Đang làm trong tuần 21 đến 27/12, API `PUT /api/alloc/assignments/{id}` |
+| Người đã thuộc dự án vẫn nằm trong danh sách gợi ý | BR-07 sẽ từ chối khi tạo phân công | Đang làm, dự kiến 25/12: loại người có phân công hiệu lực trong khoảng khỏi danh sách |
+| Thông báo khi tạo, sửa, hủy phân công | Chưa có module Notifications | Làm tuần này; hợp đồng `INotificationWriter` do Sơn thêm |
 | Dữ liệu mẫu chỉ có một kỹ năng yêu cầu nên S1 ít phân biệt ứng viên | Cần seed thêm kỹ năng | Nhờ Sơn |
-| Chưa lưu lịch sử gợi ý | Chưa có bảng, chưa cần cho demo | Tuần 6 trở đi |
+| Chưa lưu lịch sử gợi ý | Chưa có bảng, chưa cần cho demo | Ngoài phạm vi tuần này, ghi backlog |
 | Giao diện trang gợi ý | Phần của Quân | Theo tiến độ của Quân |
