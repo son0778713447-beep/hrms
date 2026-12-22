@@ -23,6 +23,7 @@ export type CandidateQuery = {
   from: string;
   to: string;
   allocationPct: number;
+  requiredSkillIds?: string[];
 };
 
 export type AssignmentWarning = {
@@ -51,7 +52,7 @@ export async function fetchCandidates(
   const { projectId, ...query } = params;
   const res = await http.get<{ candidates: SuggestionCandidate[] }>(
     `/sugg/projects/${encodeURIComponent(projectId)}/candidates`,
-    { params: { ...query, limit: 20 } },
+    { params: { ...query, limit: 20 }, paramsSerializer: { indexes: null } },
   );
   return res.data.candidates;
 }

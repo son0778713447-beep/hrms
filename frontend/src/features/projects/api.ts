@@ -26,3 +26,16 @@ export async function fetchProjects(): Promise<Project[]> {
   const res = await http.get<Project[]>("/proj/projects");
   return res.data;
 }
+
+export type ProjectRequirement = {
+  skillId: string;
+  skillName: string;
+  minLevel: number;
+  weight: number;
+  headcount: number;
+};
+
+export async function fetchProjectRequirements(projectId: string): Promise<ProjectRequirement[]> {
+  const res = await http.get<ProjectRequirement[]>(`/proj/projects/${encodeURIComponent(projectId)}/requirements`);
+  return res.data;
+}

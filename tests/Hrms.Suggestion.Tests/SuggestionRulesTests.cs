@@ -6,6 +6,53 @@ namespace Hrms.Suggestion.Tests;
 
 public class SuggestionRulesTests
 {
+    [Theory]
+    [InlineData(5, 0, Backend, 100)]
+    [InlineData(5, 20, Backend, 95)]
+    [InlineData(5, 0, "Ke toan", 95)]
+    [InlineData(4, 0, Backend, 96)]
+    public void Weights_match_45_25_20_10(int level, int load, string role, int expected)
+    {
+        var r = Assert.Single(Rank(Project(), Cand("A", current: load, position: role,
+            skills: [new(SkCs, "C#", level, 0m), new(SkSql, "SQL Server", level, 0m)])));
+        Assert.Equal(expected, r.Score);
+    }
+
+    [Fact]
+    public void Tie_prefers_skill_before_load()
+    {
+        var req = new[] { new ProjectRequirementSnapshot(SkCs, "C#", 5, 1m, 1) };
+        var high = Cand("High", current: 80m, skills: [new(SkCs, "C#", 5, 0m)]);
+        var low = Cand("Low", current: 28m, skills: [new(SkCs, "C#", 4, 0m)]);
+        var ranked = SuggestionRules.Rank(Project(), req, [low, high], From, To);
+        Assert.All(ranked, r => Assert.Equal(80m, r.Score));
+        Assert.Equal(new[] { "High", "Low" }, ranked.Select(r => r.FullName));
+    }
+
+    [Fact]
+    public void Expertise_uses_skill_level_not_years_and_documented_weights()
+    {
+        var r = Assert.Single(Rank(Project(), Cand("A", current: 20m)));
+        // S1=1, S2=.8, S3=3/5, S4=1 ->45+20+12+10=87.
+        Assert.Equal(0.6m, r.S3Experience);
+        Assert.Equal(87m, r.Score);
+    }
+
+    [Fact]
+    public void Full_leave_excluded()
+    {
+        var days = Enumerable.Range(0, 31).Select(From.AddDays).ToArray();
+        Assert.Empty(Rank(Project(), Cand("A", leave: days)));
+    }
+
+    [Fact]
+    public void No_role_renormalizes_applicable_weights()
+    {
+        var r = Assert.Single(Rank(Project(null), Cand("A")));
+        // (45+25+12)/.9 =91.111...
+        Assert.Equal(91.1m, r.Score);
+    }
+
     private static readonly Guid SkCs = Guid.Parse("33333333-3333-3333-3333-333333333301");
     private static readonly Guid SkSql = Guid.Parse("33333333-3333-3333-3333-333333333302");
     private const string Backend = "Lap trinh vien backend";
@@ -45,11 +92,11 @@ public class SuggestionRulesTests
     // ---------------- S1 ----------------
 
     [Fact]
-    public void Du_ky_nang_ranh_cung_role_cho_diem_toi_da()
+    public void Du_ky_nang_cap_3_ranh_cung_role_cho_92_diem()
     {
         var r = Assert.Single(Rank(Project(), Cand("A")));
 
-        Assert.Equal(100.0m, r.Score);
+        Assert.Equal(92.0m, r.Score);
         Assert.Equal(1m, r.S1Skill);
         Assert.Empty(r.MissingSkills);
         Assert.Empty(r.Warnings);
@@ -119,7 +166,7 @@ public class SuggestionRulesTests
 
         Assert.Equal(1m, r.S1Skill);
         Assert.Equal(0m, r.S3Experience);
-        Assert.Equal(85.0m, r.Score);   // 50 + 25 + 0 + 10
+        Assert.Equal(100.0m, r.Score);   // Chi S2/S4 ap dung: 35 / .35.
     }
 
     // ---------------- S2 ----------------
@@ -198,14 +245,14 @@ public class SuggestionRulesTests
     [Fact]
     public void Hoa_diem_thi_nguoi_tai_thap_hon_dung_truoc()
     {
-        // X: tai 20% nen S2 mat 5 diem. Y: tai 0% nhung sai vai tro nen S4 mat 5 diem. Ca hai 95.0.
+        // X mat 5 diem san sang; Y mat 5 diem vai tro. Ca hai 87.
         var x = Cand("X", current: 20m);
         var y = Cand("Y", current: 0m, position: "Ke toan");
 
         var r = Rank(Project(), x, y);
 
-        Assert.Equal(95.0m, r[0].Score);
-        Assert.Equal(95.0m, r[1].Score);
+        Assert.Equal(87.0m, r[0].Score);
+        Assert.Equal(87.0m, r[1].Score);
         Assert.Equal(new[] { "Y", "X" }, r.Select(i => i.FullName));
     }
 

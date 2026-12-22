@@ -12,7 +12,7 @@ import {
   message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { fetchProjects } from "@/features/projects/api";
+import { fetchProjects, fetchProjectRequirements } from "@/features/projects/api";
 import { formatDate, formatNumber } from "@/shared/format/date";
 import { toApiError } from "@/shared/http/client";
 import type { ApiError } from "@/shared/http/client";
@@ -32,6 +32,7 @@ type DraftFilters = {
   from: string;
   to: string;
   allocationPct: number | null;
+  requiredSkillIds: string[];
 };
 
 // Ngay 1 den ngay cuoi thang hien tai. Cat chuoi, khong toISOString():
@@ -55,6 +56,7 @@ const INITIAL_DRAFT: DraftFilters = {
   from: DEFAULT_RANGE.from,
   to: DEFAULT_RANGE.to,
   allocationPct: 30,
+  requiredSkillIds: [],
 };
 
 function warningCode(warning: AssignmentWarning): string | null {
@@ -179,6 +181,12 @@ export function SuggestionPage() {
     queryFn: fetchProjects,
   });
 
+  const requirementsQuery = useQuery({
+    queryKey: ["project-requirements", draft.projectId],
+    queryFn: () => fetchProjectRequirements(draft.projectId!),
+    enabled: Boolean(draft.projectId),
+  });
+
   const { data, isPending, isError, error, isFetching, refetch } = useQuery({
     queryKey: [
       "suggestions",
@@ -186,6 +194,7 @@ export function SuggestionPage() {
       applied?.from ?? "",
       applied?.to ?? "",
       applied?.allocationPct ?? 0,
+      applied?.requiredSkillIds ?? [],
       searchSeq,
     ],
     queryFn: () => fetchCandidates(applied!),
@@ -214,6 +223,7 @@ export function SuggestionPage() {
       from: draft.from,
       to: draft.to,
       allocationPct: draft.allocationPct,
+      requiredSkillIds: draft.requiredSkillIds,
     });
     setSearchSeq((value) => value + 1);
   }
@@ -302,12 +312,13 @@ export function SuggestionPage() {
         <div className="suggestion-field">
           <span className="suggestion-field__label">Dự án</span>
           <Select
+            aria-label="Dự án"
             className="suggestion-field__control--project"
             placeholder="Chọn dự án"
             loading={projectsQuery.isPending}
             value={draft.projectId}
             onChange={(value?: string) =>
-              setDraft((prev) => ({ ...prev, projectId: value }))
+              setDraft((prev) => ({ ...prev, projectId: value, requiredSkillIds: [] }))
             }
             options={(projectsQuery.data ?? []).map((project) => ({
               value: project.id,
@@ -359,6 +370,25 @@ export function SuggestionPage() {
           />
         </div>
 
+        <div className="suggestion-field">
+          <span className="suggestion-field__label">Kỹ năng bắt buộc</span>
+          <Select
+            aria-label="Kỹ năng bắt buộc"
+            mode="multiple"
+            allowClear
+            style={{ minWidth: 260 }}
+            placeholder="Không áp dụng bộ lọc cứng"
+            disabled={!draft.projectId || requirementsQuery.isPending || requirementsQuery.isError}
+            loading={requirementsQuery.isFetching}
+            value={draft.requiredSkillIds}
+            onChange={(value: string[]) => setDraft((prev) => ({ ...prev, requiredSkillIds: value }))}
+            options={(requirementsQuery.data ?? []).map((r) => ({
+              value: r.skillId,
+              label: `${r.skillName} · cấp ≥ ${r.minLevel}`,
+            }))}
+          />
+        </div>
+
         <div className="suggestion-actions">
           <Button
             type="primary"
@@ -377,7 +407,14 @@ export function SuggestionPage() {
             {projectsError.detail ?? projectsError.title}
           </span>
         ) : null}
+        {requirementsQuery.isError ? (
+          <span role="alert">Không tải được yêu cầu kỹ năng. <Button onClick={() => requirementsQuery.refetch()}>Thử lại</Button></span>
+        ) : null}
       </div>
+
+      <p className="muted">Chấm điểm mềm: kỹ năng 45% · sẵn sàng 25% · chuyên môn 20% · vai trò 10%.
+        Tiêu chí không áp dụng được chuẩn hóa lại. Kỹ năng bắt buộc chỉ lọc người có kỹ năng đã duyệt đạt cấp tối thiểu;
+        để trống sẽ không lọc cứng. Tải hiện tại là tải cao nhất theo ngày.</p>
 
       {applied === null ? (
         <div className="card">

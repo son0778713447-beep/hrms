@@ -3,6 +3,7 @@ using Hrms.Modules.Suggestion.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Hrms.Modules.Suggestion.Endpoints;
 
@@ -14,13 +15,13 @@ public static class SuggestionEndpoints
 
         g.MapGet("/projects/{projectId:guid}/candidates", async (
                 Guid projectId, DateOnly from, DateOnly to,
-                int? limit, decimal? allocationPct,
+                int? limit, decimal? allocationPct, [FromQuery] Guid[]? requiredSkillIds,
                 HttpContext http, SuggestionService svc, CancellationToken ct) =>
         {
             var scope = ReadScope(http.User);
 
             var outcome = await svc.SuggestAsync(
-                projectId, from, to, limit ?? 10, allocationPct, scope, ct);
+                projectId, from, to, limit ?? 10, allocationPct, scope, ct, requiredSkillIds);
 
             if (outcome.Error is { } err)
                 return Results.Problem(

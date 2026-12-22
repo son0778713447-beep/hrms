@@ -5,6 +5,30 @@ namespace Hrms.Suggestion.Tests;
 
 public class SuggestionServiceTests
 {
+    [Fact]
+    public async Task Selected_required_skill_needs_min_level_without_changing_project_requirements()
+    {
+        var w = new World();
+        w.SkillData[Sid.A] = [new(Sid.SkSql, "SQL Server", 2, 9m)];
+        var selected = await w.Service.SuggestAsync(Sid.P2, From, To, 10, null, AsAdmin,
+            requiredSkillIds: [Sid.SkSql]);
+        Assert.Null(selected.Error);
+        Assert.Equal(new[] { "Dung" }, selected.Response!.Candidates.Select(c => c.FullName));
+
+        var soft = await Suggest(w, Sid.P2, AsAdmin);
+        Assert.Contains(soft.Response!.Candidates, c => c.EmployeeId == Sid.A);
+        Assert.Contains(soft.Response.Candidates, c => c.EmployeeId == Sid.B);
+        Assert.Equal(2, w.Reqs[Sid.P2].Count);
+    }
+
+    [Fact]
+    public async Task Selected_skill_outside_project_is_rejected()
+    {
+        var outcome = await new World().Service.SuggestAsync(Sid.P2, From, To, 10, null, AsAdmin,
+            requiredSkillIds: [Guid.NewGuid()]);
+        AssertError(outcome, "INVALID_REQUIRED_SKILL", 400);
+    }
+
     private static readonly DateOnly From = new(2026, 12, 1);
     private static readonly DateOnly To = new(2026, 12, 31);
 
@@ -36,10 +60,10 @@ public class SuggestionServiceTests
         Assert.Null(o.Error);
         var c = o.Response!.Candidates;
 
-        // Anh: 100.0. Dung: nghi 3/31 ngay nen S2 = 0.903 -> 97.6.
-        // Binh: S1 = 5/8 = 0.625, S2 = 0.4 -> 66.25 -> 66.3 (AwayFromZero).
+        // Anh: 45+25+12+10=92. Dung: tru 25*3/31 ->89.6.
+        // Binh: .625*45+.4*25+.6*20+10=60.125 ->60.1.
         Assert.Equal(new[] { "Anh", "Dung", "Binh" }, c.Select(x => x.FullName));
-        Assert.Equal(new[] { 100.0m, 97.6m, 66.3m }, c.Select(x => x.Score));
+        Assert.Equal(new[] { 92.0m, 89.6m, 60.1m }, c.Select(x => x.Score));
     }
 
     [Fact]
