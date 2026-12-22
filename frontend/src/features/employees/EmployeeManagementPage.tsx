@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Input, Modal, Space, Table, message } from "antd";
+import { Alert, Button, Checkbox, Input, Modal, Space, Table, message } from "antd";
+import { Icon } from "@/shared/ui/Icon";
+import { StatusPill } from "@/shared/ui/StatusPill";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { http, toApiError } from "@/shared/http/client";
@@ -17,6 +19,7 @@ export function EmployeeManagementPage() {
   const admin = session?.roles.includes("Admin");
   const cache = useQueryClient();
   const [search, setSearch] = useState("");
+  const [activeOnly, setActiveOnly] = useState(false);
   const [editor, setEditor] = useState<{ id?: string; values?: EmployeeValues } | null>(null);
   const [saveError, setSaveError] = useState<string>();
   const [history, setHistory] = useState<string>();
@@ -33,20 +36,20 @@ export function EmployeeManagementPage() {
       setSaveError(undefined); setEditor({ id, values: data });
     } catch (error) { message.error(toApiError(error).title); }
   }
-  const rows = (employees.data ?? []).filter(e => `${e.code} ${e.fullName} ${e.departmentName}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
+  const rows = (employees.data ?? []).filter(e => (!activeOnly || e.isActive) && `${e.code} ${e.fullName} ${e.departmentName}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   return <section className="page">
     <PageHeader title="Nhân viên" sub="Danh sách nhân viên trong phạm vi được cấp quyền" actions={<Space wrap>
-      <Link to="/employees/bench">Nhân viên rảnh</Link>
-      {admin && <Button type="primary" onClick={() => { setSaveError(undefined); setEditor({}); }}>Thêm nhân viên</Button>}
+      <Link to="/employees/bench">Nhân sự sẵn sàng</Link>
+      {admin && <Button type="primary" icon={<Icon name="plus" />} onClick={() => { setSaveError(undefined); setEditor({}); }}>Thêm nhân viên</Button>}
     </Space>} />
-    <div className="card card--pad"><Input.Search aria-label="Tìm nhân viên" placeholder="Tìm mã, họ tên, phòng ban" value={search} onChange={e => setSearch(e.target.value)} allowClear /></div>
+    <div className="card directory-toolbar"><div className="toolbar"><Input className="toolbar__search" prefix={<Icon name="search" size={16} />} aria-label="Tìm nhân viên" placeholder="Tìm mã, họ tên, phòng ban" value={search} onChange={e => setSearch(e.target.value)} allowClear /><Checkbox checked={activeOnly} onChange={e => setActiveOnly(e.target.checked)}>Chỉ nhân viên đang hoạt động</Checkbox></div>{employees.data && <span className="directory-count">{rows.length} / {employees.data.length} nhân viên</span>}</div>
     {employees.isPending ? <div role="status">Đang tải nhân viên…</div> : employees.isError
       ? <StateBlock tone="danger" title={toApiError(employees.error).title} action={<Button onClick={() => employees.refetch()}>Thử lại</Button>} />
-      : <div className="card"><Table<EmployeeRow> rowKey="id" dataSource={rows} scroll={{ x: 900 }} pagination={{ pageSize: 10 }} locale={{ emptyText: "Chưa có nhân viên trong phạm vi của bạn" }} columns={[
-        { title: "Mã", dataIndex: "code" }, { title: "Họ và tên", dataIndex: "fullName" },
+       : <div className="card"><Table<EmployeeRow> rowKey="id" dataSource={rows} scroll={{ x: 1200 }} pagination={{ pageSize: 10 }} locale={{ emptyText: "Chưa có nhân viên trong phạm vi của bạn" }} columns={[
+        { title: "Mã", dataIndex: "code", width: 150, render: value => <span className="record-code">{value}</span> }, { title: "Họ và tên", dataIndex: "fullName", width: 260, render: (name: string) => <div className="person-cell"><span className="identity-avatar person-cell__avatar" aria-hidden="true">{name.trim().split(/\s+/).slice(-2).map(part => part[0]).join("")}</span><strong>{name}</strong></div> },
         { title: "Phòng ban", dataIndex: "departmentName" }, { title: "Vị trí", dataIndex: "positionName" },
-        { title: "Trạng thái", dataIndex: "isActive", render: v => v ? "Đang hoạt động" : "Ngừng hoạt động" },
-        { title: "Thao tác", key: "actions", render: (_, row) => <Space wrap><Link to={`/profile?employeeId=${encodeURIComponent(row.id)}`}>Hồ sơ</Link>{admin && <><Button onClick={() => edit(row.id)}>Chỉnh sửa</Button><Button onClick={() => setHistory(row.id)}>Lịch sử</Button></>}</Space> },
+        { title: "Trạng thái", dataIndex: "isActive", render: v => <StatusPill tone={v ? "ok" : "neutral"}>{v ? "Đang hoạt động" : "Ngừng hoạt động"}</StatusPill> },
+        { title: "Thao tác", key: "actions", render: (_, row) => <Space size={4} wrap><Link to={`/profile?employeeId=${encodeURIComponent(row.id)}`}>Hồ sơ</Link>{admin && <><Button type="text" onClick={() => edit(row.id)}>Chỉnh sửa</Button><Button type="text" onClick={() => setHistory(row.id)}>Lịch sử</Button></>}</Space> },
       ]} /></div>}
     <Modal open={editor !== null} title={editor?.id ? "Chỉnh sửa nhân viên" : "Thêm nhân viên"} footer={null} onCancel={() => { if (!save.isPending) setEditor(null); }} destroyOnHidden>
       {saveError && <Alert type="error" showIcon title={saveError} />}

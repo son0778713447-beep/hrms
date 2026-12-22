@@ -15,6 +15,53 @@ public sealed class DemoSeederTests(ITestOutputHelper output)
     private static readonly Guid Batch = Guid.Parse("ef130004-6452-4d40-b053-d10cde000001");
 
     [Fact]
+    public async Task Presentation_refresh_is_explicit_idempotent_and_refuses_edited_batch_rows()
+    {
+        await using var db = new SqlDatabase(output);
+        await db.CreateAsync();
+        await using var factory = new ApiFactory(db.ConnectionString);
+        await factory.InitializeAsync();
+        var target = new SqlConnectionStringBuilder(db.ConnectionString);
+        await DemoSeedRunner.SeedAsync(db.ConnectionString, target.DataSource, target.InitialCatalog, Batch, new DateOnly(2026, 12, 1));
+        var plan = DemoSeedPlan.Build(Batch, new DateOnly(2026, 12, 1));
+        await using var org = new OrgDbContext(new DbContextOptionsBuilder<OrgDbContext>().UseSqlServer(db.ConnectionString).Options);
+        var employee = await org.Employees.SingleAsync(e => e.Id == plan.Employees[0].Id);
+        employee.FullName = "Demo Giả Lập An 01";
+        await org.SaveChangesAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => DemoPresentation.RefreshAsync(db.ConnectionString, "wrong-server", target.InitialCatalog, Batch));
+        Assert.Equal(1, await DemoPresentation.RefreshAsync(db.ConnectionString, target.DataSource, target.InitialCatalog, Batch));
+        org.ChangeTracker.Clear();
+        employee = await org.Employees.SingleAsync(e => e.Id == plan.Employees[0].Id);
+        Assert.Equal("Nguyễn Minh Anh", employee.FullName);
+        Assert.Equal(0, await DemoPresentation.RefreshAsync(db.ConnectionString, target.DataSource, target.InitialCatalog, Batch));
+        var edited = await org.Employees.SingleAsync(e => e.Id == plan.Employees[1].Id);
+        edited.FullName = "Tên do người dùng chỉnh sửa";
+        employee.FullName = "Demo Giả Lập An 01";
+        await org.SaveChangesAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => DemoPresentation.RefreshAsync(db.ConnectionString, target.DataSource, target.InitialCatalog, Batch));
+        org.ChangeTracker.Clear();
+        Assert.Equal("Demo Giả Lập An 01", (await org.Employees.SingleAsync(e => e.Id == employee.Id)).FullName);
+        Assert.Equal("Tên do người dùng chỉnh sửa", (await org.Employees.SingleAsync(e => e.Id == edited.Id)).FullName);
+    }
+
+    [Fact]
+    public void Plan_uses_natural_unique_names_and_meaningful_project_titles()
+    {
+        var plan = DemoSeedPlan.Build(Batch, new DateOnly(2026, 12, 23));
+        Assert.Equal(60, plan.Employees.Select(e => e.FullName).Distinct().Count());
+        Assert.All(plan.Employees, e => {
+            Assert.DoesNotContain("Demo", e.FullName);
+            Assert.DoesNotContain("Giả", e.FullName);
+            Assert.DoesNotContain(e.FullName, char.IsDigit);
+            Assert.InRange(e.FullName.Split(' ').Length, 3, 5);
+        });
+        Assert.All(plan.Departments, d => Assert.DoesNotContain("Demo", d.Name));
+        Assert.Equal(12, plan.Projects.Select(p => p.Name).Distinct().Count());
+        Assert.Contains(plan.Projects, p => p.Name == "Cổng dịch vụ nhân sự An Phát");
+        Assert.All(plan.Projects, p => Assert.DoesNotContain("Demo", p.Name));
+    }
+
+    [Fact]
     public void Plan_is_deterministic_fictional_and_never_generates_active_overload_or_duplicates()
     {
         var a = DemoSeedPlan.Build(Batch, new DateOnly(2026, 12, 23));

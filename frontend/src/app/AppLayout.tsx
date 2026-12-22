@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, Drawer, Layout, Menu, Space } from "antd";
+import { Breadcrumb, Button, Drawer, Layout, Menu, Space } from "antd";
+import { Icon, type IconName } from "@/shared/ui/Icon";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import type { Role } from "@/features/auth/session";
@@ -26,6 +27,13 @@ const ROLE_LABEL: Record<Role, string> = {
   Employee: "Nhân viên",
 };
 
+const NAV_ICONS: IconName[] = ["grid", "folder", "people", "alert", "calendar", "spark", "chart", "bell", "user", "shield"];
+const NAV_GROUPS = [
+  { label: "KHÔNG GIAN LÀM VIỆC", keys: ["/", "/projects", "/employees"] },
+  { label: "ĐIỀU PHỐI NGUỒN LỰC", keys: ["/staffing", "/allocations", "/suggestions", "/reports"] },
+  { label: "CÁ NHÂN & QUẢN TRỊ", keys: ["/notifications", "/profile", "/users"] },
+];
+
 export function AppLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -37,9 +45,13 @@ export function AppLayout() {
   const roles = session?.roles ?? [];
   const role: Role = roles.includes("Admin") ? "Admin" : roles.includes("ProjectManager") ? "ProjectManager" : "Employee";
 
-  const items = MENU
-    .filter((m) => m.roles.some(r => roles.includes(r)))
-    .map((m) => ({ key: m.key, label: m.label }));
+  const items = NAV_GROUPS.map(group => ({
+    type: "group" as const, key: group.label, label: group.label,
+    children: MENU.filter(m => group.keys.includes(m.key) && m.roles.some(r => roles.includes(r)))
+      .map(m => ({ key: m.key, label: m.label, icon: <Icon name={NAV_ICONS[MENU.indexOf(m)]} size={19} /> })),
+  })).filter(group => group.children.length > 0);
+  const section = MENU.find(m => m.key !== "/" && (pathname === m.key || pathname.startsWith(m.key + "/"))) ?? MENU[0];
+  const initials = session?.fullName.trim().split(/\s+/).slice(-2).map(part => part[0]).join("").toUpperCase();
 
   function handleLogout() {
     // Unmount protected pages before clearing auth, so RequireAuth cannot
@@ -51,7 +63,7 @@ export function AppLayout() {
   return (
     <Layout className="app-shell">
       <Layout.Sider className="sider" width={232} theme="light">
-        <div className="brand"><span className="brand__mark">H</span><span className="brand__text"><strong>HRMS</strong><small>Workforce workspace</small></span></div>
+        <div className="brand"><span className="brand__mark"><Icon name="people" size={22} /></span><span className="brand__text"><strong>HRMS<span className="brand__dot">.</span></strong><small>Quản trị nguồn nhân lực</small></span></div>
         <Menu
           className="nav"
           mode="inline"
@@ -59,7 +71,7 @@ export function AppLayout() {
           selectedKeys={[pathname.startsWith("/employees") ? "/employees" : pathname]}
           onClick={(e) => navigate(e.key)}
         />
-        <div className="sider__foot"><span className="sider__who"><strong>{session?.fullName}</strong><small>{ROLE_LABEL[role]}</small></span></div>
+        <div className="sider__foot"><span className="identity-avatar sider__avatar" aria-hidden="true">{initials}</span><span className="sider__who"><strong>{session?.fullName}</strong><small>{ROLE_LABEL[role]}</small></span></div>
       </Layout.Sider>
       <Drawer title="Điều hướng HRMS" placement="left" open={navigationOpen} onClose={() => setNavigationOpen(false)}>
         <nav aria-label="Điều hướng chính"><Menu mode="inline" items={items} selectedKeys={[pathname.startsWith("/employees") ? "/employees" : pathname]} onClick={e => { navigate(e.key); setNavigationOpen(false); }} /></nav>
@@ -67,9 +79,9 @@ export function AppLayout() {
       <Layout className="workspace">
         <a className="skip-link" href="#main-content">Đến nội dung chính</a>
         <Layout.Header className="topbar">
-          <Space><Button className="mobile-nav-toggle" aria-label="Mở điều hướng" onClick={() => setNavigationOpen(true)}>☰</Button><span className="topbar__crumb">{MENU.find(m => m.key === pathname)?.label ?? "Nhân viên"}</span></Space>
+          <Space><Button className="mobile-nav-toggle" aria-label="Mở điều hướng" onClick={() => setNavigationOpen(true)}>☰</Button><nav aria-label="Vị trí hiện tại"><Breadcrumb items={[{ title: "Không gian làm việc" }, { title: pathname === "/employees/bench" ? "Nhân sự sẵn sàng" : section.label }]} /></nav></Space>
           <Space size="middle">
-            <div className="topbar__identity" style={{ textAlign: "right", lineHeight: 1.25 }}>
+            <span className="identity-avatar topbar__avatar" aria-hidden="true">{initials}</span><div className="topbar__identity" style={{ textAlign: "right", lineHeight: 1.25 }}>
               <div style={{ fontWeight: 600 }}>{session?.fullName}</div>
               <div style={{ color: "var(--color-muted)", fontSize: 12 }}>
                 {ROLE_LABEL[role]}

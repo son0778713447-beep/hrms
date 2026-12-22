@@ -23,10 +23,11 @@ public sealed record DemoSeedPlan(Guid BatchId, DateOnly Anchor, Department[] De
         var anchor = new DateOnly(date.Year, date.Month, 1);
         var stamp = new DateTimeOffset(anchor.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var prefix = "D" + batchId.ToString("N")[..10];
-        var departments = Enumerable.Range(0, 6).Select(i => new Department { Id = Id(batchId, 1, i), Code = $"{prefix}-{i}", Name = new[] { "Demo Kỹ thuật", "Demo Kiểm thử", "Demo Sản phẩm", "Demo Dữ liệu", "Demo Vận hành", "Demo Thiết kế" }[i] }).ToArray();
-        string[] names = ["An", "Bình", "Chi", "Dũng", "Giang", "Hà", "Khánh", "Lan", "Minh", "Nam"];
+        var departments = Enumerable.Range(0, 6).Select(i => new Department { Id = Id(batchId, 1, i), Code = $"{prefix}-{i}", Name = new[] { "Phát triển phần mềm", "Đảm bảo chất lượng", "Quản lý sản phẩm", "Phân tích dữ liệu", "Vận hành hệ thống", "Thiết kế trải nghiệm" }[i] }).ToArray();
+        string[] surnames = ["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Đặng"];
+        string[] names = ["Minh Anh", "Hoàng Nam", "Thu Hà", "Đức Huy", "Ngọc Linh", "Quang Minh", "Phương Thảo", "Gia Bảo", "Thanh Tâm", "Khánh An"];
         var employees = Enumerable.Range(0, 60).Select(i => new Employee {
-            Id = Id(batchId, 2, i), Code = $"{prefix}E{i:00}", FullName = $"Demo Giả Lập {names[i % 10]} {i + 1:00}",
+            Id = Id(batchId, 2, i), Code = $"{prefix}E{i:00}", FullName = $"{surnames[i / 10]} {names[i % 10]}",
             DepartmentId = departments[i % 6].Id, PositionName = i < 3 ? "Project Manager" : i % 3 == 0 ? "Tester" : "Developer",
             JoinedDate = anchor.AddYears(-1).AddDays(-i * 7), IsActive = i != 59,
             Email = $"{prefix.ToLowerInvariant()}.nv{i:00}@example.test",
@@ -36,8 +37,9 @@ public sealed record DemoSeedPlan(Guid BatchId, DateOnly Anchor, Department[] De
         var employeeSkills = employees.SelectMany((e, i) => Enumerable.Range(0, 4).Select(j => new EmployeeSkill {
             EmployeeId = e.Id, SkillId = skills[(i + j) % 20].Id, Level = 1 + (i + j) % 5, Years = 1 + i % 7, IsApproved = j != 3,
         })).ToArray();
+        string[] projectNames = ["Cổng dịch vụ nhân sự An Phát", "Hệ thống quản lý kho Minh Long", "Nền tảng chăm sóc khách hàng Việt An", "Báo cáo điều hành Thiên Phúc", "Ứng dụng nhân viên Đại Việt", "Tự động hóa kiểm thử Thanh Bình", "Cổng đối tác thương mại Nam Việt", "Quản lý chuỗi cung ứng Hưng Thịnh", "Ứng dụng bán lẻ Phú Gia", "Nâng cấp nền tảng dữ liệu Đông Á", "Hệ thống đặt lịch An Khang", "Cổng đào tạo nội bộ Hải Đăng"];
         var projects = Enumerable.Range(0, 12).Select(i => new Project {
-            Id = Id(batchId, 4, i), Code = $"{prefix}P{i:00}", Name = $"Demo Giả lập {new[] { "Cổng nhân sự", "Quản lý kho", "Dịch vụ khách hàng", "Báo cáo", "Ứng dụng nội bộ", "Kiểm thử" }[i % 6]} {i + 1:00}",
+            Id = Id(batchId, 4, i), Code = $"{prefix}P{i:00}", Name = projectNames[i],
             ProjectManagerId = employees[i % 3].Id, StartDate = anchor.AddMonths(i == 8 ? 1 : -1), EndDate = anchor.AddMonths(i == 10 ? 0 : 3).AddDays(-1),
             Status = i < 8 ? ProjectStatus.DangChay : i == 8 ? ProjectStatus.Nhap : i == 9 ? ProjectStatus.TamDung : i == 10 ? ProjectStatus.DaDong : ProjectStatus.DaHuy,
             IsActive = i != 11, RequiredPositionName = i % 2 == 0 ? "Developer" : "Tester",

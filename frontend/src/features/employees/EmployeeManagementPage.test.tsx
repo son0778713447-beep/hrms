@@ -19,6 +19,18 @@ it("shows a loading state while the roster is pending", () => {
   show();
   expect(screen.getByText("Đang tải nhân viên…")).toBeTruthy();
 });
+it("filters inactive employees without inventing roster totals", async () => {
+  vi.spyOn(http, "get").mockImplementation(async url => ({ data: url === "/org/departments" ? [] : [
+    { id: "e1", code: "NV001", fullName: "Nguyễn Minh Anh", departmentName: "Kỹ thuật", positionName: "Developer", isActive: true },
+    { id: "e2", code: "NV002", fullName: "Trần Hoàng Nam", departmentName: "Sản phẩm", positionName: "Tester", isActive: false },
+  ] }));
+  show();
+  expect(await screen.findByText("Trần Hoàng Nam")).toBeTruthy();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Chỉ nhân viên đang hoạt động" }));
+  expect(screen.queryByText("Trần Hoàng Nam")).toBeNull();
+  expect(screen.getByText("Nguyễn Minh Anh")).toBeTruthy();
+  expect(screen.getByText("1 / 2 nhân viên")).toBeTruthy();
+});
 it("shows an empty roster and opens a labeled create form", async () => {
   vi.spyOn(http, "get").mockResolvedValue({ data: [] });
   show();

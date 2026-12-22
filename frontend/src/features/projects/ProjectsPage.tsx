@@ -38,10 +38,10 @@ const columns: ColumnsType<Project> = [
   {
     title: "Mã",
     dataIndex: "code",
-    width: 108,
-    render: (v: string) => <span className="mono">{v}</span>,
+    width: 150,
+    render: (v: string) => <span className="record-code">{v}</span>,
   },
-  { title: "Tên dự án", dataIndex: "name" },
+  { title: "Tên dự án", dataIndex: "name", width: 320, render: (name: string) => <div className="project-cell"><span className="project-cell__icon"><Icon name="folder" size={19} /></span><strong>{name}</strong></div> },
   {
     title: "Trạng thái",
     dataIndex: "status",
@@ -104,10 +104,10 @@ export function ProjectsPage() {
     onError: failed, onSuccess: async () => { await cache.invalidateQueries(); setEditor(null); setWriteError(undefined); message.success("Đã lưu dự án"); } });
   const saveRequirements = useMutation({ mutationFn: (values: RequirementValues[]) => http.put(`/proj/projects/${requirements}/requirements`, { requirements: values }),
     onError: failed, onSuccess: async () => { await cache.invalidateQueries(); setRequirements(undefined); setWriteError(undefined); message.success("Đã lưu yêu cầu"); } });
-  const tableColumns: ColumnsType<Project> = canManage ? [...columns, { title: "Thao tác", key: "actions", render: (_, project) => <Space wrap>
-    <Button onClick={() => { setWriteError(undefined); setEditor(project); }}>Chỉnh sửa</Button>
-    <Button onClick={() => { setWriteError(undefined); setRequirements(project.id); }}>Yêu cầu kỹ năng</Button>
-    <Button onClick={() => setHistory(project.id)}>Lịch sử</Button>
+  const tableColumns: ColumnsType<Project> = canManage ? [...columns, { title: "Thao tác", key: "actions", width: 330, render: (_, project) => <Space size={0}>
+    <Button type="text" onClick={() => { setWriteError(undefined); setEditor(project); }}>Chỉnh sửa</Button>
+    <Button type="text" onClick={() => { setWriteError(undefined); setRequirements(project.id); }}>Yêu cầu kỹ năng</Button>
+    <Button type="text" onClick={() => setHistory(project.id)}>Lịch sử</Button>
   </Space> }] : columns;
 
   const { data, isPending, isError, error, isFetching, refetch } = useQuery({
@@ -149,7 +149,7 @@ export function ProjectsPage() {
         }
       />
 
-      <div className="toolbar">
+      <div className="card directory-toolbar"><div className="toolbar">
         <Input
           className="toolbar__search"
           allowClear
@@ -174,7 +174,7 @@ export function ProjectsPage() {
           Làm mới
         </Button>
         {canManage && <Checkbox checked={includeInactive} onChange={e => setIncludeInactive(e.target.checked)}>Bao gồm dự án ngừng hoạt động</Checkbox>}
-      </div>
+      </div><span className="directory-count">{isPending || apiError ? "" : `${rows.length} / ${total} dự án`}</span></div>
 
       {isPending ? (
         <div className="card card--pad">
@@ -196,7 +196,7 @@ export function ProjectsPage() {
             rowKey="id"
             size="middle"
             columns={tableColumns}
-            scroll={{ x: canManage ? 1250 : 950 }}
+            scroll={{ x: canManage ? 1540 : 1210 }}
             dataSource={rows}
             pagination={
               rows.length > 20
