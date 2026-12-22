@@ -33,6 +33,8 @@ public sealed class ProductionHostingTests(ITestOutputHelper output)
                 using var response = await client.GetAsync(path);
                 Assert.Equal(HttpStatusCode.OK, response.StatusCode);
                 Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+                Assert.True(response.Headers.CacheControl?.NoStore, "The SPA shell must not be cached across frontend releases.");
+                Assert.Null(response.Content.Headers.LastModified);
                 Assert.Contains("Fictional SPA fixture", await response.Content.ReadAsStringAsync());
             }
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/assets/fixture.js")).StatusCode);
