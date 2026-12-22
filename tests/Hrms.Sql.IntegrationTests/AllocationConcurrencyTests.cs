@@ -12,6 +12,33 @@ namespace Hrms.Sql.IntegrationTests;
 public sealed class AllocationConcurrencyTests(ITestOutputHelper output)
 {
     [Fact]
+    public async Task Assignment_waits_for_project_management_lock_before_validating_or_writing()
+    {
+        await using var database = new SqlDatabase(output);
+        await database.CreateAsync();
+        var options = new DbContextOptionsBuilder<AllocDbContext>().UseSqlServer(database.ConnectionString).Options;
+        await using var holder = new AllocDbContext(options);
+        await holder.Database.MigrateAsync();
+        var project = Guid.NewGuid();
+        var employee = Guid.NewGuid();
+        await using var transaction = await holder.Database.BeginTransactionAsync();
+        var resource = $"hrms:allocation:project:{project:D}";
+        await holder.Database.ExecuteSqlInterpolatedAsync($"""
+            EXEC sys.sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Transaction';
+            """);
+        await using var writer = new AllocDbContext(options);
+        var lookup = new Lookups(employee);
+        var service = new AssignmentService(writer, lookup, lookup, lookup, lookup, NullLogger<AssignmentService>.Instance);
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        var error = await Record.ExceptionAsync(() => service.CreateAsync(
+            new(project, employee, 40, new(2027, 1, 1), new(2027, 1, 31)), Guid.NewGuid(), cancellation.Token));
+        // SqlClient may surface cancellation of sp_getapplock as SqlException rather than OCE.
+        Assert.True(cancellation.IsCancellationRequested);
+        Assert.True(error is OperationCanceledException or Microsoft.Data.SqlClient.SqlException);
+        Assert.False(await holder.Assignments.AnyAsync(a => a.EmployeeId == employee));
+    }
+
+    [Fact]
     public async Task Audit_insert_failure_rolls_back_assignment_write()
     {
         await using var database = new SqlDatabase(output);

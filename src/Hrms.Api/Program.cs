@@ -95,6 +95,7 @@ if (modules.Length == 0)
 
 builder.Services.AddScoped<INotificationWriter, NullNotificationWriter>();
 builder.Services.AddScoped<Hrms.Shared.Authorization.WorkforceAccess>();
+builder.Services.AddHttpContextAccessor();
 
 foreach (var module in modules)
     module.RegisterServices(builder.Services, builder.Configuration);

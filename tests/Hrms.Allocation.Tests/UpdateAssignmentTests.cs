@@ -10,6 +10,26 @@ namespace Hrms.Allocation.Tests;
 public class UpdateAssignmentTests
 {
     [Fact]
+    public async Task Current_project_owner_is_rechecked_inside_write_for_create_update_and_cancel()
+    {
+        var (db, svc) = Make();
+        var formerManager = Guid.NewGuid();
+        var denied = await svc.CreateAsync(new(P1, Emp, 30m, D("2026-12-10"), D("2026-12-20")),
+            Actor, managerEmployeeId: formerManager);
+        AssertError(denied, "OUT_OF_SCOPE");
+        Assert.Empty(await db.Assignments.ToListAsync());
+        var created = await svc.CreateAsync(new(P1, Emp, 30m, D("2026-12-10"), D("2026-12-20")), Actor);
+        var update = await svc.UpdateAsync(created.Id!.Value, Req(40m, "2026-12-10", "2026-12-20"),
+            Actor, managerEmployeeId: formerManager);
+        AssertError(update, "OUT_OF_SCOPE");
+        var cancel = await svc.CancelAsync(created.Id.Value, Actor, managerEmployeeId: formerManager);
+        Assert.Equal("OUT_OF_SCOPE", cancel.Error?.Code);
+        Assert.Equal(30m, (await db.Assignments.SingleAsync()).AllocationPct);
+        Assert.True((await db.Assignments.SingleAsync()).IsActive);
+        Assert.Single(await db.AssignmentAudits.ToListAsync());
+    }
+
+    [Fact]
     public async Task Override_create_update_remove_overlap_retains_all_historic_events()
     {
         var (db, svc) = Make(leave: LeaveOn12And13());

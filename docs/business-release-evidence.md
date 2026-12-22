@@ -1,0 +1,44 @@
+# Business release verification
+
+Work is on `feat/business-ready-demo`, in `E:/hrms-worktrees/business-ready-demo`.
+This is implementation evidence, not instructor acceptance or a production-readiness certification.
+Design and requirements mapping: [approved design](superpowers/specs/2026-12-23-business-alignment-deployment-design.md).
+
+## Verified locally
+
+| Area | Evidence |
+| --- | --- |
+| Daily peak / average | Allocation and Reporting regressions; disjoint 60% assignments do not become 120% |
+| Suggestion rules | 45/25/20/10, level/5, required-skill selection, leave exclusion and tie-break tests |
+| Approved skills | Full-host SQL/API test: unapproved skill excluded, approval admits candidate, profile access remains forbidden |
+| Assignment integrity | SQL concurrency: existing40 + two40 requests gives one success / one rejection and final80; audit failure rolls back data |
+| Scope / session | Real login/JWT: account lock401; changed current role403; employee/PM scope matrix; unlinked PM403 |
+| Workload privacy | Global80% retained; foreign assignment/project IDs removed from PM response; interval-scoped membership |
+| Manual selection | Independent project-scoped, paginated company candidate search; no contact, assignment or audit fields |
+| Employee management | Admin-only create/update; duplicate, invalid department/date/contact rejected; future live work blocks deactivation |
+| Project management | Admin/current PM create/update; valid active linked PM required; requirements validated; live work blocks incompatible status/date changes |
+| Audit | Organization contact/skill approval/rejection and project changes include actor, UTC, scalar before/after snapshots; no audit write API; ORM append-only guards and SQL rollback tests |
+| Ownership change | Previous PM loses history access; new current PM gains access; assignment service rechecks owner under write locks |
+
+Latest local backend command: `dotnet test Hrms.sln --nologo --verbosity quiet`.
+Result after management workflows: **235 passed, 0 failed**, including 13 full-host API and 7 SQL integration tests.
+Test databases are generated `Hrms_Test_<guid>` on local SQL Server, created/dropped by their fixture only.
+SQL data/log and build caches are on E:. No hosted database was used by these tests.
+
+## Audit boundaries
+
+- Assignment migration imports existing current snapshots as `ImportedLegacy`, without inventing the original actor/history.
+- Organization/project audit starts when their additive migrations are applied. No prior history is fabricated or claimed to have been reconstructed.
+- Non-HTTP seed/tool writes are explicitly `ActorKind=System`, with empty actor GUID; normal authenticated writes use the account GUID.
+- Audit protection covers application/ORM writes; a database administrator still has database-level privileges. No claim of tamper-proof external archival is made.
+- Employee and project state changes share SQL application-lock resources with allocation writes; order for allocation writes is employee then project.
+
+## Still pending
+
+- Complete UI, responsive/browser verification and demo seeder.
+- Production packaging, output/size/security inspection and local Production smoke.
+- Remote CI execution (workflow exists, but no remote run is claimed).
+- Somee preflight, backup, HTTPS verification, migration, seed and upload.
+- GitHub PR/checks/review/merge and matching the remote commit to deployed output.
+
+No production credential, backup, hosted connection string or demo administrator password belongs in this document.

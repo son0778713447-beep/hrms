@@ -1,8 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Http;
+using System.Security.Claims;
+using System.Text.Json;
 
 namespace Hrms.Modules.Organization.Data;
 
-public sealed class OrgDbContext(DbContextOptions<OrgDbContext> options)
+public sealed class OrgDbContext(DbContextOptions<OrgDbContext> options, IHttpContextAccessor? http = null)
     : DbContext(options)
 {
     public DbSet<Department> Departments => Set<Department>();
@@ -10,10 +13,55 @@ public sealed class OrgDbContext(DbContextOptions<OrgDbContext> options)
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<EmployeeSkill> EmployeeSkills => Set<EmployeeSkill>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
+    public DbSet<EmployeeAudit> EmployeeAudits => Set<EmployeeAudit>();
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        RecordAudits();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        RecordAudits();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void RecordAudits()
+    {
+        ChangeTracker.DetectChanges();
+        if (ChangeTracker.Entries<EmployeeAudit>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Employee audit is append-only.");
+        var actor = Guid.TryParse(http?.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : Guid.Empty;
+        foreach (var entry in ChangeTracker.Entries().Where(e => e.Entity is Employee or EmployeeSkill
+                     && e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToArray())
+        {
+            EmployeeAudits.Add(new EmployeeAudit
+            {
+                EmployeeId = entry.Entity is Employee employee ? employee.Id : ((EmployeeSkill)entry.Entity).EmployeeId,
+                EntityType = entry.Metadata.ClrType.Name,
+                Action = entry.State.ToString(), ActorId = actor, ActorKind = actor == Guid.Empty ? "System" : "User",
+                BeforeJson = entry.State == EntityState.Added ? null : JsonSerializer.Serialize(
+                    entry.OriginalValues.Properties.ToDictionary(p => p.Name, p => entry.OriginalValues[p])),
+                AfterJson = entry.State == EntityState.Deleted ? null : JsonSerializer.Serialize(
+                    entry.CurrentValues.Properties.ToDictionary(p => p.Name, p => entry.CurrentValues[p])),
+            });
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.HasDefaultSchema("org");
+
+        b.Entity<EmployeeAudit>(e =>
+        {
+            e.ToTable("employee_audits");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.EntityType).HasMaxLength(40);
+            e.Property(x => x.Action).HasMaxLength(32);
+            e.Property(x => x.ActorKind).HasMaxLength(16);
+            e.HasIndex(x => new { x.EmployeeId, x.OccurredAt });
+        });
 
         b.Entity<Department>(e =>
         {

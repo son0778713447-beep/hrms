@@ -33,6 +33,7 @@ public sealed class Module : IModule
             sql.MigrationsHistoryTable("__ef_migrations", "alloc")));
         services.AddScoped<IAllocationLookup, AllocationLookup>();
         services.AddScoped<IAssignmentVisibilityLookup, AssignmentVisibilityLookup>();
+        services.AddScoped<IAllocationChangeGuard, AllocationChangeGuard>();
         services.AddScoped<AssignmentService>();
     }
 

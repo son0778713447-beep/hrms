@@ -1,16 +1,64 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Http;
+using System.Security.Claims;
+using System.Text.Json;
  
 namespace Hrms.Modules.Projects.Data;
  
-public sealed class ProjDbContext(DbContextOptions<ProjDbContext> options)
+public sealed class ProjDbContext(DbContextOptions<ProjDbContext> options, IHttpContextAccessor? http = null)
     : DbContext(options)
 {
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<ProjectRequirement> Requirements => Set<ProjectRequirement>();
+    public DbSet<ProjectAudit> ProjectAudits => Set<ProjectAudit>();
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        RecordAudits();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        RecordAudits();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void RecordAudits()
+    {
+        ChangeTracker.DetectChanges();
+        if (ChangeTracker.Entries<ProjectAudit>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Project audit is append-only.");
+        var actor = Guid.TryParse(http?.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : Guid.Empty;
+        foreach (var entry in ChangeTracker.Entries().Where(e => e.Entity is Project or ProjectRequirement
+                     && e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToArray())
+        {
+            ProjectAudits.Add(new ProjectAudit
+            {
+                ProjectId = entry.Entity is Project project ? project.Id : ((ProjectRequirement)entry.Entity).ProjectId,
+                EntityType = entry.Metadata.ClrType.Name,
+                Action = entry.State.ToString(), ActorId = actor, ActorKind = actor == Guid.Empty ? "System" : "User",
+                BeforeJson = entry.State == EntityState.Added ? null : JsonSerializer.Serialize(
+                    entry.OriginalValues.Properties.ToDictionary(p => p.Name, p => entry.OriginalValues[p])),
+                AfterJson = entry.State == EntityState.Deleted ? null : JsonSerializer.Serialize(
+                    entry.CurrentValues.Properties.ToDictionary(p => p.Name, p => entry.CurrentValues[p])),
+            });
+        }
+    }
  
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.HasDefaultSchema("proj");
+
+        b.Entity<ProjectAudit>(e =>
+        {
+            e.ToTable("project_audits");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.EntityType).HasMaxLength(40);
+            e.Property(x => x.Action).HasMaxLength(32);
+            e.Property(x => x.ActorKind).HasMaxLength(16);
+            e.HasIndex(x => new { x.ProjectId, x.OccurredAt });
+        });
  
         b.Entity<Project>(e =>
         {

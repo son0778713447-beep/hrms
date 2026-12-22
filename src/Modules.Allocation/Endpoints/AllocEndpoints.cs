@@ -214,10 +214,11 @@ public static class AllocEndpoints
                     statusCode: StatusCodes.Status403Forbidden);
 
             // override_by luon la sub (ma tai khoan), khong phai emp_id.
-            var result = await svc.CreateAsync(req, scope.ActorId, ct);
+            var result = await svc.CreateAsync(req, scope.ActorId, ct, scope.IsAdmin ? null : scope.EmployeeId);
 
             if (result.Error is { } err)
             {
+                if (err.Code == "OUT_OF_SCOPE") return Results.StatusCode(403);
                 var status = err.Code.StartsWith("ASSIGN_PERCENT", StringComparison.Ordinal)
                              || err.Code.StartsWith("ASSIGN_INVALID", StringComparison.Ordinal)
                     ? StatusCodes.Status400BadRequest
@@ -256,7 +257,8 @@ public static class AllocEndpoints
                     detail: "Ban khong quan ly du an cua phan cong nay.",
                     statusCode: StatusCodes.Status403Forbidden);
 
-            var (cancelledId, cancelledAt, err) = await svc.CancelAsync(id, scope.ActorId, ct);
+            var (cancelledId, cancelledAt, err) = await svc.CancelAsync(id, scope.ActorId, ct, scope.IsAdmin ? null : scope.EmployeeId);
+            if (err?.Code == "OUT_OF_SCOPE") return Results.StatusCode(403);
             if (err is not null)
                 return Results.Problem(title: err.Code, detail: err.Message,
                     statusCode: err.Code == "ASSIGNMENT_NOT_FOUND"
@@ -293,10 +295,11 @@ public static class AllocEndpoints
                     statusCode: StatusCodes.Status403Forbidden);
 
             // override_by luon la sub (ma tai khoan), khong phai emp_id.
-            var result = await svc.UpdateAsync(id, req, scope.ActorId, ct);
+            var result = await svc.UpdateAsync(id, req, scope.ActorId, ct, scope.IsAdmin ? null : scope.EmployeeId);
 
             if (result.Error is { } err)
             {
+                if (err.Code == "OUT_OF_SCOPE") return Results.StatusCode(403);
                 var status = err.Code == "ASSIGNMENT_NOT_FOUND"
                     ? StatusCodes.Status404NotFound
                     : err.Code.StartsWith("ASSIGN_PERCENT", StringComparison.Ordinal)
