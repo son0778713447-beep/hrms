@@ -383,6 +383,21 @@ public class UpdateAssignmentTests
         Assert.Equal(50m, saved.AllocationPct);
     }
 
+    [Fact]
+    public async Task Thong_bao_loi_khong_pha_giao_dich_huy()
+    {
+        var (db, svc, _) = MakeWithNotify(throwNotify: true);
+
+        var created = await svc.CreateAsync(
+            new CreateAssignmentRequest(P1, Emp, 30m, D("2026-12-10"), D("2026-12-20")), Actor);
+        Assert.Null(created.Error);
+
+        var cancelled = await svc.CancelAsync(created.Id!.Value);
+
+        Assert.Null(cancelled.Error);
+        Assert.False((await Reload(db, created.Id.Value)).IsActive);
+    }
+
     // ---------------- Lookup gia ----------------
 
     private sealed class FakeEmployees(EmployeeSnapshot employee) : IEmployeeLookup

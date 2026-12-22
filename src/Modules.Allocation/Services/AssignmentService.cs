@@ -237,26 +237,26 @@ public sealed class AssignmentService(
     public async Task<(Guid? Id, DateTimeOffset? CancelledAt, RuleViolation? Error)> CancelAsync(
         Guid id, CancellationToken ct = default)
     {
-    var entity = await db.Assignments.FirstOrDefaultAsync(x => x.Id == id, ct);
-    if (entity is null)
-        return (null, null, new RuleViolation("ASSIGNMENT_NOT_FOUND", "Khong tim thay phan cong."));
-    if (!entity.IsActive)
-        return (null, null, new RuleViolation("ASSIGNMENT_ALREADY_CANCELLED", "Phan cong nay da bi huy."));
+        var entity = await db.Assignments.FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (entity is null)
+            return (null, null, new RuleViolation("ASSIGNMENT_NOT_FOUND", "Khong tim thay phan cong."));
+        if (!entity.IsActive)
+            return (null, null, new RuleViolation("ASSIGNMENT_ALREADY_CANCELLED", "Phan cong nay da bi huy."));
 
-    entity.IsActive = false;
-    entity.CancelledAt = DateTimeOffset.UtcNow;
-    await db.SaveChangesAsync(ct);
+        entity.IsActive = false;
+        entity.CancelledAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(ct);
 
-    var project = await projects.GetAsync(entity.ProjectId, ct);
-    var projectText = project is null ? entity.ProjectId.ToString() : $"{project.Code} - {project.Name}";
+        var project = await projects.GetAsync(entity.ProjectId, ct);
+        var projectText = project is null ? entity.ProjectId.ToString() : $"{project.Code} - {project.Name}";
 
-    await SafeNotifyAsync(
-        entity.EmployeeId,
-        "Phân công đã hủy",
-        $"Phân công của bạn tại dự án {projectText} đã được hủy.",
-        "/profile", ct);
+        await SafeNotifyAsync(
+            entity.EmployeeId,
+            "Phân công đã hủy",
+            $"Phân công của bạn tại dự án {projectText} đã được hủy.",
+            "/profile", ct);
 
-    return (entity.Id, entity.CancelledAt, null);
+        return (entity.Id, entity.CancelledAt, null);
     }
 
     private async Task<List<AllocationSlice>> LoadSlicesAsync(
