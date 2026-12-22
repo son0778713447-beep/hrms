@@ -17,7 +17,7 @@ public static class ProjEndpoints
         var g = app.MapGroup("/api/proj").WithTags("Projects")
             .RequireAuthorization("AnyRole");
 
-        g.MapGet("/projects", async (ProjDbContext db, ClaimsPrincipal user,
+        g.MapGet("/projects", async (bool? includeInactive, ProjDbContext db, ClaimsPrincipal user,
             WorkforceAccess access, CancellationToken ct) =>
         {
             var self = WorkforceAccess.EmployeeId(user);
@@ -29,7 +29,7 @@ public static class ProjEndpoints
             var pm = user.IsInRole("ProjectManager");
             return Results.Ok(await db.Projects
                     .AsNoTracking()
-                    .Where(p => p.IsActive)
+                    .Where(p => p.IsActive || (includeInactive == true && (admin || pm)))
                     .Where(p => admin || (pm ? p.ProjectManagerId == self : assigned.Contains(p.Id)))
                     .OrderBy(p => p.Code)
                     .Select(p => new

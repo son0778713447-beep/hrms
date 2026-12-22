@@ -1,7 +1,7 @@
 // src/features/projects/ProjectsPage.tsx
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Input, Modal, Select, Skeleton, Space, Table, message } from "antd";
+import { Alert, Button, Checkbox, Input, Modal, Select, Skeleton, Space, Table, message } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { http, toApiError } from "@/shared/http/client";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -82,6 +82,7 @@ const columns: ColumnsType<Project> = [
 
 export function ProjectsPage() {
   const [keyword, setKeyword] = useState("");
+  const [includeInactive, setIncludeInactive] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const { session } = useAuth();
   const canManage = session?.roles.some(r => r === "Admin" || r === "ProjectManager");
@@ -110,8 +111,8 @@ export function ProjectsPage() {
   </Space> }] : columns;
 
   const { data, isPending, isError, error, isFetching, refetch } = useQuery({
-    queryKey: ["projects"],
-    queryFn: fetchProjects,
+    queryKey: ["projects", Boolean(canManage && includeInactive)],
+    queryFn: () => fetchProjects(Boolean(canManage && includeInactive)),
   });
 
   const total = data?.length ?? 0;
@@ -172,6 +173,7 @@ export function ProjectsPage() {
         >
           Làm mới
         </Button>
+        {canManage && <Checkbox checked={includeInactive} onChange={e => setIncludeInactive(e.target.checked)}>Bao gồm dự án ngừng hoạt động</Checkbox>}
       </div>
 
       {isPending ? (

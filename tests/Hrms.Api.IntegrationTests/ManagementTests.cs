@@ -14,6 +14,65 @@ namespace Hrms.Api.IntegrationTests;
 public sealed class ManagementTests(ITestOutputHelper output)
 {
     [Fact]
+    public async Task Inactive_projects_remain_manageable_only_in_authorized_management_listing()
+    {
+        await using var database = new Hrms.Sql.IntegrationTests.SqlDatabase(output);
+        await database.CreateAsync();
+        await using var factory = new ApiFactory(database.ConnectionString);
+        await factory.InitializeAsync();
+        await factory.SeedScopeAsync();
+        using var admin = await factory.LoginAsync(TestRole.Admin);
+        using var pm = await factory.LoginAsync(TestRole.ProjectManager);
+        using var employee = await factory.LoginAsync(TestRole.Employee);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ProjDbContext>();
+            foreach (var p in await db.Projects.Where(p => p.Id == factory.OwnProjectId || p.Id == factory.OtherProjectId).ToListAsync()) p.IsActive = false;
+            await db.SaveChangesAsync();
+        }
+        foreach (var client in new[] { admin, pm })
+        {
+            var active = await client.GetFromJsonAsync<JsonElement>("/api/proj/projects");
+            Assert.DoesNotContain(active.EnumerateArray(), p => p.GetProperty("id").GetGuid() == factory.OwnProjectId);
+            var all = await client.GetFromJsonAsync<JsonElement>("/api/proj/projects?includeInactive=true");
+            Assert.Contains(all.EnumerateArray(), p => p.GetProperty("id").GetGuid() == factory.OwnProjectId);
+            if (client == pm) Assert.DoesNotContain(all.EnumerateArray(), p => p.GetProperty("id").GetGuid() == factory.OtherProjectId);
+        }
+        var visible = await employee.GetFromJsonAsync<JsonElement>("/api/proj/projects?includeInactive=true");
+        Assert.DoesNotContain(visible.EnumerateArray(), p => p.GetProperty("id").GetGuid() == factory.OwnProjectId);
+    }
+
+    [Fact]
+    public async Task Assignment_history_uses_current_project_manager_even_after_project_deactivation()
+    {
+        await using var database = new Hrms.Sql.IntegrationTests.SqlDatabase(output);
+        await database.CreateAsync();
+        await using var factory = new ApiFactory(database.ConnectionString);
+        await factory.InitializeAsync();
+        await factory.SeedScopeAsync();
+        Guid id;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var allocations = scope.ServiceProvider.GetRequiredService<Hrms.Modules.Allocation.Data.AllocDbContext>();
+            id = await allocations.Assignments.Where(a => a.ProjectId == factory.OwnProjectId && a.EmployeeId == factory.PastMemberId).Select(a => a.Id).SingleAsync();
+            var db = scope.ServiceProvider.GetRequiredService<ProjDbContext>();
+            var project = await db.Projects.SingleAsync(p => p.Id == factory.OwnProjectId);
+            project.IsActive = false;
+            await db.SaveChangesAsync();
+        }
+        using var pm = await factory.LoginAsync(TestRole.ProjectManager);
+        Assert.Equal(HttpStatusCode.OK, (await pm.GetAsync($"/api/alloc/assignments/{id}/history")).StatusCode);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ProjDbContext>();
+            var project = await db.Projects.SingleAsync(p => p.Id == factory.OwnProjectId);
+            project.ProjectManagerId = factory.OutsiderId;
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(HttpStatusCode.Forbidden, (await pm.GetAsync($"/api/alloc/assignments/{id}/history")).StatusCode);
+    }
+
+    [Fact]
     public async Task Project_management_requirements_and_history_enforce_owner_and_live_assignment_constraints()
     {
         await using var database = new Hrms.Sql.IntegrationTests.SqlDatabase(output);

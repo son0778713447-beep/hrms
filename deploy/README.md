@@ -4,7 +4,7 @@ Target: existing free `hrms-demo-son.somee.com`, SQL database `hrmsdemo`. No new
 
 ## Build and validate locally
 
-From the E: worktree, run `powershell -File scripts/test-publish-somee.ps1`. It invokes the reproducible publish script and validates the package. Dependencies use the committed npm lockfile; .NET publishes Release `win-x64`, framework-dependent, with no apphost/debug symbols. Build/cache output remains on E:.
+From the E: worktree, run `powershell -File scripts/test-publish-somee.ps1`. It invokes the reproducible publish script and validates the package. Dependencies use the committed npm lockfile; .NET publishes Release `win-x86` matching the verified 32-bit Somee pool, framework-dependent, with no apphost/debug symbols. Build/cache output remains on E:.
 
 Each run creates a fresh ignored `artifacts/somee/<UTC timestamp>-<commit>/` directory, never overwriting an older package. Upload **the contents of one validated directory**, not the parent, source tree, backups or seeder executable. `release-manifest.json` records commit, dirty-source status, file sizes and SHA-256 hashes. A dirty-source artifact is for local testing only: rebuild from the clean final candidate commit before deployment.
 

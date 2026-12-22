@@ -22,8 +22,8 @@ export const STATUS_LABEL: Record<string, string> = {
   DaHuy: "Đã hủy",
 };
  
-export async function fetchProjects(): Promise<Project[]> {
-  const res = await http.get<Project[]>("/proj/projects");
+export async function fetchProjects(includeInactive = false): Promise<Project[]> {
+  const res = await http.get<Project[]>("/proj/projects", { params: { includeInactive } });
   return res.data;
 }
 

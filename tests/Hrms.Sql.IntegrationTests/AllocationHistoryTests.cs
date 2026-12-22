@@ -82,7 +82,9 @@ public sealed class AllocationHistoryTests(ITestOutputHelper output)
         public Task<IReadOnlyList<ProjectSnapshot>> GetByManagerAsync(Guid id, CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<ProjectSnapshot>>(id == Owner
                 ? [new(project, "Demo", "Demo", ProjectStatus.DangChay, new(2026, 1, 1), new(2027, 12, 31), Owner, null, true)] : []);
-        public Task<ProjectSnapshot?> GetAsync(Guid id, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<ProjectSnapshot?> GetAsync(Guid id, CancellationToken ct = default)
+            => Task.FromResult<ProjectSnapshot?>(id == project
+                ? new(project, "Demo", "Demo", ProjectStatus.DangChay, new(2026, 1, 1), new(2027, 12, 31), Owner, null, true) : null);
         public Task<IReadOnlyList<ProjectSnapshot>> GetActiveAsync(CancellationToken ct = default) => throw new NotSupportedException();
     }
 }

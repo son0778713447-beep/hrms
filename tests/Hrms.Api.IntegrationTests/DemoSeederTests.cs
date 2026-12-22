@@ -76,6 +76,35 @@ public sealed class DemoSeederTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task Completed_assignments_allow_closed_projects_and_inactive_employees_without_rewriting_history()
+    {
+        await using var db = new SqlDatabase(output);
+        await db.CreateAsync();
+        await using var factory = new ApiFactory(db.ConnectionString);
+        await factory.InitializeAsync();
+        var target = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(db.ConnectionString).InitialCatalog;
+        var anchor = new DateOnly(2020, 1, 1);
+        await DemoSeedRunner.SeedAsync(db.ConnectionString, "localhost", target, Batch, anchor);
+        var plan = DemoSeedPlan.Build(Batch, anchor);
+        await using var org = new OrgDbContext(new DbContextOptionsBuilder<OrgDbContext>().UseSqlServer(db.ConnectionString).Options);
+        await using var proj = new Hrms.Modules.Projects.Data.ProjDbContext(new DbContextOptionsBuilder<Hrms.Modules.Projects.Data.ProjDbContext>().UseSqlServer(db.ConnectionString).Options);
+        var project = await proj.Projects.SingleAsync(p => p.Id == plan.Projects[0].Id);
+        project.IsActive = false;
+        project.Status = Hrms.Shared.Contracts.ProjectStatus.DaDong;
+        await proj.SaveChangesAsync();
+        var employee = await org.Employees.SingleAsync(e => e.Id == plan.Employees[0].Id);
+        employee.IsActive = false;
+        await org.SaveChangesAsync();
+        var count = await org.EmployeeAudits.CountAsync();
+        var repeat = await DemoSeedRunner.SeedAsync(db.ConnectionString, "localhost", target, Batch, DateOnly.FromDateTime(DateTime.UtcNow));
+        Assert.True(repeat.AlreadyApplied);
+        Assert.Equal(count, await org.EmployeeAudits.CountAsync());
+        Assert.False((await proj.Projects.AsNoTracking().SingleAsync(p => p.Id == project.Id)).IsActive);
+        var additional = await DemoSeedRunner.SeedAsync(db.ConnectionString, "localhost", target, Guid.NewGuid(), anchor);
+        Assert.False(additional.AlreadyApplied);
+    }
+
+    [Fact]
     public async Task Incorrect_target_confirmation_refuses_before_any_database_access()
     {
         await Assert.ThrowsAsync<InvalidOperationException>(() => DemoSeedRunner.SeedAsync(

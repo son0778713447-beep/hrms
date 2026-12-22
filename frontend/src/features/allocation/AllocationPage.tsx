@@ -16,7 +16,7 @@ export function AllocationPage() {
   const [creating, setCreating] = useState(false);
   const [history, setHistory] = useState<string>();
   const cache = useQueryClient(); const [editing, setEditing] = useState<Assignment | null>(null); const [form] = Form.useForm<Values>();
-  const projects = useQuery({ queryKey: ["projects"], queryFn: fetchProjects });
+  const projects = useQuery({ queryKey: ["projects"], queryFn: () => fetchProjects() });
   const employees = useQuery({ queryKey: ["employees"], queryFn: async () => (await http.get<Employee[]>("/org/employees")).data });
   const assignments = useQuery({ queryKey: ["assignments"], queryFn: async () => (await http.get<Assignment[]>("/alloc/assignments")).data });
   const names = useMemo(() => new Map((employees.data ?? []).map(e => [e.id, `${e.code} — ${e.fullName}`])), [employees.data]);

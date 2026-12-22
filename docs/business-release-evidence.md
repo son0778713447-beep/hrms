@@ -25,17 +25,33 @@ Design and requirements mapping: [approved design](superpowers/specs/2026-12-23-
 | Explicit demo seed | 6 real-SQL/pure regressions: deterministic valid dataset, idempotent across months preserving unrelated data/user edits, collision/overload/target refusal, separate linked Identity accounts without password resets; local allocation 8 MB data + 8 MB log |
 
 Latest local backend command: `dotnet test Hrms.sln --nologo --verbosity quiet`.
-Result after Production hosting: **242 passed, 0 failed**, including 20 full-host API/seeder/hosting and 7 SQL integration tests.
+Result after review fixes: **245 passed, 0 failed**, including 23 full-host API/seeder/hosting and 7 SQL integration tests.
 Test databases are generated `Hrms_Test_<guid>` on local SQL Server, created/dropped by their fixture only.
 SQL data/log and build caches are on E:. No hosted database was used by these tests.
 
-Frontend: `npm test -- --run`: **13 files / 18 tests passed**; `npm run build` succeeds; `npm run lint` has no errors and the existing AuthContext fast-refresh warning.
+Frontend: `npm test -- --run`: **13 files / 21 tests passed**; `npm run build` succeeds; `npm run lint` has no errors and the existing AuthContext fast-refresh warning.
 Explicit logout navigation regression RED→GREEN: no previous-account protected destination retained for the next account. Final 100-check browser run also rejects unexpected API failures and passed without any.
 Browser screenshots use fictional fixture data only, retained in the ignored release workspace. Browser evidence is local, not hosted acceptance.
 Known non-blocking warnings: Ant Design static `message` calls cannot consume dynamic theme context; current theme is static.
 Employee roster is `/employees`; the previous bench view remains available at `/employees/bench` through a visible link.
 
 Production package validation passed: 99 files / 17,683,706 bytes before manifest; largest frontend asset 207,282 bytes. Source maps/debug/source/Development config are excluded; IIS forces Production. Hosting integration test observed RED404→GREEN200 for SPA routes, with unknown API/static/config/source paths remaining404, protected API401 and no startup admin seed. The published package on isolated local SQL passed another 100 three-role route/viewport checks without overflow or unexpected API failures. This artifact was built from a dirty source tree for local verification only; deployment requires a clean-candidate rebuild.
+
+## Review fix verification
+
+- Historical completed assignments remain intact when an employee becomes inactive or a project closes; seeder repeat/new-batch regression observed RED→GREEN.
+- Admin/current PM can opt into inactive projects and retain edit/history actions; Employee cannot broaden project visibility. Real API regression and Admin/PM UI regressions observed RED→GREEN.
+- Assignment history checks the referenced project's current PM, even when inactive; ownership transfer immediately revokes the former PM. API regression observed RED403→GREEN200/403.
+- Full-suite first rerun exposed an outdated SQL-test lookup stub throwing on `GetAsync`; the stub now supplies a snapshot for the existing authorization matrix. Full solution subsequently passed 245/245.
+- Verified Somee IIS pool is 32-bit; publish now targets `net9.0/win-x86/framework-dependent`. Architecture validator observed RED on x64 then GREEN on x86. Clean-candidate rebuild remains required before upload.
+- Deferred minor: seeder preflight errors do not yet identify the offending rule/record IDs. It refuses invalid data without rewriting it; diagnosis currently requires read-only SQL review.
+
+## Somee preparation
+
+- Existing free subscription `SPID1411294`, website service `MPID5149316`, database service `MPID5149318`; no paid purchase.
+- Free Let's Encrypt certificate activated with HTTP/HTTPS binding; HTTPS returned 200 with normal certificate validation (still default host page, not deployed HRMS).
+- Certificate renews manually; provider indicates renewal after 2027-02-20.
+- Before database mutations, provider Backup reported **“The database was successfully backed up.”** for `hrmsdemo-before-business-release-20261223.bak`. File inventory/download and restore validation are not yet claimed.
 
 ## Audit boundaries
 

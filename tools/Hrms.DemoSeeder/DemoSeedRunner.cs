@@ -48,12 +48,12 @@ public static class DemoSeedRunner
               EXISTS(SELECT 1 FROM alloc.assignments WHERE allocation_pct<5 OR allocation_pct>100 OR allocation_pct%5<>0 OR from_date>=to_date)
               OR EXISTS(SELECT 1 FROM org.employees e LEFT JOIN org.departments d ON d.id=e.department_id WHERE d.id IS NULL)
               OR EXISTS(SELECT 1 FROM alloc.assignments a LEFT JOIN org.employees e ON e.id=a.employee_id LEFT JOIN proj.projects p ON p.id=a.project_id
-                WHERE e.id IS NULL OR p.id IS NULL OR (a.is_active=1 AND (e.is_active=0 OR p.is_active=0 OR p.status<>'DangChay' OR a.from_date<p.start_date OR a.to_date>p.end_date)))
+                WHERE e.id IS NULL OR p.id IS NULL OR (a.is_active=1 AND (a.from_date<p.start_date OR a.to_date>p.end_date OR (a.to_date>=@today AND (e.is_active=0 OR p.is_active=0 OR p.status<>'DangChay')))))
               OR EXISTS(SELECT 1 FROM alloc.assignments a JOIN alloc.assignments b ON a.employee_id=b.employee_id AND a.project_id=b.project_id AND a.id<>b.id AND a.from_date<=b.to_date AND b.from_date<=a.to_date WHERE a.is_active=1 AND b.is_active=1)
               OR EXISTS(SELECT 1 FROM (SELECT employee_id,from_date AS d FROM alloc.assignments WHERE is_active=1) days
                 CROSS APPLY(SELECT SUM(a.allocation_pct) AS total FROM alloc.assignments a WHERE a.is_active=1 AND a.employee_id=days.employee_id AND days.d BETWEEN a.from_date AND a.to_date) load WHERE load.total>100)
             THEN 1 ELSE 0 END
-            """));
+            """, new SqlParameter("@today", DateTime.UtcNow.Date)));
         if (invalid != 0) throw new InvalidOperationException("Existing data violates allocation/reference rules; no seed writes applied.");
         var dataMb = Convert.ToDecimal(await Scalar("SELECT SUM(size)*8.0/1024 FROM sys.database_files WHERE type=0"));
         var logMb = Convert.ToDecimal(await Scalar("SELECT SUM(size)*8.0/1024 FROM sys.database_files WHERE type=1"));

@@ -1,6 +1,7 @@
 using Hrms.Modules.Allocation.Data;
 using Hrms.Modules.Allocation.Services;
 using Hrms.Shared.Contracts;
+using Hrms.Shared.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -59,15 +60,16 @@ public static class AllocEndpoints
         g.MapGet("/assignments/{id:guid}/history", async (
             Guid id, HttpContext http, IProjectLookup projects, AllocDbContext db, CancellationToken ct) =>
         {
-            var (scope, error) = await ReadScopeAsync(http, projects, ct);
-            if (scope is null) return error!;
-            if (!scope.IsAdmin && !scope.IsProjectManager)
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
             var projectId = await db.Assignments.AsNoTracking().Where(a => a.Id == id)
                 .Select(a => (Guid?)a.ProjectId).SingleOrDefaultAsync(ct);
             if (projectId is null) return Results.NotFound();
-            if (!scope.IsAdmin && !scope.ProjectIds.Contains(projectId.Value))
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (!http.User.IsInRole("Admin"))
+            {
+                var project = await projects.GetAsync(projectId.Value, ct);
+                var employee = WorkforceAccess.EmployeeId(http.User);
+                if (!http.User.IsInRole("ProjectManager") || employee is null || project?.ProjectManagerId != employee)
+                    return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
             return Results.Ok(await db.AssignmentAudits.AsNoTracking()
                 .Where(a => a.AssignmentId == id).OrderBy(a => a.OccurredAt).ThenBy(a => a.Id).ToListAsync(ct));
         })

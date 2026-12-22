@@ -178,7 +178,7 @@ export function SuggestionPage() {
 
   const projectsQuery = useQuery({
     queryKey: ["projects"],
-    queryFn: fetchProjects,
+    queryFn: () => fetchProjects(),
   });
 
   const requirementsQuery = useQuery({

@@ -6,6 +6,7 @@ foreach ($relative in @('wwwroot/index.html','web.config','release-manifest.json
     if (-not (Test-Path -LiteralPath (Join-Path $package $relative))) { throw "Missing $relative" }
 }
 $manifest = Get-Content (Join-Path $package 'release-manifest.json') -Raw | ConvertFrom-Json
+if ($manifest.runtime -ne 'net9.0/win-x86/framework-dependent') { throw 'Package must match the verified Somee 32-bit IIS pool' }
 if ($manifest.environment -ne 'Production' -or $manifest.totalBytes -gt 150MB) { throw 'Invalid production manifest/size' }
 $forbidden = @(Get-ChildItem $package -Recurse -Force -File | Where-Object { $_.Name -match '\.(cs|tsx?|map|pdb|mdf|ldf|bak)$|^\.env|^appsettings\.(Development|.*\.local)\.json$' })
 if ($forbidden.Count) { throw 'Forbidden publish files' }

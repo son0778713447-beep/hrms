@@ -25,7 +25,7 @@ try {
 } finally { Pop-Location }
 $assets = @(Get-ChildItem (Join-Path $root 'frontend\dist') -Recurse -File)
 if (($assets | Where-Object { $_.Length -gt 500000 }).Count) { throw 'Frontend asset exceeds conservative 500 KB package budget' }
-dotnet publish (Join-Path $root 'src\Hrms.Api\Hrms.Api.csproj') -c Release -r win-x64 --self-contained false -p:UseAppHost=false -p:DebugType=None -p:DebugSymbols=false -o $output --nologo | Out-Host
+dotnet publish (Join-Path $root 'src\Hrms.Api\Hrms.Api.csproj') -c Release -r win-x86 --self-contained false -p:UseAppHost=false -p:DebugType=None -p:DebugSymbols=false -o $output --nologo | Out-Host
 if ($LASTEXITCODE -ne 0) { throw 'API publish failed; partial artifact must not be uploaded' }
 Copy-Item (Join-Path $root 'frontend\dist') (Join-Path $output 'wwwroot') -Recurse
 $webConfig = Join-Path $output 'web.config'
@@ -54,7 +54,7 @@ foreach ($file in ($files | Where-Object { $_.Extension -in @('.json','.config',
 $bytes = ($files | Measure-Object Length -Sum).Sum
 if ($bytes -gt 150MB) { throw 'Artifact exceeds 150 MB hosting budget' }
 $manifest = [ordered]@{
-    commit = $commit; dirtySource = $dirty; environment = 'Production'; runtime = 'net9.0/win-x64/framework-dependent';
+    commit = $commit; dirtySource = $dirty; environment = 'Production'; runtime = 'net9.0/win-x86/framework-dependent';
     builtAtUtc = (Get-Date).ToUniversalTime().ToString('o'); totalBytes = $bytes;
     files = @($files | Sort-Object FullName | ForEach-Object { [ordered]@{path=$_.FullName.Substring($output.Length+1).Replace('\','/'); bytes=$_.Length; sha256=(Get-FileHash $_.FullName -Algorithm SHA256).Hash} })
 }
