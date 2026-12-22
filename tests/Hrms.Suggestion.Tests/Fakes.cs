@@ -182,6 +182,8 @@ internal sealed class FakeSkills(
 internal sealed class FakeAllocations(IReadOnlyDictionary<Guid, decimal> load) : IAllocationLookup
 {
     public int Calls;
+    public int ProjectCalls;
+    public Dictionary<Guid, HashSet<Guid>> Members { get; } = new();
 
     public Task<IReadOnlyDictionary<Guid, WorkloadSnapshot>> GetWorkloadAsync(
         IReadOnlyCollection<Guid> employeeIds, DateOnly from, DateOnly to,
@@ -201,7 +203,17 @@ internal sealed class FakeAllocations(IReadOnlyDictionary<Guid, decimal> load) :
 
     public Task<IReadOnlyDictionary<Guid, WorkloadSnapshot>> GetProjectWorkloadAsync(
         Guid projectId, DateOnly from, DateOnly to, CancellationToken ct = default)
-        => throw new NotSupportedException();
+    {
+        ProjectCalls++;
+        var members = Members.TryGetValue(projectId, out var set) ? set : new HashSet<Guid>();
+        var result = members.ToDictionary(id => id, id =>
+        {
+            // Thanh vien luon co tai lon hon 0.
+            var total = load.TryGetValue(id, out var v) && v > 0m ? v : 40m;
+            return new WorkloadSnapshot(total, WorkloadLevel.Normal, []);
+        });
+        return Task.FromResult<IReadOnlyDictionary<Guid, WorkloadSnapshot>>(result);
+    }
 }
 
 internal sealed class FakeLeaves(IReadOnlyDictionary<Guid, IReadOnlyList<DateOnly>> data) : ILeaveLookup

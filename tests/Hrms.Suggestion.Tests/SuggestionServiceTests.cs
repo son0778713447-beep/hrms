@@ -166,6 +166,46 @@ public class SuggestionServiceTests
         AssertError(o, "PROJECT_NOT_FOUND", 404);
     }
 
+    // ---------------- Loai thanh vien da co trong du an ----------------
+
+    private static void Member(World w, Guid project, params Guid[] ids)
+        => w.Allocations.Members[project] = ids.ToHashSet();
+
+    [Fact]
+    public async Task Nguoi_da_co_phan_cong_trong_du_an_khong_duoc_goi_y()
+    {
+        var w = new World();
+        Member(w, Sid.P2, Sid.A);
+
+        var o = await Suggest(w, Sid.P2, AsAdmin);
+
+        Assert.DoesNotContain(o.Response!.Candidates, x => x.FullName == "Anh");
+        Assert.Equal(new[] { "Dung", "Binh" }, o.Response.Candidates.Select(x => x.FullName));
+    }
+
+    [Fact]
+    public async Task Thanh_vien_cua_du_an_khac_van_la_ung_vien()
+    {
+        var w = new World();
+        Member(w, Sid.P1, Sid.A);        // Anh o P1, khong lien quan P2
+
+        var o = await Suggest(w, Sid.P2, AsAdmin);
+
+        Assert.Contains(o.Response!.Candidates, x => x.FullName == "Anh");
+    }
+
+    [Fact]
+    public async Task Moi_nguoi_deu_la_thanh_vien_thi_danh_sach_rong_khong_loi()
+    {
+        var w = new World();
+        Member(w, Sid.P2, Sid.A, Sid.B, Sid.C, Sid.D);
+
+        var o = await Suggest(w, Sid.P2, AsAdmin);
+
+        Assert.Null(o.Error);
+        Assert.Empty(o.Response!.Candidates);
+    }
+
     // ---------------- Dau vao ----------------
 
     [Fact]
@@ -225,6 +265,7 @@ public class SuggestionServiceTests
         Assert.Equal(0, w.Skills.BatchCalls);
         Assert.Equal(0, w.Allocations.Calls);
         Assert.Equal(0, w.Leaves.Calls);
+        Assert.Equal(0, w.Allocations.ProjectCalls);
     }
 
     // ---------------- Khong N+1 ----------------
@@ -244,5 +285,6 @@ public class SuggestionServiceTests
         Assert.Equal(1, w.Skills.BatchCalls);
         Assert.Equal(1, w.Allocations.Calls);
         Assert.Equal(1, w.Leaves.Calls);
+        Assert.Equal(1, w.Allocations.ProjectCalls);
     }
 }

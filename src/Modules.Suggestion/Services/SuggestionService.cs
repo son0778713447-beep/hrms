@@ -72,14 +72,23 @@ public sealed class SuggestionService(
         var reqs = await requirements.GetRequirementsAsync(projectId, ct);
         var active = await employees.GetActiveAsync(ct);
 
+        // Nguoi da co phan cong hieu luc trong du an trong khoang nay se bi BR-07 tu choi,
+        // nen khong goi y ho. Mot lan goi batch, khong N+1.
+        var projectWorkload = await allocations.GetProjectWorkloadAsync(projectId, from, to, ct);
+        var memberIds = projectWorkload
+            .Where(kv => kv.Value.TotalPercent > 0m)
+            .Select(kv => kv.Key)
+            .ToHashSet();
+        var pool = active.Where(e => !memberIds.Contains(e.Id)).ToList();
+
         // 6. Ba lan goi batch, khong N+1
-        var ids = active.Select(e => e.Id).Distinct().ToList();
+        var ids = pool.Select(e => e.Id).Distinct().ToList();
         var skillMap = await skills.GetSkillsAsync(ids, ct);
         var workloadMap = await allocations.GetWorkloadAsync(ids, from, to, ct);
         var leaveMap = await leaves.GetApprovedLeaveDaysAsync(ids, from, to, ct);
 
         // 7. Ghep thanh ung vien va cham diem
-        var candidates = active.Select(e => new SuggestionCandidate(
+        var candidates = pool.Select(e => new SuggestionCandidate(
                 e.Id, e.Code, e.FullName, e.DepartmentName, e.PositionName, e.JoinedDate,
                 workloadMap.TryGetValue(e.Id, out var w) ? w.TotalPercent : 0m,
                 skillMap.TryGetValue(e.Id, out var s) ? s : [],
