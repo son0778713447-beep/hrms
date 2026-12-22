@@ -84,7 +84,8 @@ public sealed class AllocationLookup(AllocDbContext db) : IAllocationLookup
         // ai co phan cong hieu luc trong du an nay thi thuoc du an.
         var employeeIds = await db.Assignments
             .AsNoTracking()
-            .Where(a => a.ProjectId == projectId && a.IsActive)
+            .Where(a => a.ProjectId == projectId && a.IsActive
+                && a.FromDate <= to && a.ToDate >= from)
             .Select(a => a.EmployeeId)
             .Distinct()
             .ToListAsync(ct);

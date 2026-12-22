@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Hrms.Shared.Authorization;
 
 namespace Hrms.Modules.Organization.Endpoints;
 
@@ -42,7 +43,7 @@ public static class ProfileEndpoints
             .WithSummary("Danh sach ky nang");
 
         group.MapGet("/employees/{id:guid}/profile", async (
-            Guid id, ClaimsPrincipal principal, OrgDbContext db, CancellationToken ct) =>
+            Guid id, ClaimsPrincipal principal, OrgDbContext db, WorkforceAccess access, CancellationToken ct) =>
         {
             var role = ReadRole(principal);
             if (role is null)
@@ -55,7 +56,7 @@ public static class ProfileEndpoints
             if (employeeId is null)
                 return Problem(StatusCodes.Status404NotFound, "EMPLOYEE_NOT_FOUND", "Khong tim thay nhan vien.");
 
-            if (role == EmployeeRole && !IsSelf(principal, id))
+            if (!await access.CanReadEmployeeAsync(principal, id, ct))
                 return Problem(StatusCodes.Status403Forbidden, "OUT_OF_SCOPE", "Ban chi duoc xem ho so cua minh.");
 
             var profile = await db.Employees.AsNoTracking()

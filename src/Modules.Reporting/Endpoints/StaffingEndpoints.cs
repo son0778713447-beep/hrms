@@ -14,7 +14,7 @@ public static class StaffingEndpoints
     {
         app.MapGet("/api/reporting/bench", async (DateOnly? from, DateOnly? to,
             decimal? maxPercent, Guid? departmentId, StaffingService service,
-            HttpContext http, CancellationToken ct) =>
+            HttpContext http, IProjectLookup projects, IAssignmentVisibilityLookup visibility, CancellationToken ct) =>
         {
             var (start, end) = Resolve(from, to);
             var rangeError = DashboardEndpoints.CheckRange(start, end);
@@ -22,7 +22,15 @@ public static class StaffingEndpoints
             var threshold = maxPercent ?? 30m;
             if (threshold is < 0 or > 100)
                 return Results.Problem(title: "INVALID_MAX_PERCENT", statusCode: 400);
-            return Results.Ok(await service.BenchAsync(start, end, threshold, departmentId, ct));
+            IReadOnlyList<Guid>? allowed = null;
+            if (!http.User.IsInRole("Admin"))
+            {
+                if (!Guid.TryParse(http.User.FindFirstValue("emp_id"), out var employeeId))
+                    return Results.Problem(title: "EMPLOYEE_NOT_LINKED", statusCode: 403);
+                var mine = await projects.GetByManagerAsync(employeeId, ct);
+                allowed = await visibility.EmployeeIdsAsync(mine.Select(p => p.Id).ToList(), start, end, ct);
+            }
+            return Results.Ok(await service.BenchAsync(start, end, threshold, departmentId, ct, allowed));
         }).RequireAuthorization("ManagerOrAdmin");
 
         app.MapGet("/api/reporting/staffing", async (DateOnly? from, DateOnly? to,

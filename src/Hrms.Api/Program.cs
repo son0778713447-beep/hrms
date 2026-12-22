@@ -3,6 +3,9 @@ using System.Text;
 using System.Text.Json.Serialization;
 using Hrms.Api.Notifications;
 using Hrms.Modules.Identity.Auth;
+using Hrms.Modules.Identity.Data;
+using Microsoft.AspNetCore.Identity;
+using System.Security.Claims;
 using Hrms.Shared.Abstractions;
 using Hrms.Shared.Contracts;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -40,6 +43,29 @@ builder.Services
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30),
         };
+        // Signed claims establish identity, not a cached eight-hour authorization grant.
+        o.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var users = context.HttpContext.RequestServices.GetRequiredService<UserManager<AuthUser>>();
+                var id = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                var user = id is null ? null : await users.FindByIdAsync(id);
+                if (user is null || !user.IsActive || await users.IsLockedOutAsync(user))
+                {
+                    context.Fail("Session is no longer active.");
+                    return;
+                }
+                var identity = (ClaimsIdentity)context.Principal!.Identity!;
+                foreach (var claim in identity.Claims.Where(c =>
+                    c.Type == identity.RoleClaimType || c.Type == "emp_id").ToArray())
+                    identity.RemoveClaim(claim);
+                foreach (var role in await users.GetRolesAsync(user))
+                    identity.AddClaim(new Claim(identity.RoleClaimType, role));
+                if (user.EmployeeId is { } employeeId)
+                    identity.AddClaim(new Claim("emp_id", employeeId.ToString()));
+            },
+        };
     });
 
 builder.Services.AddAuthorization(o =>
@@ -68,6 +94,7 @@ if (modules.Length == 0)
         + "trong thu muc: " + AppContext.BaseDirectory);
 
 builder.Services.AddScoped<INotificationWriter, NullNotificationWriter>();
+builder.Services.AddScoped<Hrms.Shared.Authorization.WorkforceAccess>();
 
 foreach (var module in modules)
     module.RegisterServices(builder.Services, builder.Configuration);
