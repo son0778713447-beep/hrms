@@ -9,9 +9,12 @@ const MENU: MenuItem[] = [
   { key: "/", label: "Tổng quan", roles: ["Admin", "ProjectManager", "Employee"] },
   { key: "/projects", label: "Dự án", roles: ["Admin", "ProjectManager", "Employee"] },
   { key: "/employees", label: "Nhân viên", roles: ["Admin", "ProjectManager"] },
+  { key: "/staffing", label: "Dự án thiếu người", roles: ["Admin", "ProjectManager"] },
   { key: "/allocations", label: "Phân công", roles: ["Admin", "ProjectManager"] },
   { key: "/suggestions", label: "Đề xuất nhân sự", roles: ["Admin", "ProjectManager"] },
   { key: "/reports", label: "Báo cáo", roles: ["Admin", "ProjectManager", "Employee"] },
+  { key: "/notifications", label: "Thông báo", roles: ["Admin", "ProjectManager", "Employee"] },
+  { key: "/profile", label: "Hồ sơ", roles: ["Admin", "ProjectManager", "Employee"] },
   { key: "/users", label: "Người dùng", roles: ["Admin"] },
 ];
 
