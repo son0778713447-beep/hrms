@@ -3,6 +3,7 @@ using Hrms.DemoSeeder;
 using Hrms.Modules.Allocation.Data;
 using Hrms.Modules.Organization.Data;
 using Hrms.Sql.IntegrationTests;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit.Abstractions;
@@ -53,14 +54,15 @@ public sealed class DemoSeederTests(ITestOutputHelper output)
         await using var org = new OrgDbContext(options);
         var unrelated = await org.Employees.AsNoTracking().FirstAsync();
         var before = JsonSerializer.Serialize(unrelated);
-        var first = await DemoSeedRunner.SeedAsync(db.ConnectionString, "localhost", new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(db.ConnectionString).InitialCatalog, Batch, new DateOnly(2026, 12, 23));
+        var target = new SqlConnectionStringBuilder(db.ConnectionString);
+        var first = await DemoSeedRunner.SeedAsync(db.ConnectionString, target.DataSource, target.InitialCatalog, Batch, new DateOnly(2026, 12, 23));
         Assert.False(first.AlreadyApplied);
         var id = DemoSeedPlan.Build(Batch, first.Anchor).Employees[0].Id;
         var demo = await org.Employees.SingleAsync(x => x.Id == id);
         demo.PositionName = "User-maintained position";
         await org.SaveChangesAsync();
         var count = await org.EmployeeAudits.CountAsync();
-        var second = await DemoSeedRunner.SeedAsync(db.ConnectionString, "localhost", new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(db.ConnectionString).InitialCatalog, Batch, new DateOnly(2027, 2, 1));
+        var second = await DemoSeedRunner.SeedAsync(db.ConnectionString, target.DataSource, target.InitialCatalog, Batch, new DateOnly(2027, 2, 1));
         Assert.True(second.AlreadyApplied);
         Assert.Equal(new DateOnly(2026, 12, 1), second.Anchor);
         org.ChangeTracker.Clear();
@@ -82,9 +84,9 @@ public sealed class DemoSeederTests(ITestOutputHelper output)
         await db.CreateAsync();
         await using var factory = new ApiFactory(db.ConnectionString);
         await factory.InitializeAsync();
-        var target = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(db.ConnectionString).InitialCatalog;
+        var target = new SqlConnectionStringBuilder(db.ConnectionString);
         var anchor = new DateOnly(2020, 1, 1);
-        await DemoSeedRunner.SeedAsync(db.ConnectionString, "localhost", target, Batch, anchor);
+        await DemoSeedRunner.SeedAsync(db.ConnectionString, target.DataSource, target.InitialCatalog, Batch, anchor);
         var plan = DemoSeedPlan.Build(Batch, anchor);
         await using var org = new OrgDbContext(new DbContextOptionsBuilder<OrgDbContext>().UseSqlServer(db.ConnectionString).Options);
         await using var proj = new Hrms.Modules.Projects.Data.ProjDbContext(new DbContextOptionsBuilder<Hrms.Modules.Projects.Data.ProjDbContext>().UseSqlServer(db.ConnectionString).Options);
@@ -96,19 +98,25 @@ public sealed class DemoSeederTests(ITestOutputHelper output)
         employee.IsActive = false;
         await org.SaveChangesAsync();
         var count = await org.EmployeeAudits.CountAsync();
-        var repeat = await DemoSeedRunner.SeedAsync(db.ConnectionString, "localhost", target, Batch, DateOnly.FromDateTime(DateTime.UtcNow));
+        var repeat = await DemoSeedRunner.SeedAsync(db.ConnectionString, target.DataSource, target.InitialCatalog, Batch, DateOnly.FromDateTime(DateTime.UtcNow));
         Assert.True(repeat.AlreadyApplied);
         Assert.Equal(count, await org.EmployeeAudits.CountAsync());
         Assert.False((await proj.Projects.AsNoTracking().SingleAsync(p => p.Id == project.Id)).IsActive);
-        var additional = await DemoSeedRunner.SeedAsync(db.ConnectionString, "localhost", target, Guid.NewGuid(), anchor);
+        var additional = await DemoSeedRunner.SeedAsync(db.ConnectionString, target.DataSource, target.InitialCatalog, Guid.NewGuid(), anchor);
         Assert.False(additional.AlreadyApplied);
     }
 
-    [Fact]
-    public async Task Incorrect_target_confirmation_refuses_before_any_database_access()
+    [Theory]
+    [InlineData("localhost", "different-host")]
+    [InlineData("localhost,1433", "localhost")]
+    [InlineData("localhost,1433", "localhost,1434")]
+    public async Task Incorrect_target_confirmation_refuses_before_any_database_access(string server, string confirmation)
     {
         await Assert.ThrowsAsync<InvalidOperationException>(() => DemoSeedRunner.SeedAsync(
-            "Server=localhost;Database=NeverConnect;Integrated Security=true", "different-host", "NeverConnect", Batch, new DateOnly(2026, 12, 1)));
+            $"Server={server};Database=NeverConnect;Integrated Security=true", confirmation, "NeverConnect", Batch, new DateOnly(2026, 12, 1)));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => DemoAccounts.CreateAsync(
+            $"Server={server};Database=NeverConnect;Integrated Security=true", confirmation, "NeverConnect", Batch,
+            "Valid!TestPassword123", "Valid!TestPassword123", "Valid!TestPassword123"));
     }
 
     [Theory]
@@ -138,8 +146,11 @@ public sealed class DemoSeederTests(ITestOutputHelper output)
             await alloc.SaveChangesAsync();
         }
         var before = await org.Employees.CountAsync();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => DemoSeedRunner.SeedAsync(db.ConnectionString,
-            "localhost", new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(db.ConnectionString).InitialCatalog, Batch, plan.Anchor));
+        var target = new SqlConnectionStringBuilder(db.ConnectionString);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => DemoSeedRunner.SeedAsync(db.ConnectionString,
+            target.DataSource, target.InitialCatalog, Batch, plan.Anchor));
+        Assert.Equal(collision ? "Seed identifier collision; no existing rows may be adopted or overwritten."
+            : "Existing data violates allocation/reference rules; no seed writes applied.", error.Message);
         Assert.Equal(before, await org.Employees.CountAsync());
         Assert.False(await org.Employees.AnyAsync(x => x.Id == plan.Employees[0].Id));
     }
@@ -151,11 +162,11 @@ public sealed class DemoSeederTests(ITestOutputHelper output)
         await db.CreateAsync();
         await using var factory = new ApiFactory(db.ConnectionString);
         await factory.InitializeAsync();
-        var target = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(db.ConnectionString).InitialCatalog;
-        await DemoSeedRunner.SeedAsync(db.ConnectionString, "localhost", target, Batch, new DateOnly(2026, 12, 23));
+        var target = new SqlConnectionStringBuilder(db.ConnectionString);
+        await DemoSeedRunner.SeedAsync(db.ConnectionString, target.DataSource, target.InitialCatalog, Batch, new DateOnly(2026, 12, 23));
         var password = "T!" + Guid.NewGuid().ToString("N") + "a9";
-        await DemoAccounts.CreateAsync(db.ConnectionString, "localhost", target, Batch, password, password, password);
-        await DemoAccounts.CreateAsync(db.ConnectionString, "localhost", target, Batch, "Different!123456", "Different!123456", "Different!123456");
+        await DemoAccounts.CreateAsync(db.ConnectionString, target.DataSource, target.InitialCatalog, Batch, password, password, password);
+        await DemoAccounts.CreateAsync(db.ConnectionString, target.DataSource, target.InitialCatalog, Batch, "Different!123456", "Different!123456", "Different!123456");
         using var scope = factory.Services.CreateScope();
         var users = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<Hrms.Modules.Identity.Data.AuthUser>>(scope.ServiceProvider);
         foreach (var account in DemoAccounts.Describe(Batch))

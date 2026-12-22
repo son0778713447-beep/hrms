@@ -24,8 +24,8 @@ Design and requirements mapping: [approved design](superpowers/specs/2026-12-23-
 | Session cache | Regression observed RED then GREEN: logout removes previously scoped React Query data; login also clears cache |
 | Explicit demo seed | 6 real-SQL/pure regressions: deterministic valid dataset, idempotent across months preserving unrelated data/user edits, collision/overload/target refusal, separate linked Identity accounts without password resets; local allocation 8 MB data + 8 MB log |
 
-Latest local backend command: `dotnet test Hrms.sln --nologo --verbosity quiet`.
-Result after review fixes: **245 passed, 0 failed**, including 23 full-host API/seeder/hosting and 7 SQL integration tests.
+Latest local backend command: `dotnet test Hrms.sln --configuration Release --nologo --verbosity minimal`.
+Result after CI test-target fix: **247 passed, 0 failed**, including 25 full-host API/seeder/hosting and 7 SQL integration tests.
 Test databases are generated `Hrms_Test_<guid>` on local SQL Server, created/dropped by their fixture only.
 SQL data/log and build caches are on E:. No hosted database was used by these tests.
 
@@ -52,6 +52,12 @@ Production package validation passed: 99 files / 17,683,706 bytes before manifes
 - Free Let's Encrypt certificate activated with HTTP/HTTPS binding; HTTPS returned 200 with normal certificate validation (still default host page, not deployed HRMS).
 - Certificate renews manually; provider indicates renewal after 2027-02-20.
 - Before database mutations, provider Backup reported **“The database was successfully backed up.”** for `hrmsdemo-before-business-release-20261223.bak`. File inventory/download and restore validation are not yet claimed.
+- Backup file manager independently lists that file at **6,052,352 bytes**. Remote read-only preflight: SQL Server `16.0.4335.5`, data allocated/used **8.00/5.56 MB**, log allocated/used **8.00/1.04 MB**; 16 employees, 6 projects, 3 assignments, 1 existing account. Allocation percentage/date/reference/lifecycle/duplicate/overload and employee department checks returned no offending IDs.
+- Remote history includes data-only `ExpandDemoOrganizationData` and `ExpandDemoProjectData` migrations from commit `a549ff8`, absent from this branch. They must remain recorded and their existing rows preserved; no downgrade/reset is authorized. Existing columns/check constraints were inspected before preparing only the three new audit migrations.
+- Clean local artifact: commit `2fcbf3065a980bb36ae47e8e26eaf73a9121b6a9`, `dirtySource=false`, x86, **17,594,835 bytes** before manifest. Build and publish validation passed. Not yet uploaded.
+- Applied the three reviewed audit migrations through the authenticated HTTPS SQL console. Verified all three migration entries, preserved both extra data migrations, and retained **16 employees / 6 projects / 3 assignments**. Assignment audit contains **3 ImportedLegacy** snapshots; percentage constraint is enabled and trusted, including the multiple-of-five rule. Post-migration data allocated/used **8.00/5.875 MB**, log **8.00/1.125 MB**. Original default website page was backed up locally outside the repository; database restore has not been tested.
+- PR [#49](https://github.com/son0778713447-beep/hrms/pull/49) is open. Initial remote frontend CI succeeded; backend failed because tests confirmed `localhost` while CI supplies `localhost,1433`. Tests now confirm the actual fixture DataSource, without changing production target checks. Collision/overload tests assert the specific refusal reason rather than accepting an unrelated target-validation error; wrong-host/port refusals cover both data and account commands. Local backend **247/247**, frontend **21/21**, lint/build passed (existing lint warning only). An explicit local TCP-port run could not connect to local SQL at port 1433; remote CI must verify that endpoint configuration.
+- Direct remote SQL connection with encryption and certificate validation failed with a certificate principal-name mismatch. Validation has not been disabled; remote data/account seeding remains pending secure connectivity.
 
 ## Audit boundaries
 
@@ -63,8 +69,8 @@ Production package validation passed: 99 files / 17,683,706 bytes before manifes
 
 ## Still pending
 
-- Remote CI execution (workflow exists, but no remote run is claimed).
-- Somee preflight, backup, HTTPS verification, migration, seed and upload.
-- GitHub PR/checks/review/merge and matching the remote commit to deployed output.
+- Green remote backend CI after the test-target correction.
+- Secure SQL connectivity for explicit data/account seed, clean final-candidate rebuild and upload, followed by hosted HTTPS/role/ads/capacity smoke checks.
+- GitHub PR approval (one required), green checks/merge and matching the remote commit to deployed output. No branch-protection bypass.
 
 No production credential, backup, hosted connection string or demo administrator password belongs in this document.
