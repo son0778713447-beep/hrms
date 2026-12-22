@@ -127,3 +127,5 @@ app.MapGet("/api/health", () => Results.Ok(new
 .WithSummary("Trang thai ung dung va danh sach module da nap");
 
 app.Run();
+
+public partial class Program { }
