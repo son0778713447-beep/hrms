@@ -25,15 +25,17 @@ Design and requirements mapping: [approved design](superpowers/specs/2026-12-23-
 | Explicit demo seed | 6 real-SQL/pure regressions: deterministic valid dataset, idempotent across months preserving unrelated data/user edits, collision/overload/target refusal, separate linked Identity accounts without password resets; local allocation 8 MB data + 8 MB log |
 
 Latest local backend command: `dotnet test Hrms.sln --nologo --verbosity quiet`.
-Result after demo tooling: **241 passed, 0 failed**, including 19 full-host API/seeder and 7 SQL integration tests.
+Result after Production hosting: **242 passed, 0 failed**, including 20 full-host API/seeder/hosting and 7 SQL integration tests.
 Test databases are generated `Hrms_Test_<guid>` on local SQL Server, created/dropped by their fixture only.
 SQL data/log and build caches are on E:. No hosted database was used by these tests.
 
 Frontend: `npm test -- --run`: **13 files / 18 tests passed**; `npm run build` succeeds; `npm run lint` has no errors and the existing AuthContext fast-refresh warning.
 Explicit logout navigation regression RED→GREEN: no previous-account protected destination retained for the next account. Final 100-check browser run also rejects unexpected API failures and passed without any.
 Browser screenshots use fictional fixture data only, retained in the ignored release workspace. Browser evidence is local, not hosted acceptance.
-Known non-blocking warnings: Ant Design static `message` calls cannot consume dynamic theme context; current theme is static. Production asset splitting remains Task 9 (current entry ~1.386 MB before gzip).
+Known non-blocking warnings: Ant Design static `message` calls cannot consume dynamic theme context; current theme is static.
 Employee roster is `/employees`; the previous bench view remains available at `/employees/bench` through a visible link.
+
+Production package validation passed: 99 files / 17,683,706 bytes before manifest; largest frontend asset 207,282 bytes. Source maps/debug/source/Development config are excluded; IIS forces Production. Hosting integration test observed RED404→GREEN200 for SPA routes, with unknown API/static/config/source paths remaining404, protected API401 and no startup admin seed. The published package on isolated local SQL passed another 100 three-role route/viewport checks without overflow or unexpected API failures. This artifact was built from a dirty source tree for local verification only; deployment requires a clean-candidate rebuild.
 
 ## Audit boundaries
 
@@ -45,7 +47,6 @@ Employee roster is `/employees`; the previous bench view remains available at `/
 
 ## Still pending
 
-- Production packaging, output/size/security inspection and local Production smoke.
 - Remote CI execution (workflow exists, but no remote run is claimed).
 - Somee preflight, backup, HTTPS verification, migration, seed and upload.
 - GitHub PR/checks/review/merge and matching the remote commit to deployed output.

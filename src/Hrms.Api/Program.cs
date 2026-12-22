@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json.Serialization;
 using Hrms.Api.Notifications;
+using Hrms.Api.Hosting;
 using Hrms.Modules.Identity.Auth;
 using Hrms.Modules.Identity.Data;
 using Microsoft.AspNetCore.Identity;
@@ -126,6 +127,7 @@ builder.Services.AddSwaggerGen(o =>
 });
 
 var app = builder.Build();
+app.UseSpaAssets();
 if (app.Environment.IsDevelopment())
     await Hrms.Modules.Identity.Auth.AuthSeeder.SeedAsync(app.Services);
 
@@ -154,6 +156,7 @@ app.MapGet("/api/health", () => Results.Ok(new
 .WithName("Health")
 .WithSummary("Trang thai ung dung va danh sach module da nap");
 
+app.MapSpaRoutes();
 app.Run();
 
 public partial class Program { }
