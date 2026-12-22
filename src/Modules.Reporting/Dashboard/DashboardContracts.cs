@@ -39,7 +39,10 @@ public sealed record UtilizationRow(
     string DepartmentName,
     decimal TotalPercent,
     WorkloadLevel Level,
-    int ActiveAssignmentCount);
+    int ActiveAssignmentCount)
+{
+    public decimal AveragePercent { get; init; } = TotalPercent;
+}
 
 public sealed record UtilizationReport(
     DateTimeOffset CalculatedAt,

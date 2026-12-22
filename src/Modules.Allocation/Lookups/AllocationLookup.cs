@@ -65,7 +65,10 @@ public sealed class AllocationLookup(AllocDbContext db) : IAllocationLookup
                 .ToList();
 
             result[group.Key] = new WorkloadSnapshot(
-                total, LevelOf(total), briefs);
+                total, LevelOf(total), briefs)
+            {
+                AveragePercent = WorkloadCalculator.Average(slices, from, to)
+            };
         }
 
         return result;

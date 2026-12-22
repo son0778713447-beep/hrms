@@ -2,12 +2,18 @@ namespace Hrms.Modules.Allocation.Domain;
 
 public static class WorkloadCalculator
 {
-    // Khong nhan theo so ngay: 60% trong 2 tuan van la 60%.
+    // Tai cao nhat theo ngay, khong cong cac phan cong khong dong thoi.
     public static decimal Total(
         IEnumerable<AllocationSlice> slices, DateOnly from, DateOnly to)
-        => slices
-            .Where(a => a.IsActive && a.From <= to && a.To >= from)
-            .Sum(a => a.Percent);
+        => Peak(slices, from, to);
+
+    public static decimal Peak(
+        IEnumerable<AllocationSlice> slices, DateOnly from, DateOnly to)
+        => Daily(slices, from, to).Values.DefaultIfEmpty(0m).Max();
+
+    public static decimal Average(
+        IEnumerable<AllocationSlice> slices, DateOnly from, DateOnly to)
+        => Daily(slices, from, to).Values.DefaultIfEmpty(0m).Average();
 
     public static IReadOnlyDictionary<DateOnly, decimal> Daily(
         IEnumerable<AllocationSlice> slices, DateOnly from, DateOnly to)
@@ -15,10 +21,13 @@ public static class WorkloadCalculator
         var list = slices.Where(a => a.IsActive).ToArray();
         var result = new Dictionary<DateOnly, decimal>();
 
-        for (var day = from; day <= to; day = day.AddDays(1))
+        for (var number = from.DayNumber; number <= to.DayNumber; number++)
+        {
+            var day = DateOnly.FromDayNumber(number);
             result[day] = list
                 .Where(a => a.From <= day && a.To >= day)
                 .Sum(a => a.Percent);
+        }
 
         return result;
     }
