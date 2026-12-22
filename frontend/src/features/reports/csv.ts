@@ -10,12 +10,13 @@ export function csvCell(value: string | number): string {
 export function utilizationCsv(report: UtilizationReport): string {
   const rows: (string | number)[][] = [
     ["Từ ngày", report.range.from, "Đến ngày", report.range.to],
-    ["Mã nhân viên", "Họ tên", "Phòng ban", "Tải (%)", "Mức", "Số phân công"],
+    ["Mã nhân viên", "Họ tên", "Phòng ban", "Tải đỉnh (%)", "Tải trung bình (%)", "Mức", "Số phân công"],
     ...report.rows.map((row) => [
       row.employeeCode,
       row.fullName,
       row.departmentName,
       row.totalPercent,
+      row.averagePercent,
       row.level,
       row.activeAssignmentCount,
     ]),

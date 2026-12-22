@@ -88,7 +88,7 @@ const candidateColumns: ColumnsType<SuggestionCandidate> = [
     width: 145,
   },
   {
-    title: "Tải hiện tại",
+    title: "Tải đỉnh",
     dataIndex: "currentTotalPercent",
     width: 84,
     align: "right",

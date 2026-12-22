@@ -55,12 +55,13 @@ const columns: ColumnsType<UtilizationRow> = [
   { title: "Họ tên", dataIndex: "fullName" },
   { title: "Phòng ban", dataIndex: "departmentName" },
   {
-    title: "Tải (%)",
+    title: "Tải đỉnh (%)",
     dataIndex: "totalPercent",
     width: 104,
     align: "right",
     render: (v: number) => <span className="num">{formatNumber(v)}%</span>,
   },
+  { title: "Tải trung bình (%)", dataIndex: "averagePercent", width: 140, align: "right", render: (v: number) => <span className="num">{formatNumber(v)}%</span> },
   {
     title: "Mức",
     dataIndex: "level",

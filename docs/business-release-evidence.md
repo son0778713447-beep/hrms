@@ -19,11 +19,20 @@ Design and requirements mapping: [approved design](superpowers/specs/2026-12-23-
 | Project management | Admin/current PM create/update; valid active linked PM required; requirements validated; live work blocks incompatible status/date changes |
 | Audit | Organization contact/skill approval/rejection and project changes include actor, UTC, scalar before/after snapshots; no audit write API; ORM append-only guards and SQL rollback tests |
 | Ownership change | Previous PM loses history access; new current PM gains access; assignment service rechecks owner under write locks |
+| UI workflows | Browser on isolated SQL: employee201, project201, requirements200, manual allocation201; missing leave reason blocked; accepted leave returns LEAVE_OVERLAP; read-only audit shows actor/time/reason/snapshots |
+| Responsive / roles | Local Playwright smoke: Admin11 + PM9 + Employee5 routes at 1440/1280/768/390 (100 route/viewport checks); no page-wide overflow, mobile Drawer opens/closes, Employee menu excludes user administration |
+| Session cache | Regression observed RED then GREEN: logout removes previously scoped React Query data; login also clears cache |
 
 Latest local backend command: `dotnet test Hrms.sln --nologo --verbosity quiet`.
 Result after management workflows: **235 passed, 0 failed**, including 13 full-host API and 7 SQL integration tests.
 Test databases are generated `Hrms_Test_<guid>` on local SQL Server, created/dropped by their fixture only.
 SQL data/log and build caches are on E:. No hosted database was used by these tests.
+
+Frontend: `npm test -- --run`: **13 files / 18 tests passed**; `npm run build` succeeds; `npm run lint` has no errors and the existing AuthContext fast-refresh warning.
+Explicit logout navigation regression RED→GREEN: no previous-account protected destination retained for the next account. Final 100-check browser run also rejects unexpected API failures and passed without any.
+Browser screenshots use fictional fixture data only, retained in the ignored release workspace. Browser evidence is local, not hosted acceptance.
+Known non-blocking warnings: Ant Design static `message` calls cannot consume dynamic theme context; current theme is static. Production asset splitting remains Task 9 (current entry ~1.386 MB before gzip).
+Employee roster is `/employees`; the previous bench view remains available at `/employees/bench` through a visible link.
 
 ## Audit boundaries
 
@@ -35,7 +44,7 @@ SQL data/log and build caches are on E:. No hosted database was used by these te
 
 ## Still pending
 
-- Complete UI, responsive/browser verification and demo seeder.
+- Explicit non-destructive demo seeder.
 - Production packaging, output/size/security inspection and local Production smoke.
 - Remote CI execution (workflow exists, but no remote run is claimed).
 - Somee preflight, backup, HTTPS verification, migration, seed and upload.

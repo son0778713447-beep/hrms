@@ -32,7 +32,7 @@
   place-items: center;
   width: 32px; height: 32px;
   border-radius: var(--radius-sm);
-  background: var(--color-primary);
+   background: var(--color-accent);
   color: #fff;
   font-weight: 700;
   font-size: 15px;
@@ -187,3 +187,24 @@
 .mono  { font-family: var(--font-mono); font-size: 12.5px; }
 .num   { font-variant-numeric: tabular-nums; }
 .muted { color: var(--color-muted); }
+
+.workspace, .content__inner, .page, .card { min-width: 0; }
+.app-shell .mobile-nav-toggle { display: none; }
+.skip-link { position: fixed; top: -100px; left: 16px; z-index: 2000; padding: 12px; background: var(--color-surface); }
+.skip-link:focus { top: 8px; }
+.page__actions { flex-wrap: wrap; }
+.ant-modal-body .ant-form { margin-top: 16px; }
+.ant-drawer-body article + article { margin-top: 16px; }
+@media (max-width: 991px) {
+  .app-shell .sider { display: none; }
+  .app-shell .mobile-nav-toggle { display: inline-flex; }
+  .app-shell .content { padding: var(--space-5); }
+}
+@media (max-width: 575px) {
+  .app-shell .content { padding: var(--space-3); }
+  .app-shell .topbar { padding-inline: var(--space-3); }
+  .topbar__identity { display: none; }
+  .card--pad { padding: var(--space-4); }
+  .toolbar > *, .toolbar__search, .toolbar__filter { max-width: 100%; }
+  .page__title { font-size: 24px; }
+}

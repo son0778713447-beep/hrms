@@ -70,7 +70,7 @@ const topColumns: ColumnsType<TopRow> = [
   { title: "Tên", dataIndex: "fullName" },
   { title: "Phòng ban", dataIndex: "departmentName" },
   {
-    title: "Tải",
+    title: "Tải đỉnh",
     dataIndex: "totalPercent",
     width: 96,
     align: "right",

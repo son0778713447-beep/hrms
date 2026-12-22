@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { http } from "@/shared/http/client";
 import { clearSession, loadSession, readSession, saveSession } from "./session";
 import type { Session } from "./session";
+import { useQueryClient } from "@tanstack/react-query";
 
 type AuthState = {
   session: Session | null;
@@ -20,6 +21,7 @@ type LoginResponse = {
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const cache = useQueryClient();
   const [session, setSession] = useState<Session | null>(() => loadSession());
 
   // Nem loi ra ngoai de trang dang nhap bat va hien thong diep.
@@ -27,14 +29,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const res = await http.post<LoginResponse>("/auth/login", { userName, password });
     const next = readSession(res.data.accessToken);
     if (!next) throw new Error("Token tra ve khong doc duoc.");
+    cache.clear();
     saveSession(next);
     setSession(next);
-  }, []);
+  }, [cache]);
 
   const logout = useCallback(() => {
     clearSession();
+    cache.clear();
     setSession(null);
-  }, []);
+  }, [cache]);
 
   const value = useMemo(
     () => ({ session, login, logout }),

@@ -1,7 +1,9 @@
-import { Button, Layout, Menu, Space } from "antd";
+import { useState } from "react";
+import { Button, Drawer, Layout, Menu, Space } from "antd";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import type { Role } from "@/features/auth/session";
+import "./app.css";
 
 type MenuItem = { key: string; label: string; roles: Role[] };
 
@@ -28,58 +30,46 @@ export function AppLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { session, logout } = useAuth();
+  const [navigationOpen, setNavigationOpen] = useState(false);
 
   // Khong co vai tro thi coi nhu Employee. An menu chi la hinh thuc,
   // quyen that do API kiem.
-  const role: Role = session?.roles[0] ?? "Employee";
+  const roles = session?.roles ?? [];
+  const role: Role = roles.includes("Admin") ? "Admin" : roles.includes("ProjectManager") ? "ProjectManager" : "Employee";
 
   const items = MENU
-    .filter((m) => m.roles.includes(role))
+    .filter((m) => m.roles.some(r => roles.includes(r)))
     .map((m) => ({ key: m.key, label: m.label }));
 
   function handleLogout() {
+    // Unmount protected pages before clearing auth, so RequireAuth cannot
+    // preserve this account's last page as the next account's destination.
+    navigate("/login", { replace: true, state: null, flushSync: true });
     logout();
-    navigate("/login", { replace: true });
   }
 
   return (
-    <Layout style={{ minHeight: "100vh" }}>
-      <Layout.Sider width={232} theme="light">
-        <div
-          style={{
-            padding: "20px 20px 16px",
-            fontWeight: 700,
-            fontSize: "var(--font-size-h2)",
-            color: "var(--color-primary)",
-            letterSpacing: 0.5,
-          }}
-        >
-          HRMS
-        </div>
+    <Layout className="app-shell">
+      <Layout.Sider className="sider" width={232} theme="light">
+        <div className="brand"><span className="brand__mark">H</span><span className="brand__text"><strong>HRMS</strong><small>Workforce workspace</small></span></div>
         <Menu
+          className="nav"
           mode="inline"
           items={items}
-          selectedKeys={[pathname]}
+          selectedKeys={[pathname.startsWith("/employees") ? "/employees" : pathname]}
           onClick={(e) => navigate(e.key)}
         />
+        <div className="sider__foot"><span className="sider__who"><strong>{session?.fullName}</strong><small>{ROLE_LABEL[role]}</small></span></div>
       </Layout.Sider>
-
-      <Layout>
-        <Layout.Header
-          style={{
-            display: "flex",
-            alignItems: "center",
-            background: "var(--color-surface)",
-            borderBottom: "1px solid var(--color-border)",
-            paddingInline: "var(--space-6)",
-          }}
-        >
-          <span style={{ color: "var(--color-muted)" }}>
-            Quản lý phân bổ nhân lực
-          </span>
-          <div style={{ flex: 1 }} />
+      <Drawer title="Điều hướng HRMS" placement="left" open={navigationOpen} onClose={() => setNavigationOpen(false)}>
+        <nav aria-label="Điều hướng chính"><Menu mode="inline" items={items} selectedKeys={[pathname.startsWith("/employees") ? "/employees" : pathname]} onClick={e => { navigate(e.key); setNavigationOpen(false); }} /></nav>
+      </Drawer>
+      <Layout className="workspace">
+        <a className="skip-link" href="#main-content">Đến nội dung chính</a>
+        <Layout.Header className="topbar">
+          <Space><Button className="mobile-nav-toggle" aria-label="Mở điều hướng" onClick={() => setNavigationOpen(true)}>☰</Button><span className="topbar__crumb">{MENU.find(m => m.key === pathname)?.label ?? "Nhân viên"}</span></Space>
           <Space size="middle">
-            <div style={{ textAlign: "right", lineHeight: 1.25 }}>
+            <div className="topbar__identity" style={{ textAlign: "right", lineHeight: 1.25 }}>
               <div style={{ fontWeight: 600 }}>{session?.fullName}</div>
               <div style={{ color: "var(--color-muted)", fontSize: 12 }}>
                 {ROLE_LABEL[role]}
@@ -89,10 +79,8 @@ export function AppLayout() {
           </Space>
         </Layout.Header>
 
-        <Layout.Content
-          style={{ padding: "var(--space-6)", background: "var(--color-bg)" }}
-        >
-          <Outlet />
+        <Layout.Content className="content" id="main-content" tabIndex={-1}>
+          <div className="content__inner"><Outlet /></div>
         </Layout.Content>
       </Layout>
     </Layout>
