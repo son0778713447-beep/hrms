@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button, Skeleton, Table } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { formatDate, formatNumber } from "@/shared/format/date";
 import { toApiError } from "@/shared/http/client";
@@ -93,7 +93,13 @@ const shortColumns: ColumnsType<ShortRow> = [
     width: 96,
     render: (v: string) => <span className="mono">{v}</span>,
   },
-  { title: "Dự án", dataIndex: "projectName" },
+  {
+    title: "Dự án",
+    dataIndex: "projectName",
+    render: (v: string, row: ShortRow) => (
+      <Link to={`/staffing?projectId=${encodeURIComponent(row.projectId)}`}>{v}</Link>
+    ),
+  },
   {
     title: "Cần",
     dataIndex: "required",
