@@ -1,0 +1,18 @@
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Alert, Button, DatePicker, InputNumber, Select, Space, Table, Tag } from "antd";
+import type { ColumnsType } from "antd/es/table";
+import { Link } from "react-router-dom";
+import { http, toApiError } from "@/shared/http/client";
+import { PageHeader } from "@/shared/ui/PageHeader";
+type BenchSkill = { skillId: string; skillName: string; level: number; years: number };
+type BenchRow = { employeeId: string; employeeCode: string; fullName: string; departmentName: string; positionName: string; totalPercent: number; level: string; skills: BenchSkill[]; activeProjectCount: number };
+type Department = { id: string; name: string };
+function monthRange(): [string, string] { const now = new Date(); const from = new Date(now.getFullYear(), now.getMonth(), 1); const to = new Date(now.getFullYear(), now.getMonth() + 1, 0); const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; return [fmt(from), fmt(to)]; }
+export function BenchPage() {
+  const initial = useMemo(() => monthRange(), []); const [range, setRange] = useState(initial); const [maxPercent, setMaxPercent] = useState(30); const [departmentId, setDepartmentId] = useState<string>();
+  const deptQuery = useQuery({ queryKey: ["departments"], queryFn: async () => (await http.get<Department[]>("/org/departments")).data });
+  const query = useQuery({ queryKey: ["bench", ...range, maxPercent, departmentId], queryFn: async () => (await http.get<{ rows: BenchRow[] }>("/reporting/bench", { params: { from: range[0], to: range[1], maxPercent, departmentId } })).data });
+  const columns: ColumnsType<BenchRow> = [{ title: "Nhân viên", dataIndex: "fullName", render: (v: string, r) => <><strong>{v}</strong><div className="muted mono">{r.employeeCode}</div></> }, { title: "Phòng ban", dataIndex: "departmentName" }, { title: "Vị trí", dataIndex: "positionName" }, { title: "Tải", dataIndex: "totalPercent", render: (v: number, r) => <Tag color={r.level === "Overload" ? "red" : r.level === "Warning" ? "orange" : "green"}>{v}%</Tag> }, { title: "Dự án", dataIndex: "activeProjectCount" }, { title: "Kỹ năng", dataIndex: "skills", render: (skills: BenchSkill[]) => skills.map(s => <Tag key={s.skillId}>{s.skillName} · {s.level}/5</Tag>) }, { title: "Hồ sơ", key: "profile", render: (_, r) => <Link to={`/profile?employeeId=${encodeURIComponent(r.employeeId)}`}>Mở hồ sơ</Link> }];
+  return <section className="page"><PageHeader title="Nhân viên rảnh" sub="Nhân viên có tải dưới ngưỡng đã chọn" actions={<Button onClick={() => query.refetch()} loading={query.isFetching}>Làm mới</Button>} /><div className="card card--pad"><Space wrap><DatePicker.RangePicker onChange={v => { if (v?.[0] && v[1]) setRange([v[0].format("YYYY-MM-DD"), v[1].format("YYYY-MM-DD")]); }} /><span>Tải dưới</span><InputNumber min={0} max={100} value={maxPercent} onChange={v => setMaxPercent(v ?? 30)} /><span>%</span><Select allowClear placeholder="Mọi phòng ban" style={{ minWidth: 200 }} value={departmentId} onChange={setDepartmentId} loading={deptQuery.isPending} options={(deptQuery.data ?? []).map(d => ({ value: d.id, label: d.name }))} /></Space></div>{query.isError && <Alert type="error" showIcon message={toApiError(query.error).title} description={toApiError(query.error).detail} />}<div className="card"><Table rowKey="employeeId" columns={columns} dataSource={query.data?.rows ?? []} loading={query.isPending} pagination={{ pageSize: 10 }} scroll={{ x: 1000 }} locale={{ emptyText: "Không có nhân viên dưới ngưỡng tải này" }} /></div></section>;
+}

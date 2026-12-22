@@ -37,9 +37,9 @@ internal sealed class World
 
     public List<ProjectSnapshot> Projects { get; } =
     [
-        Proj(Sid.P1, "P1", "DangChay", Sid.OtherPm, "Dev"),
-        Proj(Sid.P2, "P2", "DangChay", Sid.PmEmp, "Dev"),
-        Proj(Sid.P3, "P3", "Nhap", Sid.OtherPm, "Dev"),
+        Proj(Sid.P1, "P1", ProjectStatus.DangChay, Sid.OtherPm, "Dev"),
+        Proj(Sid.P2, "P2", ProjectStatus.DangChay, Sid.PmEmp, "Dev"),
+        Proj(Sid.P3, "P3", ProjectStatus.Nhap, Sid.OtherPm, "Dev"),
     ];
 
     public Dictionary<Guid, IReadOnlyList<ProjectRequirementSnapshot>> Reqs { get; } = new()
@@ -97,7 +97,7 @@ internal sealed class World
                true, new DateOnly(2022, 1, 1));
 
     private static ProjectSnapshot Proj(
-        Guid id, string code, string status, Guid manager, string? role)
+        Guid id, string code, ProjectStatus status, Guid manager, string? role)
         => new(id, code, "Du an " + code, status,
                new DateOnly(2026, 1, 1), new DateOnly(2027, 12, 31), manager, role, true);
 
@@ -182,6 +182,8 @@ internal sealed class FakeSkills(
 internal sealed class FakeAllocations(IReadOnlyDictionary<Guid, decimal> load) : IAllocationLookup
 {
     public int Calls;
+    public int ProjectCalls;
+    public Dictionary<Guid, HashSet<Guid>> Members { get; } = new();
 
     public Task<IReadOnlyDictionary<Guid, WorkloadSnapshot>> GetWorkloadAsync(
         IReadOnlyCollection<Guid> employeeIds, DateOnly from, DateOnly to,
@@ -201,7 +203,17 @@ internal sealed class FakeAllocations(IReadOnlyDictionary<Guid, decimal> load) :
 
     public Task<IReadOnlyDictionary<Guid, WorkloadSnapshot>> GetProjectWorkloadAsync(
         Guid projectId, DateOnly from, DateOnly to, CancellationToken ct = default)
-        => throw new NotSupportedException();
+    {
+        ProjectCalls++;
+        var members = Members.TryGetValue(projectId, out var set) ? set : new HashSet<Guid>();
+        var result = members.ToDictionary(id => id, id =>
+        {
+            // Thanh vien luon co tai lon hon 0.
+            var total = load.TryGetValue(id, out var v) && v > 0m ? v : 40m;
+            return new WorkloadSnapshot(total, WorkloadLevel.Normal, []);
+        });
+        return Task.FromResult<IReadOnlyDictionary<Guid, WorkloadSnapshot>>(result);
+    }
 }
 
 internal sealed class FakeLeaves(IReadOnlyDictionary<Guid, IReadOnlyList<DateOnly>> data) : ILeaveLookup
@@ -221,3 +233,4 @@ internal sealed class FakeLeaves(IReadOnlyDictionary<Guid, IReadOnlyList<DateOnl
         return Task.FromResult<IReadOnlyDictionary<Guid, IReadOnlyList<DateOnly>>>(result);
     }
 }
+

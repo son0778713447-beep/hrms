@@ -1,4 +1,5 @@
 using Hrms.Modules.Reporting.Dashboard;
+using Hrms.Modules.Reporting.Staffing;
 using Hrms.Modules.Reporting.Endpoints;
 using Hrms.Shared.Abstractions;
 using Microsoft.AspNetCore.Routing;
@@ -16,8 +17,14 @@ public sealed class Module : IModule
     public int Order => 60;
 
     public void RegisterServices(IServiceCollection services, IConfiguration config)
-        => services.AddScoped<DashboardService>();
+    {
+        services.AddScoped<DashboardService>();
+        services.AddScoped<StaffingService>();
+    }
 
     public void MapEndpoints(IEndpointRouteBuilder app)
-        => DashboardEndpoints.Map(app);
+    {
+        DashboardEndpoints.Map(app);
+        StaffingEndpoints.Map(app);
+    }
 }

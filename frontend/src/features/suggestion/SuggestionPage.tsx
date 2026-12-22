@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import {
   Button,
   Input,
@@ -162,7 +163,9 @@ const candidateColumns: ColumnsType<SuggestionCandidate> = [
 ];
 
 export function SuggestionPage() {
-  const [draft, setDraft] = useState<DraftFilters>(INITIAL_DRAFT);
+  const cache = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const [draft, setDraft] = useState<DraftFilters>(() => ({ ...INITIAL_DRAFT, projectId: searchParams.get("projectId") ?? undefined }));
   const [applied, setApplied] = useState<CandidateQuery | null>(null);
   const [searchSeq, setSearchSeq] = useState(0);
   const [assigning, setAssigning] = useState<SuggestionCandidate | null>(null);
@@ -271,7 +274,12 @@ export function SuggestionPage() {
       setAssigning(null);
       setNoteRequired(false);
       setOverrideNote("");
-      await refetch();
+      await Promise.all([
+        refetch(),
+        cache.invalidateQueries({ queryKey: ["profile-assignments"] }),
+        cache.invalidateQueries({ queryKey: ["assignments"] }),
+        cache.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]);
     } catch (err) {
       const apiErr = toApiError(err);
       setAssignError(apiErr);

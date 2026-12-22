@@ -58,8 +58,8 @@ export function ProfilePage() {
   const employeeId = requestedId ?? meQuery.data?.employeeId ?? null;
   const isAdmin = session?.roles.includes("Admin") ?? false;
   const isSelf = employeeId !== null && employeeId === meQuery.data?.employeeId;
-  const canEditContact = isAdmin || isSelf;
-  const canAddSkill = isAdmin || isSelf;
+  const canEditContact = isAdmin || (isSelf && !session?.roles.includes("ProjectManager"));
+  const canAddSkill = canEditContact;
 
   const profileQuery = useQuery({
     queryKey: ["profile", employeeId],
