@@ -67,7 +67,9 @@
 
 /* Reset toi thieu — thay cho index.css mac dinh cua Vite */
 *, *::before, *::after { box-sizing: border-box; }
-html, body, #root { height: 100%; }
+html, body { height: 100%; }
+/* Let long mobile pages expand before the hosting provider's normal-flow credit. */
+#root { min-height: 100%; }
 
 body {
   margin: 0;

@@ -56,6 +56,9 @@ Production package validation passed: 99 files / 17,683,706 bytes before manifes
 - Backend `57c83a6` was uploaded with protected existing configuration after stopping the website; provider confirmed 100 extracted files. Website restarted; HTTPS health **200**, streamed `/login` has `Cache-Control: no-store` without Last-Modified. Normal headless Chrome now loads the login form, resolving the reproduced HTML HTTP/2 failure.
 - Streaming also restores the provider's mandatory server-side advertising injection. The earlier bundled fallback loader now duplicates it: browser diagnostics found two loader scripts and `Do_se` recursion from the provider script. Publish validation observed RED for a bundled duplicate then GREEN after removing only the redundant bundled copy. Provider injection is untouched; visible hosted advertisements remain a required gate.
 - Three-role hosted smoke is in progress. Initial Admin run completed 44 route/viewport checks without API failures/overflow but exposed the duplicate-provider-loader errors; it is **not a passing hosted smoke result**.
+- Clean `a9af1dd` HTML overlay initially left a fragment of the previous longer HTML on the host. A 4096-byte trailing-whitespace HTML overlay removed the stale tail; HTTPS `/` and `/login` retain `no-store`, no Last-Modified and unchanged provider injection. Hosted Chrome then passed **100 checks** (Admin44 / PM36 / Employee20 at 1440/1280/768/390), zero API/asset failures and zero page errors. Exactly one loader and visible credit were verified for each role; desktop screenshot also shows the provider banner. This run authenticates at desktop width before resizing, so it does not establish direct mobile login usability.
+- A separate direct 390px login test caught the provider's normal-flow credit intercepting the submit button: fixed-height `#root` ended at 1000px while the login page extended to 1166.5px. Changing only the application's root to `min-height: 100%` lets content expand before the credit without changing provider elements. Built-SPA regression `scripts/test-login-layout.cjs` observed RED overlap, then GREEN content/credit separation and button clickability at **390x1000, 390x667, 768x1000, 1440x1000**. Run after frontend build with `PLAYWRIGHT_MODULE` pointing to an installed `playwright-core` and optional `CHROME_PATH`. Full local backend249/frontend23/build passed; existing lint warning only. Hosted re-verification of this additional fix remains pending.
+- GitHub inspection confirms PR [#49](https://github.com/son0778713447-beep/hrms/pull/49) was independently approved by `trannhatandeptraibodoiqua-boop` and merged by the repository owner at **2026-12-23T00:28:34Z**, producing `develop` commit `fe07dcd` with head `57c83a6`. The later loader/mobile fixes require a follow-up PR; no self-approval or protection bypass. CI [51211449777](https://github.com/son0778713447-beep/hrms/actions/runs/51211449777) for `a9af1dd` succeeded, as did the runs for `3191914`, `137f160` and `57c83a6`.
 
 - Existing free subscription `SPID1411294`, website service `MPID5149316`, database service `MPID5149318`; no paid purchase.
 - Free Let's Encrypt certificate activated with HTTP/HTTPS binding; HTTPS returned 200 with normal certificate validation (still default host page, not deployed HRMS).
@@ -81,7 +84,24 @@ Production package validation passed: 99 files / 17,683,706 bytes before manifes
 
 ## Still pending
 
-- Secure SQL connectivity for explicit data/account seed, clean final-candidate rebuild and upload, followed by hosted HTTPS/role/ads/capacity smoke checks.
-- GitHub PR approval (one required), green checks/merge and matching the remote commit to deployed output. No branch-protection bypass.
+### Reproduce the login browser regression (PowerShell)
+
+Uses an isolated tool installation, not a production dependency. Requires Node20+ and installed Chrome; adjust its executable path for your OS. The fixture serves the real frontend build with a normal-flow provider credit, does not execute the provider's external advertising script, and never submits a login.
+
+```powershell
+npm --prefix frontend ci
+npm --prefix frontend run build
+$tools = Join-Path $env:TEMP 'hrms-browser-tests'
+npm install --prefix $tools --no-save --no-audit --no-fund playwright-core@1.66.1
+$env:PLAYWRIGHT_MODULE = Join-Path $tools 'node_modules/playwright-core'
+$env:CHROME_PATH = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+node scripts/test-login-layout.cjs
+```
+
+### Remaining release gates
+
+- Hosted verification/deployment of the additional mobile-login root-height fix; repeat screenshots and smoke for the final candidate. A simulated mobile browser viewport is not a physical-phone test.
+- Follow-up PR for changes after merged PR49, independent approval and green checks before merge. Deployment is separate from merge; no branch-protection bypass.
+- Backup restore validation remains unperformed; no destructive restore was attempted. Final hosted write workflows/capacity checks are not claimed by read-only route smoke.
 
 No production credential, backup, hosted connection string or demo administrator password belongs in this document.
