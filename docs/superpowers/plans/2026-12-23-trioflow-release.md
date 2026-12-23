@@ -42,9 +42,9 @@ Keep existing API, auth, role boundaries, aggregate-only overview, CRUD, portal 
 
 **Files & interfaces:** `frontend/src/features/auth/{AuthNotice,LoginPage}.{tsx,css}`, `AuthContext.tsx`, `LoginArt.tsx` and `LoginArt.css`. `AuthNotice` takes `kind: 'in' | 'out' | 'error'`, existing title, detail and dismiss callback. `LoginArt()` renders decorative perspective layers only.
 
-- [ ] In `frontend/src/features/auth/AuthFeedback.test.tsx` test `expect(document.activeElement).toBe(screen.getByLabelText('Mật khẩu', { exact: true }))` after retry. In Chrome check the 3D scene, centered error and two distinct success states; reproduce the missing behaviors.
-- [ ] Use layered CSS 3D, SVG lighting and pointer tilt with a static reduced-motion pose. Keep submit above the 65px host slot at 390x667. Use centered feedback with animated result symbols, keyboard dismissal, immediate route changes, and error retry focused on the form.
-- [ ] Run `npm --prefix frontend test -- --reporter=dot`, `npm --prefix frontend run lint`, `npm --prefix frontend run build`, Chrome motion and modal checks. Inspect desktop and mobile captures. Commit reviewed frontend and regression files.
+- [x] In `frontend/src/features/auth/AuthFeedback.test.tsx` test `expect(document.activeElement).toBe(screen.getByLabelText('Mật khẩu', { exact: true }))` after retry. In Chrome check the 3D scene, centered error and two distinct success states; reproduce the missing behaviors.
+- [x] Use layered CSS 3D, SVG lighting and pointer tilt with a static reduced-motion pose. Keep submit above the 65px host slot at 390x667. Use centered feedback with animated result symbols, keyboard dismissal, immediate route changes, and error retry focused on the form.
+- [x] Run `npm --prefix frontend test -- --reporter=dot`, `npm --prefix frontend run lint`, `npm --prefix frontend run build`, Chrome motion and modal checks. Inspect desktop and mobile captures. Commit reviewed frontend and regression files.
 
 ### Task 4: Release via the hosting panel
 
