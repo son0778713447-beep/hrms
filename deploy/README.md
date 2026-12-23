@@ -34,11 +34,15 @@ Check trusted HTTPS first, then `/api/health`, all built asset requests (includi
 
 Local green tests are not proof of hosted HTTPS/runtime/ads/quotas or instructor acceptance. Do not mark deployment done until those independent gates pass.
 
+Visual acceptance is a separate gate: compare the **running built application** with the selected reference at the same viewport, including login appearance and successful transition, normal/error/mobile states and a realistic number of departments. Passing asset hashes or layout bounds does not prove the selected design was implemented. Do not promote a user-rejected appearance as accepted.
+
 ## Azure workspace browser regression
 
 Build the real frontend (`npm --prefix frontend ci`, then `npm --prefix frontend run build`). Install `playwright-core@1.66.1` outside the application and set `PLAYWRIGHT_MODULE` to its absolute module directory, plus `CHROME_PATH` to an installed Chrome executable. No browser dependency or account credential belongs in production source.
 
 `node scripts/test-login-layout.cjs` serves the build with a simulated normal-flow provider credit. It checks390/768/1440px, required-field and mocked long login errors, no press-scale, submit clickability and content/credit separation. It never sends a real login. This does not validate the actual provider injection.
+
+`node scripts/test-azure-visual-fidelity.cjs` serves the real build with local-only API/ad-slot fixtures. It checks the reference960x580px blue/white login card, compact174px mobile artwork, direct390x667 submit above a65px slot, card entry and successful login exit/workspace entry, reduced-motion/runtime-change/unsupported-browser fallback and four-group department totals at1440/768/390px. It holds the mocked auth response to verify that navigation follows success without an added animation delay, and attempts a second submit at the native transition boundary to prevent duplicate authentication. No real account/API/ad loader is used. `HRMS_BROWSER_OUTPUT` controls screenshots/results (default `artifacts/azure-visual-fidelity`); if the ignored approved reference exists locally, before/reference images are captured too. Inspect these alongside actual local API/SQL screenshots and obtain visual acceptance separately; fixture results are not hosted verification.
 
 `node scripts/test-modal-layout.cjs` serves the build with a fixed65px advertising-layout fixture and intercepted local API data. It checks the real project editor's save button, required-field errors, contained scrolling and Escape at1440x1000,768x1000 and390x667. It never contacts a real business API or loads/changes provider advertising. Application dialogs reserve bottom space and scroll their own body; required ads remain untouched. Hosted pointer checks are still required before accepting a rollout.
 

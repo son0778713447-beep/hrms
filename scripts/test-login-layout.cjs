@@ -38,6 +38,26 @@ const server = http.createServer((req, res) => {
       const submit = page.getByRole('button', { name: 'Đăng nhập', exact: true });
       await submit.waitFor();
       await page.evaluate(() => document.fonts.ready);
+      await page.waitForFunction(() => !document.querySelector('.login__card').getAnimations().some(animation => animation.playState === 'running'));
+      const composition = await page.evaluate(() => {
+        const card = document.querySelector('.login__card').getBoundingClientRect();
+        const art = document.querySelector('.login__brand').getBoundingClientRect();
+        const button = document.querySelector('.login__submit').getBoundingClientRect();
+        return { cardWidth: card.width, cardHeight: card.height, cardLeft: card.left,
+          artHeight: art.height, artWidth: art.width, submitBottom: button.bottom,
+          artBackground: getComputedStyle(document.querySelector('.login__brand')).backgroundImage };
+      });
+      if (width === 1440) {
+        assert.ok(composition.cardWidth >= 940 && composition.cardWidth <= 980,
+          `Reference login must use a centered 960px two-panel card, not the old isolated form: ${JSON.stringify(composition)}`);
+        assert.ok(composition.cardHeight >= 560 && composition.cardHeight <= 680);
+        assert.ok(Math.abs(composition.cardLeft - (width - composition.cardWidth) / 2) <= 1);
+      }
+      if (width === 390) {
+        assert.ok(composition.artHeight <= 200, `Mobile login artwork must not bury the form: ${JSON.stringify(composition)}`);
+        if (height === 667) assert.ok(composition.submitBottom <= height - 65, `Normal mobile submit must be reachable above the provider slot: ${JSON.stringify(composition)}`);
+      }
+      assert.match(composition.artBackground, /rgb\(8, 127, 253\)/, 'Use the selected bright-blue reference artwork, not the old navy marketing page');
       await submit.hover();
       await page.mouse.down();
       const pressedTransform = await submit.evaluate(node => getComputedStyle(node).transform);

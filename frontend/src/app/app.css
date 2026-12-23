@@ -2,7 +2,7 @@
    Khung va khoi dung chung. Gia tri lay tu tokens.css.
    Tien to .app-shell de thang style antd chen luc chay (xem muc 5.2). */
 
-.app-shell { min-height: calc(100vh - 48px); max-width: 1600px; margin: 24px auto; border: 1px solid #fff; border-radius: 18px; overflow: clip; background: var(--color-surface); box-shadow: 0 20px 70px #3064800d; }
+.app-shell { min-height: calc(100vh - 48px); max-width: 1600px; margin: 24px auto; border: 1px solid #fff; border-radius: 18px; overflow: clip; background: var(--color-surface); box-shadow: 0 20px 70px #3064800d; view-transition-name: workspace-shell; }
 
 /* ---------- Sidebar ---------- */
 .app-shell .sider {

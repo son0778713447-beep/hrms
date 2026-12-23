@@ -17,7 +17,7 @@ function monthRange() {
   return { from: `${prefix}-01`, to: `${prefix}-${new Date(year, month + 1, 0).getDate()}` };
 }
 const RANGE = monthRange();
-const COLORS = ["#087df5", "#164a8d", "#79b8f7", "#a2c9ed", "#3d78ad", "#6574c9"];
+const COLORS = ["#087df5", "#164a8d", "#79b8f7", "#c7e2fd"];
 
 export function DashboardPage() {
   const { session } = useAuth();
@@ -27,14 +27,21 @@ export function DashboardPage() {
     queryKey: ["dashboard", RANGE.from, RANGE.to], queryFn: () => fetchDashboard(RANGE.from, RANGE.to),
   });
   const apiError = isError ? toApiError(error) : null;
-  const departments = (data?.byDepartment ?? []).filter(d => Number.isFinite(d.employees) && d.employees > 0);
+  const departments = (data?.byDepartment ?? [])
+    .filter(d => Number.isFinite(d.employees) && d.employees > 0)
+    .sort((a, b) => b.employees - a.employees || a.departmentName.localeCompare(b.departmentName, "vi"));
   const population = departments.reduce((sum, d) => sum + d.employees, 0);
+  const groupedCount = departments.length > 4 ? departments.length - 3 : 0;
+  const composition = groupedCount ? [
+    ...departments.slice(0, 3),
+    { departmentName: "Khác", employees: departments.slice(3).reduce((sum, d) => sum + d.employees, 0) },
+  ] : departments;
   const utilization = data && Number.isFinite(data.kpis.avgUtilization) ? data.kpis.avgUtilization : 0;
   const gauge = Math.min(100, Math.max(0, utilization));
-  const segments = departments.map((department, i) => ({
+  const segments = composition.map((department, i) => ({
     ...department,
     share: department.employees / population * 100,
-    start: departments.slice(0, i).reduce((sum, d) => sum + d.employees, 0) / population * 100,
+    start: composition.slice(0, i).reduce((sum, d) => sum + d.employees, 0) / population * 100,
   }));
   const kpis: { label: string; value: number; icon: IconName; hint: string; to: string; decimals?: number; percent?: boolean }[] = data ? [
     { label: "Nhân sự đang làm việc", value: data.kpis.totalEmployees, icon: "people", hint: canCoordinate ? "Không gian nhân sự" : "Hồ sơ của tôi", to: canCoordinate ? "/employees" : "/profile" },
@@ -65,13 +72,13 @@ export function DashboardPage() {
               <div className="dash-donut-wrap">
                 <svg className="dash-donut" viewBox="0 0 120 120" role="img" data-chart="departments" aria-label={`Cơ cấu ${formatNumber(population)} nhân sự theo phòng ban`}>
                   <circle className="dash-chart-track" cx="60" cy="60" r="48" />
-                  {segments.map((d, i) => <circle key={`${d.departmentName}-${i}`} data-segment="true" cx="60" cy="60" r="48" pathLength="100" stroke={COLORS[i % COLORS.length]} strokeDasharray={`${d.share} 100`} strokeDashoffset={-d.start} />)}
+                  {segments.map((d, i) => <circle key={`${d.departmentName}-${i}`} data-segment="true" cx="60" cy="60" r="48" pathLength="100" stroke={COLORS[i]} strokeDasharray={`${d.share} 100`} strokeDashoffset={-d.start} />)}
                 </svg>
                 <div className="dash-donut-label" aria-hidden="true"><strong><AnimatedNumber value={population} /></strong><span>nhân sự</span></div>
               </div>
-              <ul className="dash-legend">{departments.map((d, i) => <li key={`${d.departmentName}-${i}`}><span><i style={{ background: COLORS[i % COLORS.length] }} aria-hidden="true" />{d.departmentName}</span><strong>{formatNumber(d.employees)}</strong></li>)}</ul>
+              <ul className="dash-legend">{composition.map((d, i) => <li key={`${d.departmentName}-${i}`}><span><i style={{ background: COLORS[i] }} aria-hidden="true" />{d.departmentName}</span><strong>{formatNumber(d.employees)}</strong></li>)}</ul>
             </div> : <div className="dash-chart-empty">Chưa có dữ liệu phòng ban</div>}
-            <p className="dash-card__note">Cơ cấu chung trong phạm vi được cấp quyền.</p>
+            <p className="dash-card__note">{groupedCount ? `3 phòng ban lớn nhất; ${groupedCount} phòng ban còn lại gộp vào “Khác”.` : "Cơ cấu chung trong phạm vi được cấp quyền."}</p>
           </section>
           <section className="card dash-card">
             <header className="dash-card__head"><h2>Tình hình phân bổ</h2><Link to={canCoordinate ? "/allocations" : "/reports"}>Xem chi tiết →</Link></header>

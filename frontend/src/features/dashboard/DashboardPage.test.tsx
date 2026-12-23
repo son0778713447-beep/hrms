@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -53,6 +53,41 @@ it("renders zero departments truthfully without fake slices or invalid geometry"
   expect(container.querySelectorAll("[data-segment]").length).toBe(0);
   expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
   expect(screen.getByText("Nhân sự đang làm việc")).toBeTruthy();
+});
+it("keeps a crowded department summary to four readable groups without losing population", async () => {
+  vi.mocked(fetchDashboard).mockResolvedValue({ ...fixture, byDepartment: [
+    { departmentName: "Nhân sự", employees: 5, avgUtilization: 10 },
+    { departmentName: "Kiểm thử", employees: 20, avgUtilization: 10 },
+    { departmentName: "Kế toán", employees: 7, avgUtilization: 10 },
+    { departmentName: "Phần mềm", employees: 30, avgUtilization: 10 },
+    { departmentName: "Kinh doanh", employees: 9, avgUtilization: 10 },
+    { departmentName: "Vận hành", employees: 10, avgUtilization: 10 },
+    { departmentName: "Thiết kế", employees: 15, avgUtilization: 10 },
+    { departmentName: "Hành chính", employees: 4, avgUtilization: 10 },
+  ] });
+  const { container } = mount();
+  await screen.findByText("Nhân sự đang làm việc");
+  const legend = container.querySelector(".dash-legend") as HTMLElement;
+  const rows = within(legend).getAllByRole("listitem");
+  expect(rows).toHaveLength(4);
+  expect(rows.map(row => row.querySelector("strong")?.textContent)).toEqual(["30", "20", "15", "35"]);
+  expect(rows.map(row => row.querySelector("span")?.textContent)).toEqual(["Phần mềm", "Kiểm thử", "Thiết kế", "Khác"]);
+  expect(container.querySelectorAll("[data-segment]")).toHaveLength(4);
+  expect(container.querySelector('[data-chart="departments"]')?.getAttribute("aria-label")).toContain("100 nhân sự");
+  expect(screen.getByText(/5 phòng ban còn lại/)).toBeTruthy();
+});
+it("does not group four departments and uses name order to settle tied populations", async () => {
+  vi.mocked(fetchDashboard).mockResolvedValue({ ...fixture, byDepartment: [
+    { departmentName: "Thiết kế", employees: 10, avgUtilization: 0 },
+    { departmentName: "Phần mềm", employees: 30, avgUtilization: 0 },
+    { departmentName: "Kiểm thử", employees: 10, avgUtilization: 0 },
+    { departmentName: "Dữ liệu", employees: 10, avgUtilization: 0 },
+  ] });
+  const { container } = mount();
+  await screen.findByText("Nhân sự đang làm việc");
+  expect([...container.querySelectorAll(".dash-legend li>span")].map(node => node.textContent)).toEqual(["Phần mềm", "Dữ liệu", "Kiểm thử", "Thiết kế"]);
+  expect(screen.queryByText("Khác")).toBeNull();
+  expect(container.querySelector('[data-chart="departments"]')?.getAttribute("aria-label")).toContain("60 nhân sự");
 });
 it("shows loading then a retryable API error without displaying stale KPI values", async () => {
   vi.mocked(fetchDashboard).mockRejectedValueOnce(new Error("offline"));
