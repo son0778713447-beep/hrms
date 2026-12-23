@@ -58,6 +58,7 @@ export function UsersPage() {
     const myId = useMemo(() => loadSession()?.userId.toLowerCase() ?? "", []);
     const [keyword, setKeyword] = useState("");
     const [busyId, setBusyId] = useState<string | null>(null);
+    const [modal, modalContext] = Modal.useModal();
 
     const { data, isPending, isError, error, isFetching, refetch } = useQuery({
         queryKey: ["users"],
@@ -93,7 +94,7 @@ export function UsersPage() {
     }
 
     function confirmRole(row: UserRow, role: Role) {
-        Modal.confirm({
+        modal.confirm({
             title: "Đổi vai trò",
             content: `Đổi vai trò của ${row.fullName} (${row.userName}) sang "${ROLE_LABEL[role]}"?`,
             okText: "Đổi vai trò",
@@ -103,7 +104,7 @@ export function UsersPage() {
     }
 
     function confirmLock(row: UserRow) {
-        Modal.confirm({
+        modal.confirm({
             title: "Khóa tài khoản",
             content: `Khóa tài khoản ${row.userName}? Người này sẽ không đăng nhập được nữa.`,
             okText: "Khóa",
@@ -114,7 +115,7 @@ export function UsersPage() {
     }
 
     function confirmUnlock(row: UserRow) {
-        Modal.confirm({
+        modal.confirm({
             title: "Mở khóa tài khoản",
             content: `Mở khóa tài khoản ${row.userName}?`,
             okText: "Mở khóa",
@@ -226,6 +227,7 @@ export function UsersPage() {
 
     return (
         <section className="page">
+            {modalContext}
             <PageHeader
                 title="Quản lý người dùng"
                 sub={

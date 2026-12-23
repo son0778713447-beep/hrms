@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { Select } from "antd";
 import { WorkspaceMotion } from "./WorkspaceMotion";
 
 let change: ((event: { matches: boolean }) => void) | undefined;
@@ -35,4 +36,15 @@ it("animates async rows once without replaying existing rows for unrelated conte
   expect(cancellations.length).toBe(count);
   act(() => { reduced = true; change?.({ matches: true }); });
   expect(cancellations.every(fn => fn.mock.calls.length > 0)).toBe(true);
+});
+it("does not hide an unchanged row when its role control gains or loses accessibility text", async () => {
+  render(<WorkspaceMotion motionKey="/users"><table><tbody className="ant-table-tbody"><tr className="ant-table-row" data-row-key="employee-1"><td><Select aria-label="Vai trò" value="Employee" options={[{ value: "Employee", label: "Nhân viên" }]} /></td></tr></tbody></table></WorkspaceMotion>);
+  const count = cancellations.length;
+  const control = screen.getByRole("combobox", { name: "Vai trò" });
+  fireEvent.focus(control);
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 30)); });
+  expect(cancellations.length).toBe(count);
+  fireEvent.blur(control);
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 30)); });
+  expect(cancellations.length).toBe(count);
 });

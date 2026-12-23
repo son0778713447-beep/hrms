@@ -10,7 +10,7 @@ Each run creates a fresh ignored `artifacts/somee/<UTC timestamp>-<commit>/` dir
 
 The script places React in `wwwroot`, forces IIS `Production`, disables stdout logging, excludes Development/local configuration and rejects source/maps/debug files, obvious secrets, frontend files over a conservative 500 KB budget, or total output over 150 MB. These are package checks, not a replacement for the host's actual accepted limits. No migration or seed runs at startup. There is no seed/reset API.
 
-The Somee-only publish step includes the provider's existing HTTPS advertising loader in the HTML shell. Hosted inspection found no automatic ad injection for this ASP.NET Core SPA. The loader is not modified or hidden; verify its visible banner in a normal browser. API JSON and JavaScript assets must remain unmodified. Local/non-Somee frontend builds do not include the provider loader.
+Somee injects its required advertising into the streamed HTML shell. Do not bundle a second loader: that duplicates the provider's handlers. Do not modify or hide provider elements; verify exactly one loader and visible banner/credits in a normal hosted browser. API JSON and JavaScript assets must remain unmodified.
 
 Application UI routes are explicitly allowlisted (including `/employees/bench`). Refreshing `/projects` returns the SPA; unknown API/static/source paths stay 404 instead of HTML. The SPA is public, but all data operations continue to require current server-side role/scope checks.
 
@@ -33,3 +33,13 @@ Upload only after the above gates pass, using an encrypted management/transfer c
 Check trusted HTTPS first, then `/api/health`, all built asset requests (including ad-injection effects), refresh deep links, unknown API404, source/config404, anonymous401, three-role workflows and out-of-scope403. Confirm accounts can create/update/cancel allocations, acknowledge leave with reason and see scoped audit/notifications. Verify required ads are present and do not break API JSON/JS. Record URL, time, candidate commit, clean-source manifest hash, DB/log size, backup evidence and actual test results in `docs/business-release-evidence.md`.
 
 Local green tests are not proof of hosted HTTPS/runtime/ads/quotas or instructor acceptance. Do not mark deployment done until those independent gates pass.
+
+## Azure workspace browser regression
+
+Build the real frontend (`npm --prefix frontend ci`, then `npm --prefix frontend run build`). Install `playwright-core@1.66.1` outside the application and set `PLAYWRIGHT_MODULE` to its absolute module directory, plus `CHROME_PATH` to an installed Chrome executable. No browser dependency or account credential belongs in production source.
+
+`node scripts/test-login-layout.cjs` serves the build with a simulated normal-flow provider credit. It checks390/768/1440px, required-field and mocked long login errors, no press-scale, submit clickability and content/credit separation. It never sends a real login. This does not validate the actual provider injection.
+
+`node scripts/test-azure-workspaces.cjs` requires `HRMS_BROWSER_ACCOUNTS` as a JSON array supplied securely in the process environment, each with `role` (`Admin`, `ProjectManager`, `Employee`), `userName`, and `password`. It never logs those credentials or sends write requests other than login. By default it serves the built frontend and proxies `/api` to local `http://127.0.0.1:5093`; override with `HRMS_BROWSER_API_URL` for another **local** isolated SQL/API fixture. The application must already be running and seeded separately; this script cannot reset or seed a database.
+
+Set `HRMS_BROWSER_BASE_URL` to test an existing same-origin site instead (HTTPS required for remote authentication). This mode checks application behavior only: provider-loader/visible-credit/asset-hash checks remain additional hosted gates. Browser contexts are isolated per role. The suite measures75 role/route/viewport combinations at1440/768/390px, counters against actual scoped API data, rapid navigation, runtime reduced motion, keyboard/Drawer focus, required-form validation without writes, user-confirmation cancellation, and logout. Additional intercepted responses exercise empty,125% and retryable API-error views without modifying the server. Screenshots are fake data only; save reports under ignored `artifacts/` using `HRMS_BROWSER_OUTPUT` (default `artifacts/azure-browser`).

@@ -6,6 +6,17 @@ Design and requirements mapping: [approved design](superpowers/specs/2026-12-23-
 
 ## Verified locally
 
+### Azure workspace release (23 December 2026)
+
+- Resumed from committed UI `4cb024d`; the three completed shell/motion/overview tasks were not repeated. White/cyan workspaces retain existing role-aware routes and management features; overview uses four aggregate KPIs and two aggregate charts from the real scoped dashboard API.
+- Fresh full backend Release run: **249 passed / 0 failed** (including27 full-host API tests and7 real-SQL integration tests). Fresh frontend: **17 files / 42 tests passed**; production build passes. Lint has no errors and the existing AuthContext fast-refresh warning.
+- Reproducible `scripts/test-azure-workspaces.cjs` passes **75 role/route/viewport checks** (Admin33 / PM27 / Employee15 at1440/768/390), plus real-API counter comparison, rapid keyboard navigation, runtime reduced motion, filtering/pagination/focus, Drawer Escape/focus return, required-form errors without writes, user-confirmation cancellation and logout. A separate intercepted-response context checks empty/125%/API error/retry without changing server data. These are local built-SPA tests against an owned generated SQL database, not hosted write acceptance.
+- Readability regression observed RED for12px codes/tags,12.5px status/mono and13px headers, then GREEN after fixing child font declarations. All measured visible table text is at least14px, navigation15px, body15px; no document-wide overflow.
+- Independent read-only AI review found a row re-entry bug when Ant Design's role Select adds live-region text. Real Select regression RED expected2/actual3 entrances → GREEN with stable row identity. Confirmation dialog click-wave regression and held-login press-scale browser regression also observed RED→GREEN. Browser verification repeated after fixes. AI review is not independent GitHub approval.
+- `scripts/test-login-layout.cjs` passes390x1000,390x667,768x1000,1440x1000 with both required-field and long simulated server-error messages; no press-scale, submit is clickable, normal-flow provider credit follows all content. This fixture does not execute the provider's advertising code. Screenshots for normal/empty/overload/error and desktop/mobile tables were inspected and remain ignored under `artifacts/azure-browser`.
+- Deferred minor from review: visual counters can briefly show the final number before their count-up begins. Stable accessible final text and actual/API numeric correctness are preserved.
+- At verification time PR [#50](https://github.com/son0778713447-beep/hrms/pull/50) was open against`develop`, remote head`ba2c072`, with **no reviews**. New UI/fixes still require push, exact-head CI, hosted verification and authorized independent approval before merge. No merge or new deployment is claimed by this local evidence.
+
 | Area | Evidence |
 | --- | --- |
 | Daily peak / average | Allocation and Reporting regressions; disjoint 60% assignments do not become 120% |

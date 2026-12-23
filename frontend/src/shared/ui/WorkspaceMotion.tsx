@@ -25,7 +25,7 @@ export function WorkspaceMotion({ children, motionKey }: { children: ReactNode; 
       }
       const rows = element.querySelectorAll(".ant-table-tbody > .ant-table-row");
       rows.forEach((node, i) => {
-        const signature = node.getAttribute("data-row-key") + ":" + node.textContent;
+        const signature = node.getAttribute("data-row-key") ?? "";
         if (seen.get(node) === signature) return;
         seen.set(node, signature);
         play(node, [{ opacity: 0, transform: "translateX(28px) translateY(8px)" }, { opacity: 1, transform: "none" }], 650, Math.min(i, 7) * 65);
@@ -33,7 +33,7 @@ export function WorkspaceMotion({ children, motionKey }: { children: ReactNode; 
     }
     scan();
     const observer = new MutationObserver(scan);
-    observer.observe(element, { childList: true, subtree: true, characterData: true });
+    observer.observe(element, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-row-key"] });
     return () => { observer.disconnect(); animations.forEach(animation => animation.cancel()); animations.clear(); };
   }, [motionKey, reduced]);
   return <div ref={root} className="workspace-motion" data-workspace={motionKey}>{children}</div>;
