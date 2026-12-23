@@ -5,22 +5,22 @@
 
 :root {
   /* Nen va duong ke */
-  --color-bg:          #f5f7fb;
+  --color-bg:          #e7f3f8;
   --color-surface:     #ffffff;
   --color-surface-2:   #fafbfd;
   --color-border:      #dde3ea;
   --color-border-soft: #eef1f5;
 
   /* Mau nhan */
-  --color-primary:      #1f3864;
-  --color-primary-2:    #2e5496;
-  --color-primary-soft: #eef2f9;
-  --color-primary-line: #c9d5e8;
-  --color-accent:       #0f766e;
+  --color-primary:      #076bd1;
+  --color-primary-2:    #087df5;
+  --color-primary-soft: #ecf6ff;
+  --color-primary-line: #c8e2fa;
+  --color-accent:       #087df5;
 
   /* Chu */
-  --color-text:  #1a1a1a;
-  --color-muted: #5a6472;
+  --color-text:  #20344d;
+  --color-muted: #5e738b;
 
   /* Ngu nghia */
   --color-ok:        #276749;
@@ -55,13 +55,13 @@
   --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
   --font-size-caption: 12px;
-  --font-size-body:    14px;
+  --font-size-body:    15px;
   --font-size-h2:      17px;
-  --font-size-h1:      22px;
+  --font-size-h1:      29px;
 
   /* Khung */
   --sider-width:  240px;
-  --header-height: 64px;
+  --header-height: 80px;
   --content-max:  1440px;
 }
 
