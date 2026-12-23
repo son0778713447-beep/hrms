@@ -54,6 +54,67 @@ async function fixture(browser, width, height) {
 }
 
 const finish = page => page.evaluate(() => window.sceneDone);
+async function capture(page, name) {
+  if (output) await page.screenshot({ path: path.join(output, `trioflow-${name}.png`) });
+}
+
+async function authentication(browser, width, height) {
+  const page = await fixture(browser, width, height);
+  const submit = page.getByRole('button', { name: 'Đăng nhập', exact: true });
+  await page.locator('.login__card').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+  assert.ok((await submit.boundingBox()).y + (await submit.boundingBox()).height <= height - 65);
+  const art = page.locator('.login__art');
+  const layers = await art.evaluate(el => [...el.querySelectorAll('*')].filter(child => {
+    const style = getComputedStyle(child);
+    return style.transformStyle === 'preserve-3d' && style.transform.startsWith('matrix3d(');
+  }).length);
+  assert.ok(layers >= 3, 'Login illustration has no moving perspective layers');
+  if (width > 1000) {
+    const tilt = page.locator('.flow-tilt');
+    const before = await tilt.evaluate(el => getComputedStyle(el).transform);
+    await page.mouse.move(width - 12, 40);
+    await page.waitForFunction(value => getComputedStyle(document.querySelector('.flow-tilt')).transform !== value, before);
+  }
+  await capture(page, `login-${width}`);
+  await page.route('**/api/auth/login', route => route.fulfill({ status: 401, json: { title: 'Rejected' } }), { times: 1 });
+  const popup = page.getByRole('dialog');
+  async function centered(title, state) {
+    await page.getByText(title, { exact: true }).waitFor();
+    assert.equal(await popup.count(), 1, `Missing ${state} dialog`);
+    await popup.evaluate(async el => {
+      const finite = el.getAnimations({ subtree: true }).filter(a => {
+        const timing = a.effect.getComputedTiming();
+        return timing.iterations !== Infinity && timing.duration < 1100;
+      });
+      await Promise.all(finite.map(a => a.finished.catch(() => {})));
+    });
+    const rect = await popup.boundingBox();
+    assert.ok(Math.abs(rect.y + rect.height / 2 - height / 2) < 50 && Math.abs(rect.x + rect.width / 2 - width / 2) < 12, JSON.stringify(rect));
+    assert.ok(rect.y + rect.height < height - 65 && rect.width < width);
+    assert.ok(await popup.evaluate(el => el.contains(document.activeElement)), 'Focus should be inside feedback');
+    await capture(page, `${state}-${width}`);
+  }
+  await submit.click();
+  await centered('Đăng nhập không thành công', 'error');
+  await page.keyboard.press('Escape');
+  await popup.waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => document.activeElement.name), 'password');
+  await page.keyboard.press('Enter');
+  await page.locator('.dash-grid').waitFor();
+  await finish(page);
+  await centered('Đăng nhập thành công', 'success');
+  await popup.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
+  await centered('Đăng xuất thành công', 'out');
+  assert.equal(await page.locator('.app-shell').count(), 0);
+  await page.getByRole('button', { name: 'Đóng thông báo' }).click();
+  await popup.waitFor({ state: 'hidden' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(() => document.querySelector('.login').getAnimations({ subtree: true }).length === 0);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.close();
+  console.log(`PASS: ${width}x${height} 3D, error and keyboard retry, success, auto-dismiss, logout, reduced motion`);
+}
 async function navigation(browser) {
   const page = await fixture(browser, 1440, 1000);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
@@ -99,6 +160,7 @@ async function navigation(browser) {
   if (output) fs.mkdirSync(output, { recursive: true });
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
   try {
+    for (const [w,h] of [[1440, 960],[768, 900],[390,667]]) await authentication(browser, w, h);
     await navigation(browser);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }

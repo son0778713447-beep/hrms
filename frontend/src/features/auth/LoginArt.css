@@ -1,0 +1,87 @@
+/* The three strokes of the mark are separate prisms in one perspective scene. */
+.login__art {
+  position: absolute; inset: 91px 0 auto; height: 264px; pointer-events: none;
+  display: grid; place-items: center; font-size: 1px;
+  background: radial-gradient(ellipse closest-side, #12bfb53b, transparent);
+}
+.login__art::before {
+  position: absolute; inset: -35% 0; content: "";
+  background: radial-gradient(#a2e6ed3d .8px, transparent 1px) center / 19px 19px;
+  mask-image: radial-gradient(ellipse, black 18%, transparent 73%);
+}
+.login__art .trio-lines {
+  position: absolute; bottom: -4%; width: 100%; height: 58%; color: #43d8c6; opacity: .42;
+  mask-image: linear-gradient(95deg, #000, transparent 45%, #000);
+}
+.flow-stage { position: relative; width: 180em; height: 180em; perspective: 760em; }
+.flow-stage::after {
+  position: absolute; content: ""; inset: auto 2% -36em; height: 28em; border-radius: 50%;
+  background: radial-gradient(ellipse, #47fce877, #19cfbd1f 44%, transparent 70%);
+  animation: flow-shadow 3.6s ease-in-out infinite alternate;
+}
+.flow-tilt, .flow-mark, .flow-blade, .flow-orbit, .flow-orbit i { position: absolute; transform-style: preserve-3d; }
+.flow-tilt { inset: 0; transform: rotateX(var(--pitch,0deg)) rotateY(var(--yaw,0deg)); transition: transform .42s ease-out; }
+.flow-mark {
+  inset: 9em 10em 14em; transform: rotateX(21deg) rotateY(-24deg) rotateZ(-6deg);
+  animation: flow-hover 3.6s ease-in-out infinite alternate;
+}
+.flow-blade {
+  --edge: #0a9e99; --shade: #07606c; --lit: #8effec; --tone: #16d4be; --depth: 20em;
+  left: 9em; top: 0; width: 142em; height: 32em; border-radius: 3em;
+  background: linear-gradient(110deg, transparent 35%, #ffffff75 47%, transparent 54%) 125% 0 / 300% 100%,
+    linear-gradient(150deg,var(--lit),var(--tone) 80%);
+  box-shadow: inset 1em 2em 1em #fff9, inset 0 -1em 1em #d3ffff63;
+  transform: translateZ(18em) skewX(-33deg);
+  animation: flow-glint 6.8s ease-in-out infinite;
+}
+.flow-blade::before, .flow-blade::after {
+  position: absolute; content: ""; transform-origin: 0 0; border-radius: 2em;
+}
+.flow-blade::before {
+  left: 1em; top: calc(100% - 1em); width: calc(100% - 2em); height: var(--depth);
+  transform: rotateX(-90deg); background: linear-gradient(90deg,var(--edge),var(--shade));
+}
+.flow-blade::after {
+  left: calc(100% - 1em); top: 1em; width: var(--depth); height: calc(100% - 2em);
+  transform: rotateY(90deg); background: linear-gradient(145deg,var(--tone),var(--edge) 45%,var(--shade));
+}
+.flow-blade:nth-child(2) {
+  --lit: #65ecff; --tone: #159cd5; --edge: #076da7; --shade: #124870;
+  left: 21em; top: 51em; width: 96em; transform: translateZ(7em) skewX(-33deg); animation-delay: .16s;
+}
+.flow-blade:nth-child(3) {
+  --lit: white; --tone: #c2eafa; --edge: #81c6dd; --shade: #4282ae;
+  left: 48em; top: 102em; width: 38em; height: 54em; transform: translateZ(-4em) skewX(-33deg); animation-delay: .32s;
+}
+.flow-orbit {
+  width: 332em; height: 332em; left: -76em; top: -76em; border-radius: 50%;
+  border: 1px solid #79f6e77a; transform: rotateZ(-19deg) rotateX(68deg);
+}
+.flow-orbit--inner { inset: -46em; width: 272em; height: 272em; border-color: #67c9ed55; transform: rotateZ(26deg) rotateX(-66deg); }
+.flow-orbit i { inset: 0; animation: flow-orbit 13s linear -3s infinite; }
+.flow-orbit--inner i { animation: flow-orbit 18s linear -5s reverse infinite; }
+.flow-orbit i::before, .flow-orbit i::after {
+  position: absolute; content: ""; inset: -4em auto auto 50%; width: 8em; height: 8em;
+  background: #bafff4; box-shadow: 0 0 13em 4em #28ecc9; border-radius: 50%;
+}
+.flow-orbit i::after { transform: rotateY(90deg); }
+.flow-moon {
+  position: absolute; top: 20em; left: -38em; width: 18em; height: 18em; border-radius: 50%;
+  background: radial-gradient(circle at 30% 22%, white, #63ffed 12%, #19baa8 48%, #096376 72%, #9beafe);
+  box-shadow: 0 0 22em #25ffe955; transform: translateZ(65em); animation: flow-moon 4s ease-in-out -1s infinite alternate;
+}
+.flow-moon--far { left: auto; right: -48em; top: 144em; width: 26em; height: 26em; transform: translateZ(-54em); animation-delay: -3s; }
+@keyframes flow-hover {
+  from { transform: translateY(-6em) rotateX(17deg) rotateY(-27deg) rotateZ(-6deg); }
+  to { transform: translateY(7em) rotateX(25deg) rotateY(-16deg) rotateZ(-3deg); }
+}
+@keyframes flow-shadow { from { opacity: .48; transform: scale(.8); } }
+@keyframes flow-moon { to { translate: 5em -18em; } }
+@keyframes flow-orbit { to { transform: rotateZ(360deg); } }
+@keyframes flow-glint { 0%, 44% { background-position: 125% 0, 0 0; } 68%, 100% { background-position: -30% 0, 0 0; } }
+@media (max-width: 900px) { .login__art { font-size: .82px; inset-block-start: 76px; } }
+@media (max-width: 760px) {
+  .login__art { inset: 0 0 0 auto; width: 40%; height: 100%; font-size: .45px; }
+  .login__art .trio-lines { width: 250%; max-width: none; right: 0; bottom: -14%; opacity: .35; }
+}
+@media (max-width: 375px) { .login__art { font-size: .36px; width: 34%; } }

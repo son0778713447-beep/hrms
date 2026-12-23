@@ -45,3 +45,13 @@ it("distinguishes a connection error from invalid credentials", async () => {
   start();
   expect((await screen.findByRole("alert")).textContent).toContain("Không kết nối được máy chủ");
 });
+
+it("offers keyboard retry in the password field without resubmitting or losing the username", async () => {
+  const request = vi.spyOn(http, "post").mockRejectedValueOnce({ response: { status: 401 } });
+  start();
+  await screen.findByRole("alert");
+  fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+  expect(document.activeElement).toBe(screen.getByLabelText("Mật khẩu", { exact: true }));
+  expect((screen.getByLabelText("Tên đăng nhập") as HTMLInputElement).value).toBe("example");
+  expect(request).toHaveBeenCalledTimes(1);
+});

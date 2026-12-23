@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { toApiError } from "@/shared/http/client";
-import { Brand, FlowLines } from "@/shared/ui/Brand";
+import { Brand } from "@/shared/ui/Brand";
+import { LoginArt } from "./LoginArt";
 import { Icon } from "@/shared/ui/Icon";
 import { AuthNotice } from "./AuthNotice";
 import "./LoginPage.css";
@@ -12,6 +13,7 @@ type FieldErrors = { userName?: string; password?: string };
 export default function LoginPage() {
   const [userName, setUserName] = useState("");
   const [password, setPassword] = useState("");
+  const passwordField = useRef<HTMLInputElement>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<{ title: string; detail: string } | null>(null);
@@ -62,14 +64,7 @@ export default function LoginPage() {
     <section className="login__card" aria-label="Đăng nhập HRMS">
       <aside className="login__brand" aria-labelledby="login-welcome">
         <Brand />
-        <div className="login__art" aria-hidden="true">
-          <FlowLines />
-          <div className="login__connections">
-            <span><Icon name="people" size={24} /></span>
-            <span><Icon name="folder" size={26} /></span>
-            <span><Icon name="chart" size={23} /></span>
-          </div>
-        </div>
+        <LoginArt />
         <div className="login__hero">
           <h2 id="login-welcome">Đúng người.<br /><span>Đúng dự án.</span></h2>
           <p>Theo dõi tải công việc và phân bổ nhân sự cho từng dự án trong cùng một không gian.</p>
@@ -97,7 +92,7 @@ export default function LoginPage() {
             <label htmlFor="login-password">Mật khẩu</label>
             <div className="login__control login__control--password">
               <Icon name="lock" size={19} />
-              <input id="login-password" name="password" type={showPassword ? "text" : "password"} value={password}
+              <input ref={passwordField} id="login-password" name="password" type={showPassword ? "text" : "password"} value={password}
                 onChange={e => { setPassword(e.target.value); clearFieldError("password"); }}
                 placeholder="Nhập mật khẩu" autoComplete="current-password"
                 aria-invalid={Boolean(fieldErrors.password)}
@@ -121,6 +116,10 @@ export default function LoginPage() {
         <p className="login__foot">Quên mật khẩu? <strong>Liên hệ quản trị viên.</strong></p>
       </div>
     </section>
-    {error && <AuthNotice error title={error.title} detail={error.detail} dismiss={() => setError(null)} />}
+    {error && <AuthNotice kind="error" title={error.title} detail={error.detail} dismiss={() => {
+      setError(null);
+      passwordField.current?.focus();
+      passwordField.current?.select();
+    }} />}
   </main>;
 }

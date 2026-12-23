@@ -53,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return <AuthContext.Provider value={value}>
     {children}
-    {notice && <AuthNotice key={notice} dismiss={dismiss}
+    {notice && <AuthNotice key={notice} kind={notice} dismiss={dismiss}
       title={notice === "in" ? "Đăng nhập thành công" : "Đăng xuất thành công"}
       detail={notice === "in" ? `Chào mừng ${session?.fullName || "bạn"} đến với TrioFlow.` : "Phiên làm việc của bạn đã kết thúc."} />}
   </AuthContext.Provider>;
