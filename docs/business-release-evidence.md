@@ -4,6 +4,26 @@ Work is on `feat/business-ready-demo`, in `E:/hrms-worktrees/business-ready-demo
 This is implementation evidence, not instructor acceptance or a production-readiness certification.
 Design and requirements mapping: [approved design](superpowers/specs/2026-12-23-business-alignment-deployment-design.md).
 
+## Current frontend rollout — 23 December 2026
+
+- Site: <https://hrms-demo-son.somee.com>. Deployed frontend source: **`ae618abfb9b08edb3ac3e8d2841070f54d39ebb8`**, clean package `20261223T073517081Z-ae618ab` (`dirtySource=false`, all 99 package files verified). Only frontend files were uploaded; backend, runtime configuration, secrets, database, TLS and mandatory provider advertising were unchanged.
+- Hosted workspace regression: **75/75** role/route/viewport checks (Admin 33 / ProjectManager 27 / Employee 15 at 1440/768/390px). Covers real scoped API counter comparison, rapid navigation, runtime reduced motion, keyboard/Drawer focus, filtering/pagination, required-form validation without writes, confirmation cancellation and logout. No unexpected API/asset failures or page errors; body text measured 15px and table data at least 14px, with no document-wide overflow.
+- Hosted login regression: **12/12** normal/required/long mocked-error layouts at 390x1000, 390x667, 768x1000 and 1440x1000, plus successful direct 390x667 real authentication/logout with token clearing. Submit and provider credit do not overlap. Four mocked 401 console messages were expected fixture responses; no unexpected console errors.
+- Hosted project-editor regression: **6/6** Admin/PM cases at 1440x1000, 768x1000 and 390x667. After required-field errors, save controls remain clickable above the unchanged provider slot, modal-body scrolling works and Escape closes. **Zero business API writes** were made. Save-button bottom was 878px on desktop/tablet (provider banner starts at 935px) and 553px on mobile (667px viewport). Dialog, login-error, dashboard and long-table screenshots were inspected.
+- Exactly **one** provider loader and visible required credit were verified for each role; eight observed loader responses were 200. Desktop screenshots retain the fixed provider banner; mobile screenshots retain the normal-flow credit. No provider DOM, styles or advertising code were hidden, removed or altered.
+- Seven hosted boundary checks passed: `/api/health` 200; anonymous `/api/org/employees` 401; unknown API, configuration, source and missing static-file paths 404. A fresh trusted-HTTPS closeout check at **08:07 UTC** reconfirmed all seven responses, all **36 non-HTML frontend hashes**, and the exact 4096-byte candidate HTML prefix followed only by 455 bytes of provider injection. HTML retains `Cache-Control: no-store`, no Last-Modified and no stale tail.
+
+| Deployed artifact | SHA-256 |
+| --- | --- |
+| Clean package manifest | `EAC9BF9E29B247A8ADEB2E7280B8EADB2A3465AFCAC5A000DFE03232A10928CE` |
+| Padded `index.html` (4096 bytes) | `80AB54CEB9527B0E408101AFD04C4FFAF8DD42279BF35DDFCDF757A8D340FF40` |
+| `assets/index-B1IGtE9C.css` | `207503869D51E98F92951FECF1141E6CB5EF8292BF6037E18D7B662AB041E193` |
+| `assets/index-BBceILCb.js` | `1860FACD7487E991A64CCDCA61755CFA25B5B6CBC88786839CCBA27C2CE417A7` |
+
+- The original 51-file frontend rollback archive remains private (SHA-256 `ECEFEA4D8F794E88CD373FD6D7142EB203195740C9D6F0BDF4E724908191497B`). Its shell was restored and verified during the rejected first attempt described below; no database restore is claimed.
+- Application-source CI for `ae618ab` is green: [PR run 51277305675](https://github.com/son0778713447-beep/hrms/actions/runs/51277305675) and [push run 51277298725](https://github.com/son0778713447-beep/hrms/actions/runs/51277298725), frontend/backend successful in both. At **08:05 UTC**, PR [#50](https://github.com/son0778713447-beep/hrms/pull/50) targeted `develop`, was **open, not merged, blocked**, and had no submitted reviews. Independent authorized reviewers `trannhatandeptraibodoiqua-boop` and `Hoangquanle2604` are requested. Evidence-only follow-up commits still require their own exact-head CI before merge; they do not change the deployed application source.
+- **Unclaimed:** physical-phone verification, tested backup restore, new hosted CRUD/write acceptance, instructor acceptance or production-readiness certification. Deferred minor: visual counters may briefly show their final value before count-up; accessible/API values remain correct.
+
 ## Verified locally
 
 ### Azure workspace release (23 December 2026)
@@ -15,7 +35,7 @@ Design and requirements mapping: [approved design](superpowers/specs/2026-12-23-
 - Independent read-only AI review found a row re-entry bug when Ant Design's role Select adds live-region text. Real Select regression RED expected2/actual3 entrances → GREEN with stable row identity. Confirmation dialog click-wave regression and held-login press-scale browser regression also observed RED→GREEN. Browser verification repeated after fixes. AI review is not independent GitHub approval.
 - `scripts/test-login-layout.cjs` passes390x1000,390x667,768x1000,1440x1000 with both required-field and long simulated server-error messages; no press-scale, submit is clickable, normal-flow provider credit follows all content. This fixture does not execute the provider's advertising code. Screenshots for normal/empty/overload/error and desktop/mobile tables were inspected and remain ignored under `artifacts/azure-browser`.
 - Deferred minor from review: visual counters can briefly show the final number before their count-up begins. Stable accessible final text and actual/API numeric correctness are preserved.
-- At verification time PR [#50](https://github.com/son0778713447-beep/hrms/pull/50) was open against`develop`, remote head`ba2c072`, with **no reviews**. New UI/fixes still require push, exact-head CI, hosted verification and authorized independent approval before merge. No merge or new deployment is claimed by this local evidence.
+- Historical checkpoint before the Task 4 push: PR [#50](https://github.com/son0778713447-beep/hrms/pull/50) was open against`develop`, remote head`ba2c072`, with **no reviews**. This local evidence alone did not establish deployment or merge; current rollout evidence is recorded above.
 
 ### Hosted rollout attempt and modal regression (23 December 2026)
 
@@ -23,7 +43,7 @@ Design and requirements mapping: [approved design](superpowers/specs/2026-12-23-
 - Assets were uploaded first and34/34 asset hashes matched before HTML cutover. The4096-byte padded HTML then matched the hosted response's first4096 bytes exactly (SHA-256`ED40E3F027E1A504FCD1C0A2991E06B0367D35EBB30474F47E4696BAA6A63472`), followed only by the provider's455-byte injection containing one loader. All36 non-HTML files matched their hashes; no stale HTML tail. HTTPS remained trusted, HTML`no-store`, no Last-Modified.
 - Separate hosted checks passed12 login geometry/error cases at390x1000,390x667,768x1000,1440x1000; direct390x667 authentication/logout succeeded with the real API and token clearing. One provider loader and visible credits were retained; advertising loader responses were200, with zero page/unexpected console errors. Seven health/security boundary checks passed, including anonymous`/api/org/employees`401 and unknown/config/source/static404. Error-layout responses were intercepted fixtures, not real bad-password attempts.
 - **The rollout was not accepted:** the fuller hosted regression reproduced the provider's fixed banner covering “Lưu dự án” at1440x1000. The modal's save button occupied918–958px while the mandatory banner occupied the bottom65px; its wrapper had no scroll range and a real wheel action could not expose the button. The original frontend HTML/SVGs were restored privately and its exact4096-byte HTML prefix verified over HTTPS. New hashed assets were retained; no backend/DB rollback was attempted.
-- `scripts/test-modal-layout.cjs` reproduced the same pointer interception RED against the built application and a local65px slot fixture. Application-owned dialogs now start higher and scroll their body within the viewport, retaining space for the unchanged provider banner; confirmation dialogs keep their own positioning. Regression GREEN at1440x1000,768x1000,390x667, including required errors, actual pointer hit-testing, no writes and Escape. Screenshots inspected. Frontend42/42, build, login-layout regression and full local75-check three-role rerun pass; lint has only the existing AuthContext warning. A new clean candidate and hosted re-verification remain required.
+- `scripts/test-modal-layout.cjs` reproduced the same pointer interception RED against the built application and a local65px slot fixture. Application-owned dialogs now start higher and scroll their body within the viewport, retaining space for the unchanged provider banner; confirmation dialogs keep their own positioning. Regression GREEN at1440x1000,768x1000,390x667, including required errors, actual pointer hit-testing, no writes and Escape. Screenshots inspected. Frontend42/42, build, login-layout regression and full local75-check three-role rerun pass; lint has only the existing AuthContext warning. This fix was committed as `ae618ab`; its clean-candidate rollout and successful hosted re-verification are recorded above.
 
 | Area | Evidence |
 | --- | --- |
@@ -67,7 +87,7 @@ Production package validation passed: 99 files / 17,683,706 bytes before manifes
 
 ## Somee preparation
 
-### Current rollout (supersedes historical preparation entries below)
+### Earlier rollout history (superseded by the current frontend rollout above)
 
 - Secure SQL connectivity was verified using provider machine FQDN `vb4300.mgmt.somee.com`, normal trusted certificate validation and `Encrypt=true;TrustServerCertificate=false`; no TLS bypass. Explicit batch seed/account provisioning completed without changing original records. Counts after seed: **76 employees / 18 projects / 103 assignments / 6 accounts**.
 - Guarded `refresh-presentation` changed **83 owned display labels** (60 employees, 6 departments, 12 projects, 5 account display names) to natural fictional names. IDs/codes, usernames/passwords, assignments and unrelated data were preserved.
@@ -101,7 +121,7 @@ Production package validation passed: 99 files / 17,683,706 bytes before manifes
 - Audit protection covers application/ORM writes; a database administrator still has database-level privileges. No claim of tamper-proof external archival is made.
 - Employee and project state changes share SQL application-lock resources with allocation writes; order for allocation writes is employee then project.
 
-## Still pending
+## Reproduction and remaining gates
 
 ### Reproduce the login browser regression (PowerShell)
 
@@ -119,8 +139,9 @@ node scripts/test-login-layout.cjs
 
 ### Remaining release gates
 
-- Hosted verification/deployment of the additional mobile-login root-height fix; repeat screenshots and smoke for the final candidate. A simulated mobile browser viewport is not a physical-phone test.
-- Follow-up PR for changes after merged PR49, independent approval and green checks before merge. Deployment is separate from merge; no branch-protection bypass.
+- PR #50 is the follow-up to merged PR #49. Independent authorized approval and green checks for its final head are required before merge into `develop`; no self-approval or branch-protection bypass. The verified frontend deployment does not mean the feature is already on `develop`.
+- After an approved merge, verify its returned SHA and `origin/develop`; compare the deployed application tree with the merged tree and redeploy/retest only if it differs. Only then ask collaborators to commit/stash their work and run `git fetch origin`, `git switch develop`, `git pull --ff-only origin develop`.
+- Physical-phone verification remains unperformed; hosted 390px Chrome checks are browser simulations, not a real handset.
 - Backup restore validation remains unperformed; no destructive restore was attempted. Final hosted write workflows/capacity checks are not claimed by read-only route smoke.
 
 No production credential, backup, hosted connection string or demo administrator password belongs in this document.
