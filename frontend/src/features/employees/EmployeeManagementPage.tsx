@@ -38,7 +38,7 @@ export function EmployeeManagementPage() {
   }
   const rows = (employees.data ?? []).filter(e => (!activeOnly || e.isActive) && `${e.code} ${e.fullName} ${e.departmentName}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   return <section className="page">
-    <PageHeader title="Nhân viên" sub="Danh sách nhân viên trong phạm vi được cấp quyền" actions={<Space wrap>
+    <PageHeader title="Nhân sự" sub="Danh sách nhân viên trong phạm vi được cấp quyền" actions={<Space wrap>
       <Link to="/employees/bench">Nhân sự sẵn sàng</Link>
       {admin && <Button type="primary" icon={<Icon name="plus" />} onClick={() => { setSaveError(undefined); setEditor({}); }}>Thêm nhân viên</Button>}
     </Space>} />

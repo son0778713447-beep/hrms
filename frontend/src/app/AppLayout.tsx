@@ -5,6 +5,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import type { Role } from "@/features/auth/session";
 import "./app.css";
+import { WorkspaceMotion } from "@/shared/ui/WorkspaceMotion";
 
 type MenuItem = { key: string; label: string; roles: Role[] };
 
@@ -92,7 +93,7 @@ export function AppLayout() {
         </Layout.Header>
 
         <Layout.Content className="content" id="main-content" tabIndex={-1}>
-          <div className="content__inner"><Outlet /></div>
+          <div className="content__inner"><WorkspaceMotion motionKey={pathname}><Outlet /></WorkspaceMotion></div>
         </Layout.Content>
       </Layout>
     </Layout>
