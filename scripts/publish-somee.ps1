@@ -28,11 +28,9 @@ if (($assets | Where-Object { $_.Length -gt 500000 }).Count) { throw 'Frontend a
 dotnet publish (Join-Path $root 'src\Hrms.Api\Hrms.Api.csproj') -c Release -r win-x86 --self-contained false -p:UseAppHost=false -p:DebugType=None -p:DebugSymbols=false -o $output --nologo | Out-Host
 if ($LASTEXITCODE -ne 0) { throw 'API publish failed; partial artifact must not be uploaded' }
 Copy-Item (Join-Path $root 'frontend\dist') (Join-Path $output 'wwwroot') -Recurse
-# Preserve the free provider's required advertising even when IIS does not inject it into SPA responses.
-$indexPath = Join-Path $output 'wwwroot\index.html'
-$indexHtml = [IO.File]::ReadAllText($indexPath, [Text.Encoding]::UTF8)
-$advertising = '<script src="https://ads.mgmt.somee.com/serveimages/ad2/WholeInsert5.js" defer></script>'
-[IO.File]::WriteAllText($indexPath, $indexHtml.Replace('</body>', "    $advertising`n  </body>"), [Text.UTF8Encoding]::new($false))
+# Somee injects its mandatory advertising into the streamed HTML response.
+# A bundled second loader causes recursive provider handlers. Preserve provider
+# injection unchanged; hosted browser verification must confirm visible ads.
 $webConfig = Join-Path $output 'web.config'
 [xml]$iis = Get-Content $webConfig -Raw
 $aspnet = $iis.SelectSingleNode('//aspNetCore')

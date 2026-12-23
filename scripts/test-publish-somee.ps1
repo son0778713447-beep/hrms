@@ -9,8 +9,8 @@ $manifest = Get-Content (Join-Path $package 'release-manifest.json') -Raw | Conv
 if ($manifest.runtime -ne 'net9.0/win-x86/framework-dependent') { throw 'Package must match the verified Somee 32-bit IIS pool' }
 if ($manifest.environment -ne 'Production' -or $manifest.totalBytes -gt 150MB) { throw 'Invalid production manifest/size' }
 $html = Get-Content (Join-Path $package 'wwwroot/index.html') -Raw -Encoding UTF8
-if ($html -notmatch '<script\s+src="https://ads\.mgmt\.somee\.com/serveimages/ad2/WholeInsert5\.js"\s+defer></script>') {
-    throw 'Missing required Somee free-hosting advertising loader'
+if ($html -match 'WholeInsert5\.js') {
+    throw 'Duplicate advertising risk: Somee injects its mandatory loader into streamed HTML; do not bundle another copy'
 }
 $forbidden = @(Get-ChildItem $package -Recurse -Force -File | Where-Object { $_.Name -match '\.(cs|tsx?|map|pdb|mdf|ldf|bak)$|^\.env|^appsettings\.(Development|.*\.local)\.json$' })
 if ($forbidden.Count) { throw 'Forbidden publish files' }

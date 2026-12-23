@@ -48,6 +48,15 @@ Production package validation passed: 99 files / 17,683,706 bytes before manifes
 
 ## Somee preparation
 
+### Current rollout (supersedes historical preparation entries below)
+
+- Secure SQL connectivity was verified using provider machine FQDN `vb4300.mgmt.somee.com`, normal trusted certificate validation and `Encrypt=true;TrustServerCertificate=false`; no TLS bypass. Explicit batch seed/account provisioning completed without changing original records. Counts after seed: **76 employees / 18 projects / 103 assignments / 6 accounts**.
+- Guarded `refresh-presentation` changed **83 owned display labels** (60 employees, 6 departments, 12 projects, 5 account display names) to natural fictional names. IDs/codes, usernames/passwords, assignments and unrelated data were preserved.
+- Enterprise UI `137f160` uses grouped role-aware navigation, breadcrumbs, roster/project identities and responsive tables; local verification: **249 backend tests**, **23 frontend tests**, build passed, existing lint warning only. Final hosted verification is recorded separately below.
+- Backend `57c83a6` was uploaded with protected existing configuration after stopping the website; provider confirmed 100 extracted files. Website restarted; HTTPS health **200**, streamed `/login` has `Cache-Control: no-store` without Last-Modified. Normal headless Chrome now loads the login form, resolving the reproduced HTML HTTP/2 failure.
+- Streaming also restores the provider's mandatory server-side advertising injection. The earlier bundled fallback loader now duplicates it: browser diagnostics found two loader scripts and `Do_se` recursion from the provider script. Publish validation observed RED for a bundled duplicate then GREEN after removing only the redundant bundled copy. Provider injection is untouched; visible hosted advertisements remain a required gate.
+- Three-role hosted smoke is in progress. Initial Admin run completed 44 route/viewport checks without API failures/overflow but exposed the duplicate-provider-loader errors; it is **not a passing hosted smoke result**.
+
 - Existing free subscription `SPID1411294`, website service `MPID5149316`, database service `MPID5149318`; no paid purchase.
 - Free Let's Encrypt certificate activated with HTTP/HTTPS binding; HTTPS returned 200 with normal certificate validation (still default host page, not deployed HRMS).
 - Certificate renews manually; provider indicates renewal after 2027-02-20.
