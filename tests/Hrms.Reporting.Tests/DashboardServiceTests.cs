@@ -7,6 +7,40 @@ namespace Hrms.Reporting.Tests;
 
 public class DashboardServiceTests
 {
+    [Fact]
+    public async Task Utilization_uses_daily_average_but_level_uses_peak()
+    {
+        var service = new DashboardService(
+            new FakeEmployeeLookup([new EmployeeSnapshot(Ids.A, "NV-A", "Demo",
+                Ids.DeptCntt, "CNTT", "Dev", true, new DateOnly(2020, 1, 1))]),
+            new FakeProjectLookup([]), new AverageAllocationLookup(),
+            new FakeRequirementLookup(new Dictionary<Guid, IReadOnlyList<ProjectRequirementSnapshot>>()));
+
+        var dashboard = await service.GetForAdminAsync(DashboardFixture.From, DashboardFixture.To);
+        var report = await service.GetUtilizationForAdminAsync(DashboardFixture.From, DashboardFixture.To, null);
+        Assert.Equal(30m, dashboard.Kpis.AvgUtilization);
+        Assert.Equal(30m, Assert.Single(dashboard.ByDepartment).AvgUtilization);
+        Assert.Equal(95m, Assert.Single(dashboard.TopOverloaded).TotalPercent);
+        Assert.Equal(30m, report.Kpis.AvgUtilization);
+        Assert.Equal(95m, Assert.Single(report.Rows).TotalPercent);
+        Assert.Equal(WorkloadLevel.Warning, Assert.Single(report.Rows).Level);
+    }
+
+    private sealed class AverageAllocationLookup : IAllocationLookup
+    {
+        public Task<IReadOnlyDictionary<Guid, WorkloadSnapshot>> GetWorkloadAsync(
+            IReadOnlyCollection<Guid> ids, DateOnly from, DateOnly to, CancellationToken ct = default)
+            => Task.FromResult<IReadOnlyDictionary<Guid, WorkloadSnapshot>>(
+                new Dictionary<Guid, WorkloadSnapshot>
+                {
+                    [Ids.A] = new(95m, WorkloadLevel.Warning, []) { AveragePercent = 30m }
+                });
+
+        public Task<IReadOnlyDictionary<Guid, WorkloadSnapshot>> GetProjectWorkloadAsync(
+            Guid projectId, DateOnly from, DateOnly to, CancellationToken ct = default)
+            => throw new NotSupportedException();
+    }
+
     private static DashboardService Service() => DashboardFixture.CreateService();
 
     [Fact]

@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Hrms.Shared.Authorization;
+using System.Security.Claims;
 
 namespace Hrms.Modules.Organization.Endpoints;
 
@@ -15,9 +17,15 @@ public static class OrgEndpoints
         var g = app.MapGroup("/api/org").WithTags("Organization")
             .RequireAuthorization("AnyRole");
 
-        g.MapGet("/employees", async (OrgDbContext db, CancellationToken ct) =>
-                await db.Employees
+        g.MapGet("/employees", async (OrgDbContext db, ClaimsPrincipal user,
+            WorkforceAccess access, CancellationToken ct) =>
+        {
+            if (!user.IsInRole("Admin") && WorkforceAccess.EmployeeId(user) is null)
+                return Results.Problem(title: "EMPLOYEE_NOT_LINKED", statusCode: 403);
+            var ids = await access.EmployeeIdsAsync(user, ct);
+            return Results.Ok(await db.Employees
                     .AsNoTracking()
+                    .Where(e => ids == null || ids.Contains(e.Id))
                     .OrderBy(e => e.Code)
                     .Select(e => new
                     {
@@ -29,7 +37,8 @@ public static class OrgEndpoints
                         e.IsActive,
                         e.JoinedDate
                     })
-                    .ToListAsync(ct))
+                    .ToListAsync(ct));
+        })
             .WithName("ListEmployees")
             .WithSummary("Danh sach nhan vien");
 
@@ -44,8 +53,9 @@ public static class OrgEndpoints
             .WithSummary("Danh sach phong ban dang hoat dong");
 
         g.MapGet("/employees/{id:guid}", async (
-                Guid id, IEmployeeLookup lookup, CancellationToken ct) =>
+                Guid id, IEmployeeLookup lookup, ClaimsPrincipal user, WorkforceAccess access, CancellationToken ct) =>
         {
+            if (!await access.CanReadEmployeeAsync(user, id, ct)) return Results.StatusCode(403);
             var e = await lookup.GetAsync(id, ct);
             return e is null ? Results.NotFound() : Results.Ok(e);
         })
@@ -53,14 +63,19 @@ public static class OrgEndpoints
             .WithSummary("Mot nhan vien theo id");
 
         g.MapGet("/employees/{id:guid}/skills", async (
-                Guid id, IEmployeeSkillLookup lookup, CancellationToken ct) =>
-                Results.Ok(await lookup.GetSkillsAsync(id, ct)))
+                Guid id, IEmployeeSkillLookup lookup, IEmployeeLookup employees,
+                ClaimsPrincipal user, WorkforceAccess access, CancellationToken ct) =>
+        {
+            if (!await access.CanReadEmployeeAsync(user, id, ct)) return Results.StatusCode(403);
+            if (await employees.GetAsync(id, ct) is null) return Results.NotFound();
+            return Results.Ok(await lookup.GetSkillsAsync(id, ct));
+        })
             .WithName("GetEmployeeSkills")
             .WithSummary("Ky nang da duyet cua mot nhan vien");
 
         g.MapGet("/leave-days", async (
                 string ids, DateOnly from, DateOnly to,
-                ILeaveLookup lookup, CancellationToken ct) =>
+                 ILeaveLookup lookup, ClaimsPrincipal user, WorkforceAccess access, CancellationToken ct) =>
         {
             var parsed = new List<Guid>();
             foreach (var s in ids.Split(',', StringSplitOptions.RemoveEmptyEntries))
@@ -71,6 +86,10 @@ public static class OrgEndpoints
                         statusCode: StatusCodes.Status400BadRequest);
                 parsed.Add(g);
             }
+
+            var visible = await access.EmployeeIdsAsync(user, ct);
+            if (visible is not null && parsed.Any(id => !visible.Contains(id)))
+                return Results.StatusCode(403);
 
             // Hop dong: from > to tra dictionary rong, khong nem loi.
             if (from > to)

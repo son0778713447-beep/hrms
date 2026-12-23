@@ -29,5 +29,8 @@ public sealed class Module : IModule
     }
  
     public void MapEndpoints(IEndpointRouteBuilder app)
-        => ProjEndpoints.Map(app);
+    {
+        ProjEndpoints.Map(app);
+        ProjectManagementEndpoints.Map(app);
+    }
 }

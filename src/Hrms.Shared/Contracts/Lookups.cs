@@ -16,11 +16,15 @@ public sealed record AssignmentBrief(
     DateOnly From,
     DateOnly To);
 
-/// <summary>Tai cong viec cua mot nhan vien trong khoang ngay.</summary>
+/// <summary>Tai cao nhat theo ngay va tai trung binh trong khoang ngay.</summary>
 public sealed record WorkloadSnapshot(
     decimal TotalPercent,
     WorkloadLevel Level,
-    IReadOnlyList<AssignmentBrief> Assignments);
+    IReadOnlyList<AssignmentBrief> Assignments)
+{
+    /// <summary>Trung binh theo ngay lich, bao gom ngay khong co phan cong.</summary>
+    public decimal AveragePercent { get; init; } = TotalPercent;
+}
 
 /// <summary>Doc thong tin nhan vien.</summary>
 public interface IEmployeeLookup

@@ -29,12 +29,14 @@ public sealed class Module : IModule
         services.AddScoped<IEmployeeLookup, EmployeeLookup>();
         services.AddScoped<IEmployeeSkillLookup, SkillLookup>();
         services.AddScoped<ILeaveLookup, LeaveLookup>();
+        services.AddScoped<ISkillCatalogLookup, SkillCatalogLookup>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
         OrgEndpoints.Map(app);
         ProfileEndpoints.Map(app);
+        EmployeeManagementEndpoints.Map(app);
     }
 
 }

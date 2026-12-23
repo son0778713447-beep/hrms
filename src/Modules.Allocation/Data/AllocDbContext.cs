@@ -6,17 +6,53 @@ public sealed class AllocDbContext(DbContextOptions<AllocDbContext> options)
     : DbContext(options)
 {
     public DbSet<Assignment> Assignments => Set<Assignment>();
+    public DbSet<AssignmentAudit> AssignmentAudits => Set<AssignmentAudit>();
+
+    private void ValidateAuditWrites()
+    {
+        if (ChangeTracker.Entries<AssignmentAudit>().Any(e =>
+                e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Assignment history is append-only.");
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ValidateAuditWrites();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)
+    {
+        ValidateAuditWrites();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, ct);
+    }
 
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.HasDefaultSchema("alloc");
+
+        b.Entity<AssignmentAudit>(e =>
+        {
+            e.ToTable("assignment_audits");
+            e.HasKey(a => a.Id);
+            e.Property(a => a.Id).HasColumnName("id");
+            e.Property(a => a.AssignmentId).HasColumnName("assignment_id");
+            e.Property(a => a.Action).HasColumnName("action").HasMaxLength(32);
+            e.Property(a => a.ActorId).HasColumnName("actor_id");
+            e.Property(a => a.OccurredAt).HasColumnName("occurred_at");
+            e.Property(a => a.BeforeJson).HasColumnName("before_json");
+            e.Property(a => a.AfterJson).HasColumnName("after_json");
+            e.Property(a => a.Reason).HasColumnName("reason").HasMaxLength(500);
+            e.HasIndex(a => new { a.AssignmentId, a.OccurredAt });
+            e.HasOne<Assignment>().WithMany().HasForeignKey(a => a.AssignmentId).OnDelete(DeleteBehavior.Restrict);
+        });
 
         b.Entity<Assignment>(e =>
         {
             e.ToTable("assignments", t =>
             {
                 t.HasCheckConstraint("ck_assignments_pct",
-                    "[allocation_pct] >= 5 AND [allocation_pct] <= 100");
+                    "[allocation_pct] >= 5 AND [allocation_pct] <= 100 AND [allocation_pct] % 5 = 0");
                 t.HasCheckConstraint("ck_assignments_range",
                     "[from_date] < [to_date]");
                 // Bo qua canh bao thi phai viet ly do, khong duoc bam cho xong.

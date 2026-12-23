@@ -36,6 +36,8 @@ public sealed class Module : IModule
         .AddEntityFrameworkStores<AuthDbContext>();
         services.Configure<JwtOptions>(config.GetSection(JwtOptions.SectionName));
         services.AddScoped<TokenService>();
+        services.AddScoped<Hrms.Shared.Contracts.IProjectManagerEligibilityLookup,
+            Hrms.Modules.Identity.Services.ProjectManagerEligibilityLookup>();
 
     }
 

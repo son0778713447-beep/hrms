@@ -151,7 +151,10 @@ public sealed class DashboardService(
                 var workload = workloads.TryGetValue(e.Id, out var w) ? w : NoWorkload;
                 return new UtilizationRow(
                     e.Id, e.Code, e.FullName, e.DepartmentName,
-                    workload.TotalPercent, workload.Level, workload.Assignments.Count);
+                    workload.TotalPercent, workload.Level, workload.Assignments.Count)
+                {
+                    AveragePercent = workload.AveragePercent
+                };
             })
             .ToList();
 
@@ -159,7 +162,7 @@ public sealed class DashboardService(
         var overloaded = rows.Count(r => r.Level == WorkloadLevel.Overload);
         var avg = total == 0
             ? 0m
-            : Round1(rows.Sum(r => r.TotalPercent) / total);
+            : Round1(rows.Sum(r => r.AveragePercent) / total);
 
         return new UtilizationReport(
             DateTimeOffset.UtcNow,
@@ -190,7 +193,7 @@ public sealed class DashboardService(
         var overloaded = rows.Count(r => r.Workload.Level == WorkloadLevel.Overload);
         var avg = total == 0
             ? 0m
-            : Round1(rows.Sum(r => r.Workload.TotalPercent) / total);
+            : Round1(rows.Sum(r => r.Workload.AveragePercent) / total);
 
         var distribution = new LoadDistribution(
             rows.Count(r => r.Workload.Level == WorkloadLevel.Normal),
@@ -202,7 +205,7 @@ public sealed class DashboardService(
             .Select(g => new DepartmentLoad(
                 g.Key,
                 g.Count(),
-                Round1(g.Sum(r => r.Workload.TotalPercent) / g.Count())))
+                Round1(g.Sum(r => r.Workload.AveragePercent) / g.Count())))
             .OrderByDescending(d => d.AvgUtilization)
             .ToList();
 

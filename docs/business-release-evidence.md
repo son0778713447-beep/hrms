@@ -1,0 +1,78 @@
+# Business release verification
+
+Work is on `feat/business-ready-demo`, in `E:/hrms-worktrees/business-ready-demo`.
+This is implementation evidence, not instructor acceptance or a production-readiness certification.
+Design and requirements mapping: [approved design](superpowers/specs/2026-12-23-business-alignment-deployment-design.md).
+
+## Verified locally
+
+| Area | Evidence |
+| --- | --- |
+| Daily peak / average | Allocation and Reporting regressions; disjoint 60% assignments do not become 120% |
+| Suggestion rules | 45/25/20/10, level/5, required-skill selection, leave exclusion and tie-break tests |
+| Approved skills | Full-host SQL/API test: unapproved skill excluded, approval admits candidate, profile access remains forbidden |
+| Assignment integrity | SQL concurrency: existing40 + two40 requests gives one success / one rejection and final80; audit failure rolls back data |
+| Scope / session | Real login/JWT: account lock401; changed current role403; employee/PM scope matrix; unlinked PM403 |
+| Workload privacy | Global80% retained; foreign assignment/project IDs removed from PM response; interval-scoped membership |
+| Manual selection | Independent project-scoped, paginated company candidate search; no contact, assignment or audit fields |
+| Employee management | Admin-only create/update; duplicate, invalid department/date/contact rejected; future live work blocks deactivation |
+| Project management | Admin/current PM create/update; valid active linked PM required; requirements validated; live work blocks incompatible status/date changes |
+| Audit | Organization contact/skill approval/rejection and project changes include actor, UTC, scalar before/after snapshots; no audit write API; ORM append-only guards and SQL rollback tests |
+| Ownership change | Previous PM loses history access; new current PM gains access; assignment service rechecks owner under write locks |
+| UI workflows | Browser on isolated SQL: employee201, project201, requirements200, manual allocation201; missing leave reason blocked; accepted leave returns LEAVE_OVERLAP; read-only audit shows actor/time/reason/snapshots |
+| Responsive / roles | Local Playwright smoke: Admin11 + PM9 + Employee5 routes at 1440/1280/768/390 (100 route/viewport checks); no page-wide overflow, mobile Drawer opens/closes, Employee menu excludes user administration |
+| Session cache | Regression observed RED then GREEN: logout removes previously scoped React Query data; login also clears cache |
+| Explicit demo seed | 6 real-SQL/pure regressions: deterministic valid dataset, idempotent across months preserving unrelated data/user edits, collision/overload/target refusal, separate linked Identity accounts without password resets; local allocation 8 MB data + 8 MB log |
+
+Latest local backend command: `dotnet test Hrms.sln --configuration Release --nologo --verbosity minimal`.
+Result after CI test-target fix: **247 passed, 0 failed**, including 25 full-host API/seeder/hosting and 7 SQL integration tests.
+Test databases are generated `Hrms_Test_<guid>` on local SQL Server, created/dropped by their fixture only.
+SQL data/log and build caches are on E:. No hosted database was used by these tests.
+
+Frontend: `npm test -- --run`: **13 files / 21 tests passed**; `npm run build` succeeds; `npm run lint` has no errors and the existing AuthContext fast-refresh warning.
+Explicit logout navigation regression RED→GREEN: no previous-account protected destination retained for the next account. Final 100-check browser run also rejects unexpected API failures and passed without any.
+Browser screenshots use fictional fixture data only, retained in the ignored release workspace. Browser evidence is local, not hosted acceptance.
+Known non-blocking warnings: Ant Design static `message` calls cannot consume dynamic theme context; current theme is static.
+Employee roster is `/employees`; the previous bench view remains available at `/employees/bench` through a visible link.
+
+Production package validation passed: 99 files / 17,683,706 bytes before manifest; largest frontend asset 207,282 bytes. Source maps/debug/source/Development config are excluded; IIS forces Production. Hosting integration test observed RED404→GREEN200 for SPA routes, with unknown API/static/config/source paths remaining404, protected API401 and no startup admin seed. The published package on isolated local SQL passed another 100 three-role route/viewport checks without overflow or unexpected API failures. This artifact was built from a dirty source tree for local verification only; deployment requires a clean-candidate rebuild.
+
+## Review fix verification
+
+- Historical completed assignments remain intact when an employee becomes inactive or a project closes; seeder repeat/new-batch regression observed RED→GREEN.
+- Admin/current PM can opt into inactive projects and retain edit/history actions; Employee cannot broaden project visibility. Real API regression and Admin/PM UI regressions observed RED→GREEN.
+- Assignment history checks the referenced project's current PM, even when inactive; ownership transfer immediately revokes the former PM. API regression observed RED403→GREEN200/403.
+- Full-suite first rerun exposed an outdated SQL-test lookup stub throwing on `GetAsync`; the stub now supplies a snapshot for the existing authorization matrix. Full solution subsequently passed 245/245.
+- Verified Somee IIS pool is 32-bit; publish now targets `net9.0/win-x86/framework-dependent`. Architecture validator observed RED on x64 then GREEN on x86. Clean-candidate rebuild remains required before upload.
+- Deferred minor: seeder preflight errors do not yet identify the offending rule/record IDs. It refuses invalid data without rewriting it; diagnosis currently requires read-only SQL review.
+
+## Somee preparation
+
+- Existing free subscription `SPID1411294`, website service `MPID5149316`, database service `MPID5149318`; no paid purchase.
+- Free Let's Encrypt certificate activated with HTTP/HTTPS binding; HTTPS returned 200 with normal certificate validation (still default host page, not deployed HRMS).
+- Certificate renews manually; provider indicates renewal after 2027-02-20.
+- Before database mutations, provider Backup reported **“The database was successfully backed up.”** for `hrmsdemo-before-business-release-20261223.bak`. File inventory/download and restore validation are not yet claimed.
+- Backup file manager independently lists that file at **6,052,352 bytes**. Remote read-only preflight: SQL Server `16.0.4335.5`, data allocated/used **8.00/5.56 MB**, log allocated/used **8.00/1.04 MB**; 16 employees, 6 projects, 3 assignments, 1 existing account. Allocation percentage/date/reference/lifecycle/duplicate/overload and employee department checks returned no offending IDs.
+- Remote history includes data-only `ExpandDemoOrganizationData` and `ExpandDemoProjectData` migrations from commit `a549ff8`, absent from this branch. They must remain recorded and their existing rows preserved; no downgrade/reset is authorized. Existing columns/check constraints were inspected before preparing only the three new audit migrations.
+- Clean local artifact: commit `2fcbf3065a980bb36ae47e8e26eaf73a9121b6a9`, `dirtySource=false`, x86, **17,594,835 bytes** before manifest. Build and publish validation passed. Not yet uploaded.
+- Applied the three reviewed audit migrations through the authenticated HTTPS SQL console. Verified all three migration entries, preserved both extra data migrations, and retained **16 employees / 6 projects / 3 assignments**. Assignment audit contains **3 ImportedLegacy** snapshots; percentage constraint is enabled and trusted, including the multiple-of-five rule. Post-migration data allocated/used **8.00/5.875 MB**, log **8.00/1.125 MB**. Original default website page was backed up locally outside the repository; database restore has not been tested.
+- PR [#49](https://github.com/son0778713447-beep/hrms/pull/49) is open. Initial remote frontend CI succeeded; backend failed because tests confirmed `localhost` while CI supplies `localhost,1433`. Tests now confirm the actual fixture DataSource, without changing production target checks. Collision/overload tests assert the specific refusal reason rather than accepting an unrelated target-validation error; wrong-host/port refusals cover both data and account commands. Local backend **247/247**, frontend **21/21**, lint/build passed (existing lint warning only). An explicit local TCP-port run could not connect to local SQL at port 1433; remote CI must verify that endpoint configuration.
+- Direct remote SQL connection with encryption and certificate validation failed with a certificate principal-name mismatch. Validation has not been disabled; remote data/account seeding remains pending secure connectivity.
+- The same read-only connection probe using **Microsoft.Data.SqlClient 5.1.6** (the application provider) reproduced SQL error `-2146893022`, certificate principal-name mismatch, with `Encrypt=true;TrustServerCertificate=false`. This is not limited to the earlier PowerShell/System.Data provider. No authenticated seed/upload will proceed until the provider supplies a correctly matching SQL certificate/endpoint or a documented authenticated certificate hostname; no guessed hostname or certificate-validation bypass.
+- Rebuilt and validated clean candidate `f7bc3dfadaa9bea118f7eaace0ffed5bc9b6605a`: `artifacts/somee/20261222T223223230Z-f7bc3df`, `dirtySource=false`, `net9.0/win-x86/framework-dependent`, **17,594,835 bytes** before manifest. Manifest SHA-256: `546A83AA1C34939D315897C8E8F0B8AC443BD600B5EDE2D4022D6E4BDA16EAAA`. Candidate is not uploaded. HTTPS root recheck returns 200 and the provider's default page/ad script, not HRMS.
+- Remote CI for `f7bc3df` is **green for backend and frontend**, both push run [51187140147](https://github.com/son0778713447-beep/hrms/actions/runs/51187140147) and PR run [51187150898](https://github.com/son0778713447-beep/hrms/actions/runs/51187150898). These results verify the actual Linux SQL TCP1433 fixture configuration. Subsequent evidence-only commits are not included in this candidate's CI/artifact claims.
+
+## Audit boundaries
+
+- Assignment migration imports existing current snapshots as `ImportedLegacy`, without inventing the original actor/history.
+- Organization/project audit starts when their additive migrations are applied. No prior history is fabricated or claimed to have been reconstructed.
+- Non-HTTP seed/tool writes are explicitly `ActorKind=System`, with empty actor GUID; normal authenticated writes use the account GUID.
+- Audit protection covers application/ORM writes; a database administrator still has database-level privileges. No claim of tamper-proof external archival is made.
+- Employee and project state changes share SQL application-lock resources with allocation writes; order for allocation writes is employee then project.
+
+## Still pending
+
+- Secure SQL connectivity for explicit data/account seed, clean final-candidate rebuild and upload, followed by hosted HTTPS/role/ads/capacity smoke checks.
+- GitHub PR approval (one required), green checks/merge and matching the remote commit to deployed output. No branch-protection bypass.
+
+No production credential, backup, hosted connection string or demo administrator password belongs in this document.

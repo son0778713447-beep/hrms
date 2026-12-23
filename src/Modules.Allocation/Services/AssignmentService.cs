@@ -3,6 +3,8 @@ using Hrms.Modules.Allocation.Domain;
 using Hrms.Shared.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Hrms.Modules.Allocation.Services;
 
@@ -36,13 +38,15 @@ public sealed class AssignmentService(
     ILogger<AssignmentService> logger)
 {
     public async Task<CreateAssignmentResult> CreateAsync(
-        CreateAssignmentRequest req, Guid actorId, CancellationToken ct = default)
+        CreateAssignmentRequest req, Guid actorId, CancellationToken ct = default, Guid? managerEmployeeId = null)
     {
         // BR-02, BR-03: kiem tra thuan, khong can database.
         var bad = AssignmentRules.CheckPercent(req.AllocationPct)
                   ?? AssignmentRules.CheckRange(req.FromDate, req.ToDate);
         if (bad is not null)
             return new CreateAssignmentResult(null, bad, null);
+
+        await using var transaction = await BeginEmployeeWriteAsync(req.EmployeeId, req.ProjectId, ct);
 
         // BR-05: nhan vien phai ton tai va con hoat dong.
         var employee = await employees.GetAsync(req.EmployeeId, ct);
@@ -61,6 +65,8 @@ public sealed class AssignmentService(
             return new CreateAssignmentResult(null,
                 new RuleViolation("PROJECT_NOT_FOUND",
                     "Khong tim thay du an."), null);
+        if (managerEmployeeId is { } manager && project.ProjectManagerId != manager)
+            return new(null, new RuleViolation("OUT_OF_SCOPE", "Ban khong con quan ly du an nay."), null);
         if (project.Status != ProjectStatus.DangChay || !project.IsActive)
             return new CreateAssignmentResult(null,
                 new RuleViolation("PROJECT_CLOSED",
@@ -123,26 +129,30 @@ public sealed class AssignmentService(
         };
 
         db.Assignments.Add(entity);
+        RecordAudit(entity, "Created", actorId, null, stamp?.Note);
         await db.SaveChangesAsync(ct);
+        if (transaction is not null) await transaction.CommitAsync(ct);
 
-        await SafeNotifyAsync(
-            req.EmployeeId,
+        await NotifyParticipantsAsync(
+            req.EmployeeId, project.ProjectManagerId,
             "Phân công mới",
             $"Bạn được phân công vào dự án {project.Code} - {project.Name} " +
             $"với tỷ lệ {req.AllocationPct:0}% từ {req.FromDate:dd/MM/yyyy} đến {req.ToDate:dd/MM/yyyy}.",
             "/profile", ct);
 
-        return new CreateAssignmentResult(entity.Id, null, warning);
+        return new CreateAssignmentResult(entity.Id, null, warning ?? NearLimit(existing, candidate));
     }
 
     public async Task<CreateAssignmentResult> UpdateAsync(
-        Guid id, UpdateAssignmentRequest req, Guid actorId, CancellationToken ct = default)
+        Guid id, UpdateAssignmentRequest req, Guid actorId, CancellationToken ct = default, Guid? managerEmployeeId = null)
     {
         var entity = await db.Assignments.FirstOrDefaultAsync(a => a.Id == id, ct);
         if (entity is null)
             return new CreateAssignmentResult(null,
                 new RuleViolation("ASSIGNMENT_NOT_FOUND",
                     "Khong tim thay phan cong."), null);
+        await using var transaction = await BeginEmployeeWriteAsync(entity.EmployeeId, entity.ProjectId, ct);
+        await db.Entry(entity).ReloadAsync(ct);
         if (!entity.IsActive)
             return new CreateAssignmentResult(null,
                 new RuleViolation("ASSIGNMENT_ALREADY_CANCELLED",
@@ -171,6 +181,8 @@ public sealed class AssignmentService(
             return new CreateAssignmentResult(null,
                 new RuleViolation("PROJECT_NOT_FOUND",
                     "Khong tim thay du an."), null);
+        if (managerEmployeeId is { } manager && project.ProjectManagerId != manager)
+            return new(null, new RuleViolation("OUT_OF_SCOPE", "Ban khong con quan ly du an nay."), null);
         if (project.Status != ProjectStatus.DangChay || !project.IsActive)
             return new CreateAssignmentResult(null,
                 new RuleViolation("PROJECT_CLOSED",
@@ -217,6 +229,7 @@ public sealed class AssignmentService(
         var stamp = AssignmentRules.ResolveOverride(
             warning is not null, req.OverrideNote, actorId, DateTimeOffset.UtcNow);
 
+        var before = JsonSerializer.Serialize(entity);
         entity.AllocationPct = req.AllocationPct;
         entity.FromDate = req.FromDate;
         entity.ToDate = req.ToDate;
@@ -224,34 +237,44 @@ public sealed class AssignmentService(
         entity.OverrideAt = stamp?.At;
         entity.OverrideBy = stamp?.By;
 
+        RecordAudit(entity, "Updated", actorId, before, stamp?.Note);
         await db.SaveChangesAsync(ct);
-        await SafeNotifyAsync(
-            entity.EmployeeId,
+        if (transaction is not null) await transaction.CommitAsync(ct);
+        await NotifyParticipantsAsync(
+            entity.EmployeeId, project.ProjectManagerId,
             "Phân công đã thay đổi",
             $"Phân công dự án {project.Code} - {project.Name} được cập nhật thành " +
             $"{req.AllocationPct:0}% từ {req.FromDate:dd/MM/yyyy} đến {req.ToDate:dd/MM/yyyy}.",
             "/profile", ct);
-        return new CreateAssignmentResult(entity.Id, null, warning);
+        return new CreateAssignmentResult(entity.Id, null, warning ?? NearLimit(existing, candidate));
     }
 
     public async Task<(Guid? Id, DateTimeOffset? CancelledAt, RuleViolation? Error)> CancelAsync(
-        Guid id, CancellationToken ct = default)
+        Guid id, Guid actorId, CancellationToken ct = default, Guid? managerEmployeeId = null)
     {
         var entity = await db.Assignments.FirstOrDefaultAsync(x => x.Id == id, ct);
         if (entity is null)
             return (null, null, new RuleViolation("ASSIGNMENT_NOT_FOUND", "Khong tim thay phan cong."));
+        await using var transaction = await BeginEmployeeWriteAsync(entity.EmployeeId, entity.ProjectId, ct);
+        await db.Entry(entity).ReloadAsync(ct);
         if (!entity.IsActive)
             return (null, null, new RuleViolation("ASSIGNMENT_ALREADY_CANCELLED", "Phan cong nay da bi huy."));
 
+        var project = await projects.GetAsync(entity.ProjectId, ct);
+        if (managerEmployeeId is { } manager && project?.ProjectManagerId != manager)
+            return (null, null, new RuleViolation("OUT_OF_SCOPE", "Ban khong con quan ly du an nay."));
+
+        var before = JsonSerializer.Serialize(entity);
         entity.IsActive = false;
         entity.CancelledAt = DateTimeOffset.UtcNow;
+        RecordAudit(entity, "Cancelled", actorId, before, null);
         await db.SaveChangesAsync(ct);
+        if (transaction is not null) await transaction.CommitAsync(ct);
 
-        var project = await projects.GetAsync(entity.ProjectId, ct);
         var projectText = project is null ? entity.ProjectId.ToString() : $"{project.Code} - {project.Name}";
 
-        await SafeNotifyAsync(
-            entity.EmployeeId,
+        await NotifyParticipantsAsync(
+            entity.EmployeeId, project?.ProjectManagerId,
             "Phân công đã hủy",
             $"Phân công của bạn tại dự án {projectText} đã được hủy.",
             "/profile", ct);
@@ -268,6 +291,56 @@ public sealed class AssignmentService(
                 a.Id, a.EmployeeId, a.ProjectId,
                 a.AllocationPct, a.FromDate, a.ToDate, a.IsActive))
             .ToListAsync(ct);
+
+    private void RecordAudit(Assignment entity, string action, Guid actorId, string? before, string? reason)
+        => db.AssignmentAudits.Add(new AssignmentAudit
+        {
+            AssignmentId = entity.Id,
+            Action = action,
+            ActorId = actorId,
+            BeforeJson = before,
+            AfterJson = JsonSerializer.Serialize(entity),
+            Reason = reason
+        });
+
+    private async Task<IDbContextTransaction?> BeginEmployeeWriteAsync(Guid employeeId, Guid projectId, CancellationToken ct)
+    {
+        // Unit tests may use InMemory, but only SQL Server provides production serialization.
+        if (db.Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory") return null;
+        if (!db.Database.IsSqlServer()) throw new NotSupportedException("Allocation writes require SQL Server.");
+        var transaction = await db.Database.BeginTransactionAsync(ct);
+        try
+        {
+            // Global order: employee, then project. Management takes its matching resource.
+            foreach (var resource in new[] { $"hrms:allocation:employee:{employeeId:D}", $"hrms:allocation:project:{projectId:D}" })
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    DECLARE @result int;
+                    EXEC @result = sys.sp_getapplock @Resource={resource},
+                        @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=15000;
+                    IF @result < 0 THROW 51000, 'Unable to acquire allocation write lock.', 1;
+                    """, ct);
+            return transaction;
+        }
+        catch
+        {
+            await transaction.DisposeAsync();
+            throw;
+        }
+    }
+
+    private static RuleViolation? NearLimit(IEnumerable<AllocationSlice> existing, AllocationSlice candidate)
+        => WorkloadCalculator.Peak(existing.Where(a => a.Id != candidate.Id).Append(candidate),
+            candidate.From, candidate.To) >= 90m
+            ? new RuleViolation("NEAR_FULL", "Tai cao nhat theo ngay tu 90% den 100%.")
+            : null;
+
+    private async Task NotifyParticipantsAsync(Guid employeeId, Guid? managerId,
+        string title, string body, string link, CancellationToken ct)
+    {
+        await SafeNotifyAsync(employeeId, title, body, link, ct);
+        if (managerId is { } manager && manager != Guid.Empty && manager != employeeId)
+            await SafeNotifyAsync(manager, title, $"Nhan vien {employeeId}: {body}", "/allocations", ct);
+    }
 
     private async Task SafeNotifyAsync(
     Guid employeeId, string title, string body, string link, CancellationToken ct)

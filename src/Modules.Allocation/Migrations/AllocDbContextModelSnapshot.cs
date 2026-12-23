@@ -86,7 +86,7 @@ namespace Hrms.Modules.Allocation.Migrations
                         {
                             t.HasCheckConstraint("ck_assignments_override_note", "[override_note] IS NULL OR LEN(LTRIM(RTRIM([override_note]))) >= 10");
 
-                            t.HasCheckConstraint("ck_assignments_pct", "[allocation_pct] >= 5 AND [allocation_pct] <= 100");
+                            t.HasCheckConstraint("ck_assignments_pct", "[allocation_pct] >= 5 AND [allocation_pct] <= 100 AND [allocation_pct] % 5 = 0");
 
                             t.HasCheckConstraint("ck_assignments_range", "[from_date] < [to_date]");
                         });
@@ -125,6 +125,61 @@ namespace Hrms.Modules.Allocation.Migrations
                             ProjectId = new Guid("55555555-5555-5555-5555-555555555502"),
                             ToDate = new DateOnly(2027, 1, 31)
                         });
+                });
+
+            modelBuilder.Entity("Hrms.Modules.Allocation.Data.AssignmentAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasColumnName("action");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("actor_id");
+
+                    b.Property<string>("AfterJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("after_json");
+
+                    b.Property<Guid>("AssignmentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("assignment_id");
+
+                    b.Property<string>("BeforeJson")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("before_json");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignmentId", "OccurredAt");
+
+                    b.ToTable("assignment_audits", "alloc");
+                });
+
+            modelBuilder.Entity("Hrms.Modules.Allocation.Data.AssignmentAudit", b =>
+                {
+                    b.HasOne("Hrms.Modules.Allocation.Data.Assignment", null)
+                        .WithMany()
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

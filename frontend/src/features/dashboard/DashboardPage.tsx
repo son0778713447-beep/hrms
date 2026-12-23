@@ -70,7 +70,7 @@ const topColumns: ColumnsType<TopRow> = [
   { title: "Tên", dataIndex: "fullName" },
   { title: "Phòng ban", dataIndex: "departmentName" },
   {
-    title: "Tải",
+    title: "Tải đỉnh",
     dataIndex: "totalPercent",
     width: 96,
     align: "right",
@@ -157,7 +157,7 @@ export function DashboardPage() {
           <>
             <Button onClick={() => navigate("/reports")}>Xem báo cáo</Button>
             {canViewSuggestions ? (
-              <Button onClick={() => navigate("/suggestions")}>
+              <Button type="primary" icon={<Icon name="spark" />} onClick={() => navigate("/suggestions")}>
                 Gợi ý nhân sự
               </Button>
             ) : null}
@@ -205,6 +205,7 @@ export function DashboardPage() {
         <>
           <div className="kpi-grid">
             <article className="card kpi">
+              <span className="kpi__icon"><Icon name="people" size={21} /></span>
               <span className="kpi__label">Nhân viên đang làm</span>
               <strong className="kpi__value">
                 {formatNumber(data.kpis.totalEmployees)}
@@ -213,6 +214,7 @@ export function DashboardPage() {
             </article>
 
             <article className="card kpi">
+              <span className="kpi__icon kpi__icon--warning"><Icon name="alert" size={21} /></span>
               <span className="kpi__label">Đang quá tải</span>
               <strong className="kpi__value">
                 {formatNumber(data.kpis.overloaded)}
@@ -221,6 +223,7 @@ export function DashboardPage() {
             </article>
 
             <article className="card kpi">
+              <span className="kpi__icon kpi__icon--teal"><Icon name="chart" size={21} /></span>
               <span className="kpi__label">Tỷ lệ sử dụng trung bình</span>
               <strong className="kpi__value">
                 {formatNumber(data.kpis.avgUtilization)}%
@@ -229,6 +232,7 @@ export function DashboardPage() {
             </article>
 
             <article className="card kpi">
+              <span className="kpi__icon"><Icon name="folder" size={21} /></span>
               <span className="kpi__label">Dự án đang chạy</span>
               <strong className="kpi__value">
                 {formatNumber(data.kpis.activeProjects)}

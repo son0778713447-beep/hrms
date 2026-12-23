@@ -14,6 +14,7 @@ import {
   fetchUtilization,
 } from "./api";
 import type { UtilizationParams, UtilizationRow, WorkloadLevel } from "./api";
+import { downloadUtilizationCsv } from "./csv";
 import "./reports.css";
 
 const LEVEL_LABEL: Record<WorkloadLevel, string> = {
@@ -54,12 +55,13 @@ const columns: ColumnsType<UtilizationRow> = [
   { title: "Họ tên", dataIndex: "fullName" },
   { title: "Phòng ban", dataIndex: "departmentName" },
   {
-    title: "Tải (%)",
+    title: "Tải đỉnh (%)",
     dataIndex: "totalPercent",
     width: 104,
     align: "right",
     render: (v: number) => <span className="num">{formatNumber(v)}%</span>,
   },
+  { title: "Tải trung bình (%)", dataIndex: "averagePercent", width: 140, align: "right", render: (v: number) => <span className="num">{formatNumber(v)}%</span> },
   {
     title: "Mức",
     dataIndex: "level",
@@ -118,7 +120,7 @@ export function UtilizationPage() {
 
   return (
     <section className="page">
-      <PageHeader title="Báo cáo sử dụng nguồn lực" />
+      <PageHeader title="Báo cáo sử dụng nguồn lực" actions={<Button disabled={!data?.rows.length || isError || isFetching} onClick={() => data && downloadUtilizationCsv(data)}>Xuất CSV</Button>} />
 
       <div className="card report-filters">
         <div className="report-field">

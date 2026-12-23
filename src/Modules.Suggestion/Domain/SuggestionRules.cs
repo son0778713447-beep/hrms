@@ -10,29 +10,28 @@ namespace Hrms.Modules.Suggestion.Domain;
 ///         Khong truyen phan bo thi lay muc toi thieu 5% (BR-02).
 ///
 /// Diem mem (moi tieu chi 0..1):
-///   S1 Khop ky nang  (50): voi moi requirement co Weight > 0,
+///   S1 Khop ky nang  (45): voi moi requirement co Weight > 0,
 ///        match = min(level / minLevel, 1) neu co ky nang, nguoc lai 0;
 ///        S1 = trung binh co trong so. Khong co requirement nao thi S1 = 1.
 ///   S2 San sang      (25): (1 - tai/100, khong am) * (1 - ngay nghi / tong ngay).
-///   S3 Kinh nghiem   (15): trung binh min(years / 5, 1) tren cac ky nang khop requirement;
+///   S3 Chuyen mon   (20): trung binh level / 5 tren cac ky nang khop requirement;
 ///        khong co ky nang nao khop thi 0.
 ///   S4 Phu hop vai tro (10): RequiredPositionName rong -> 1; trung PositionName
 ///        (cat khoang trang, khong phan biet hoa thuong) -> 1; con lai 0.5.
 ///
-/// Score = round((S1*0.50 + S2*0.25 + S3*0.15 + S4*0.10) * 100, 1, AwayFromZero).
+/// Score = trung binh co trong so 45/25/20/10 * 100; bo tieu chi khong ap dung.
 ///
-/// Hoa diem: Score giam dan; tai hien tai tang dan; JoinedDate tang dan; FullName ordinal.
+/// Hoa diem: Score, S1 giam dan; tai tang dan; JoinedDate tang dan; FullName ordinal.
 /// </summary>
 public static class SuggestionRules
 {
-    public const decimal WeightSkill = 0.50m;
+    public const decimal WeightSkill = 0.45m;
     public const decimal WeightAvailability = 0.25m;
-    public const decimal WeightExperience = 0.15m;
+    public const decimal WeightExperience = 0.20m;
     public const decimal WeightRole = 0.10m;
 
     public const decimal MinAssignmentPercent = 5m;   // BR-02: muc phan bo nho nhat
     public const decimal NearFullPercent = 80m;       // tu moc nay tro len canh bao NEAR_FULL
-    public const decimal FullExperienceYears = 5m;    // du 5 nam thi S3 dat toi da
     public const decimal RoleMismatchScore = 0.5m;
 
     public const string WarnLeaveOverlap = "LEAVE_OVERLAP";
@@ -59,11 +58,16 @@ public static class SuggestionRules
             if (c.CurrentTotalPercent + need > 100m)
                 continue;                                   // F-06
 
+            if (totalDays > 0 && c.LeaveDays.Where(d => d >= from && d <= to)
+                    .Distinct().Count() >= totalDays)
+                continue;
+
             scored.Add((c, Score(project, requirements, c, from, to, totalDays)));
         }
 
         return scored
             .OrderByDescending(x => x.Result.Score)
+            .ThenByDescending(x => x.Result.S1Skill)
             .ThenBy(x => x.Candidate.CurrentTotalPercent)
             .ThenBy(x => x.Candidate.JoinedDate)
             .ThenBy(x => x.Candidate.FullName, StringComparer.Ordinal)
@@ -97,7 +101,7 @@ public static class SuggestionRules
             else
             {
                 matched.Add(req.SkillName);
-                experience.Add(Math.Min(Math.Max(skill.Years, 0m) / FullExperienceYears, 1m));
+                experience.Add(Math.Clamp(skill.Level / 5m, 0m, 1m));
             }
 
             if (req.Weight <= 0m)
@@ -126,8 +130,15 @@ public static class SuggestionRules
                 : RoleMismatchScore;
 
         var raw = s1 * WeightSkill + s2 * WeightAvailability
-                  + s3 * WeightExperience + s4 * WeightRole;
-        var score = Math.Round(raw * 100m, 1, MidpointRounding.AwayFromZero);
+                   + s3 * WeightExperience + s4 * WeightRole;
+        var applicableWeight = WeightAvailability;
+        if (requirements.Any(r => r.Weight > 0m)) applicableWeight += WeightSkill;
+        else raw -= s1 * WeightSkill;
+        if (requirements.Count > 0) applicableWeight += WeightExperience;
+        else raw -= s3 * WeightExperience;
+        if (!string.IsNullOrEmpty(required)) applicableWeight += WeightRole;
+        else raw -= s4 * WeightRole;
+        var score = Math.Round(raw / applicableWeight * 100m, 1, MidpointRounding.AwayFromZero);
 
         var warnings = new List<string>();
         if (leaveDays > 0) warnings.Add(WarnLeaveOverlap);

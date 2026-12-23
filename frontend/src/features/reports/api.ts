@@ -14,6 +14,7 @@ export type UtilizationRow = {
   fullName: string;
   departmentName: string;
   totalPercent: number;
+  averagePercent: number;
   level: WorkloadLevel;
   activeAssignmentCount: number;
 };

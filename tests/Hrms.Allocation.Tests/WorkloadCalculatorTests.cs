@@ -5,6 +5,44 @@ namespace Hrms.Allocation.Tests;
 
 public class WorkloadCalculatorTests
 {
+    [Fact]
+    public void Average_includes_idle_days()
+    {
+        var slices = new[] { Slice(60, "2026-03-01", "2026-03-02") };
+        Assert.Equal(30m, WorkloadCalculator.Average(slices,
+            new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 4)));
+    }
+
+    [Fact]
+    public void Empty_range_is_zero()
+    {
+        var slices = new[] { Slice(60, "2026-03-01", "2026-03-31") };
+        Assert.Equal(0m, WorkloadCalculator.Total(slices,
+            new DateOnly(2026, 3, 2), new DateOnly(2026, 3, 1)));
+        Assert.Equal(0m, WorkloadCalculator.Average(slices,
+            new DateOnly(2026, 3, 2), new DateOnly(2026, 3, 1)));
+    }
+
+    [Fact]
+    public void Cancelled_does_not_contribute_to_peak()
+    {
+        var slices = new[] { Slice(100, "2026-03-01", "2026-03-31", false) };
+        Assert.Equal(0m, WorkloadCalculator.Peak(slices,
+            new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)));
+    }
+
+    [Fact]
+    public void Total_disjoint_assignments_is_60_not_120()
+    {
+        var slices = new[]
+        {
+            Slice(60, "2026-03-01", "2026-03-15"),
+            Slice(60, "2026-03-16", "2026-03-31"),
+        };
+        Assert.Equal(60m, WorkloadCalculator.Total(slices,
+            new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)));
+    }
+
     private static AllocationSlice Slice(
         decimal pct, string from, string to, bool active = true)
         => new(Guid.NewGuid(), Guid.Empty, Guid.Empty, pct,

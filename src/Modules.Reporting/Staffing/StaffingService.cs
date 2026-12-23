@@ -21,10 +21,12 @@ public sealed class StaffingService(
     IAllocationLookup allocation, IProjectRequirementLookup requirements)
 {
     public async Task<BenchReport> BenchAsync(DateOnly from, DateOnly to,
-        decimal maxPercent, Guid? departmentId, CancellationToken ct = default)
+        decimal maxPercent, Guid? departmentId, CancellationToken ct = default,
+        IReadOnlyCollection<Guid>? allowedEmployeeIds = null)
     {
         var staff = (await employees.GetActiveAsync(ct))
             .Where(e => e.IsActive && (departmentId is null || e.DepartmentId == departmentId))
+            .Where(e => allowedEmployeeIds is null || allowedEmployeeIds.Contains(e.Id))
             .ToList();
         var ids = staff.Select(e => e.Id).ToList();
         var loads = await allocation.GetWorkloadAsync(ids, from, to, ct);

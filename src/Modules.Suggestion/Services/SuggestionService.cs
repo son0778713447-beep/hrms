@@ -34,7 +34,8 @@ public sealed class SuggestionService(
 
     public async Task<SuggestionOutcome> SuggestAsync(
         Guid projectId, DateOnly from, DateOnly to, int limit,
-        decimal? allocationPct, SuggestionScope scope, CancellationToken ct = default)
+        decimal? allocationPct, SuggestionScope scope, CancellationToken ct = default,
+        IReadOnlyCollection<Guid>? requiredSkillIds = null)
     {
         // 1. Kiem tra dau vao
         if (from > to)
@@ -70,6 +71,10 @@ public sealed class SuggestionService(
 
         // 4-5. Yeu cau ky nang va ung vien dang lam viec
         var reqs = await requirements.GetRequirementsAsync(projectId, ct);
+        var selected = (requiredSkillIds ?? []).ToHashSet();
+        if (selected.Except(reqs.Select(r => r.SkillId)).Any())
+            return Fail("INVALID_REQUIRED_SKILL", "Ky nang bat buoc phai thuoc yeu cau du an.", 400);
+        var mandatory = reqs.Where(r => selected.Contains(r.SkillId)).ToList();
         var active = await employees.GetActiveAsync(ct);
 
         // Nguoi da co phan cong hieu luc trong du an trong khoang nay se bi BR-07 tu choi,
@@ -93,6 +98,7 @@ public sealed class SuggestionService(
                 workloadMap.TryGetValue(e.Id, out var w) ? w.TotalPercent : 0m,
                 skillMap.TryGetValue(e.Id, out var s) ? s : [],
                 leaveMap.TryGetValue(e.Id, out var l) ? l : []))
+            .Where(c => mandatory.All(r => c.Skills.Any(s => s.SkillId == r.SkillId && s.Level >= r.MinLevel)))
             .ToList();
 
         var ranked = SuggestionRules.Rank(project, reqs, candidates, from, to, limit, allocationPct);
