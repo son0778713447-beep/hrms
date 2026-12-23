@@ -8,10 +8,11 @@ vi.mock("@/features/auth/AuthContext", () => ({ useAuth: () => ({ session: { ful
 Object.defineProperty(window, "matchMedia", { writable: true, value: () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }) });
 afterEach(cleanup);
 beforeEach(() => { auth.roles = ["Employee", "Admin"]; });
-it("groups enterprise navigation and identifies nested employee pages", () => {
+it("keeps the main menu short and identifies nested employee pages", () => {
   render(<MemoryRouter initialEntries={["/employees/bench"]}><Routes><Route element={<AppLayout />}><Route path="*" element={<p>Content</p>} /></Route></Routes></MemoryRouter>);
-  expect(screen.getByText("KHÔNG GIAN LÀM VIỆC")).toBeTruthy();
-  expect(screen.getByText("ĐIỀU PHỐI NGUỒN LỰC")).toBeTruthy();
+  expect(screen.getAllByRole("menuitem")).toHaveLength(6);
+  expect(screen.getByRole("link", { name: "Thông báo" }).getAttribute("href")).toBe("/notifications");
+  expect(screen.getByRole("link", { name: "Hồ sơ" }).getAttribute("href")).toBe("/profile");
   expect(screen.getByRole("navigation", { name: "Vị trí hiện tại" }).textContent).toContain("Nhân sự sẵn sàng");
 });
 it("opens accessible mobile navigation and honors all assigned roles", async () => {
@@ -33,4 +34,6 @@ it.each([
   expect(Boolean(screen.queryByRole("menuitem", { name: "Người dùng" }))).toBe(users);
   expect(screen.getByRole("menuitem", { name: "Dự án" })).toBeTruthy();
   expect(screen.getByRole("menuitem", { name: "Báo cáo" })).toBeTruthy();
+  expect(Boolean(screen.queryByRole("link", { name: "Nhu cầu nhân sự" }))).toBe(people);
+  expect(Boolean(screen.queryByRole("link", { name: "Tìm ứng viên" }))).toBe(people);
 });

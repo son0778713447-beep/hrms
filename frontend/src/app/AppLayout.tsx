@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Breadcrumb, Button, Drawer, Layout, Menu, Space } from "antd";
 import { Icon, type IconName } from "@/shared/ui/Icon";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import type { Role } from "@/features/auth/session";
 import "./app.css";
@@ -11,15 +11,15 @@ type MenuItem = { key: string; label: string; roles: Role[] };
 
 const MENU: MenuItem[] = [
   { key: "/", label: "Tổng quan", roles: ["Admin", "ProjectManager", "Employee"] },
-  { key: "/projects", label: "Dự án", roles: ["Admin", "ProjectManager", "Employee"] },
   { key: "/employees", label: "Nhân sự", roles: ["Admin", "ProjectManager"] },
-  { key: "/staffing", label: "Dự án thiếu người", roles: ["Admin", "ProjectManager"] },
+  { key: "/projects", label: "Dự án", roles: ["Admin", "ProjectManager", "Employee"] },
   { key: "/allocations", label: "Phân công", roles: ["Admin", "ProjectManager"] },
-  { key: "/suggestions", label: "Đề xuất nhân sự", roles: ["Admin", "ProjectManager"] },
   { key: "/reports", label: "Báo cáo", roles: ["Admin", "ProjectManager", "Employee"] },
   { key: "/notifications", label: "Thông báo", roles: ["Admin", "ProjectManager", "Employee"] },
   { key: "/profile", label: "Hồ sơ", roles: ["Admin", "ProjectManager", "Employee"] },
   { key: "/users", label: "Người dùng", roles: ["Admin"] },
+  { key: "/staffing", label: "Nhu cầu nhân sự", roles: ["Admin", "ProjectManager"] },
+  { key: "/suggestions", label: "Tìm ứng viên", roles: ["Admin", "ProjectManager"] },
 ];
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -28,12 +28,10 @@ const ROLE_LABEL: Record<Role, string> = {
   Employee: "Nhân viên",
 };
 
-const NAV_ICONS: IconName[] = ["grid", "folder", "people", "alert", "calendar", "spark", "chart", "bell", "user", "shield"];
-const NAV_GROUPS = [
-  { label: "KHÔNG GIAN LÀM VIỆC", keys: ["/", "/projects", "/employees"] },
-  { label: "ĐIỀU PHỐI NGUỒN LỰC", keys: ["/staffing", "/allocations", "/suggestions", "/reports"] },
-  { label: "CÁ NHÂN & QUẢN TRỊ", keys: ["/notifications", "/profile", "/users"] },
-];
+const PRIMARY: Record<string, IconName> = {
+  "/": "grid", "/employees": "people", "/projects": "folder", "/allocations": "calendar", "/reports": "chart", "/users": "shield",
+};
+const projectViews = ["/projects", "/staffing", "/suggestions"];
 
 export function AppLayout() {
   const navigate = useNavigate();
@@ -46,12 +44,15 @@ export function AppLayout() {
   const roles = session?.roles ?? [];
   const role: Role = roles.includes("Admin") ? "Admin" : roles.includes("ProjectManager") ? "ProjectManager" : "Employee";
 
-  const items = NAV_GROUPS.map(group => ({
-    type: "group" as const, key: group.label, label: group.label,
-    children: MENU.filter(m => group.keys.includes(m.key) && m.roles.some(r => roles.includes(r)))
-      .map(m => ({ key: m.key, label: m.label, icon: <Icon name={NAV_ICONS[MENU.indexOf(m)]} size={19} /> })),
-  })).filter(group => group.children.length > 0);
+  const visible = MENU.filter(m => m.roles.some(r => roles.includes(r)));
+  const items = visible.filter(m => PRIMARY[m.key]).map(({ key, label }) => ({
+    key, label, icon: <Icon name={PRIMARY[key]} size={20} />,
+    className: key === "/users" ? "nav-admin" : undefined,
+  }));
   const section = MENU.find(m => m.key !== "/" && (pathname === m.key || pathname.startsWith(m.key + "/"))) ?? MENU[0];
+  const inProjects = projectViews.includes(section.key);
+  const tabs = visible.filter(m => projectViews.includes(m.key));
+  const selectedKeys = [inProjects ? "/projects" : section.key];
   const initials = session?.fullName.trim().split(/\s+/).slice(-2).map(part => part[0]).join("").toUpperCase();
 
   function handleLogout() {
@@ -64,36 +65,43 @@ export function AppLayout() {
   return (
     <Layout className="app-shell">
       <Layout.Sider className="sider" width={232} theme="light">
-        <div className="brand"><span className="brand__mark"><Icon name="people" size={22} /></span><span className="brand__text"><strong>HRMS<span className="brand__dot">.</span></strong><small>Quản trị nguồn nhân lực</small></span></div>
+        <div className="brand"><span className="workspace-mark" aria-hidden="true" /><strong>hrms<span>.</span></strong></div>
         <Menu
           className="nav"
           mode="inline"
           items={items}
-          selectedKeys={[pathname.startsWith("/employees") ? "/employees" : pathname]}
+          selectedKeys={selectedKeys}
           onClick={(e) => navigate(e.key)}
         />
-        <div className="sider__foot"><span className="identity-avatar sider__avatar" aria-hidden="true">{initials}</span><span className="sider__who"><strong>{session?.fullName}</strong><small>{ROLE_LABEL[role]}</small></span></div>
       </Layout.Sider>
       <Drawer title="Điều hướng HRMS" placement="left" open={navigationOpen} onClose={() => setNavigationOpen(false)}>
-        <nav aria-label="Điều hướng chính"><Menu mode="inline" items={items} selectedKeys={[pathname.startsWith("/employees") ? "/employees" : pathname]} onClick={e => { navigate(e.key); setNavigationOpen(false); }} /></nav>
+        <nav aria-label="Điều hướng chính"><Menu mode="inline" items={items} selectedKeys={selectedKeys} onClick={e => { navigate(e.key); setNavigationOpen(false); }} /></nav>
       </Drawer>
       <Layout className="workspace">
         <a className="skip-link" href="#main-content">Đến nội dung chính</a>
         <Layout.Header className="topbar">
-          <Space><Button className="mobile-nav-toggle" aria-label="Mở điều hướng" onClick={() => setNavigationOpen(true)}>☰</Button><nav aria-label="Vị trí hiện tại"><Breadcrumb items={[{ title: "Không gian làm việc" }, { title: pathname === "/employees/bench" ? "Nhân sự sẵn sàng" : section.label }]} /></nav></Space>
+          <Space><Button className="mobile-nav-toggle" aria-label="Mở điều hướng" onClick={() => setNavigationOpen(true)}>☰</Button><nav aria-label="Vị trí hiện tại"><Breadcrumb items={[{ title: inProjects ? "Dự án" : "HRMS" }, { title: pathname === "/employees/bench" ? "Nhân sự sẵn sàng" : section.key === "/projects" ? "Danh sách" : section.label }]} /></nav></Space>
           <Space size="middle">
+            <NavLink className="topbar__icon" to="/notifications" aria-label="Thông báo" title="Thông báo"><Icon name="bell" size={20} /></NavLink>
+            <NavLink className="profile-link" to="/profile" aria-label="Hồ sơ" title="Hồ sơ">
             <span className="identity-avatar topbar__avatar" aria-hidden="true">{initials}</span><div className="topbar__identity" style={{ textAlign: "right", lineHeight: 1.25 }}>
               <div style={{ fontWeight: 600 }}>{session?.fullName}</div>
               <div style={{ color: "var(--color-muted)", fontSize: 12 }}>
                 {ROLE_LABEL[role]}
               </div>
             </div>
-            <Button onClick={handleLogout}>Đăng xuất</Button>
+            </NavLink>
+            <Button type="text" onClick={handleLogout} aria-label="Đăng xuất" title="Đăng xuất" icon={<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5" /></svg>} />
           </Space>
         </Layout.Header>
 
         <Layout.Content className="content" id="main-content" tabIndex={-1}>
-          <div className="content__inner"><WorkspaceMotion motionKey={pathname}><Outlet /></WorkspaceMotion></div>
+          <div className="content__inner">
+            {inProjects && tabs.length > 1 && <nav className="project-tabs" aria-label="Quản lý dự án">
+              {tabs.map(tab => <NavLink key={tab.key} to={tab.key}>{tab.key === "/projects" ? "Danh sách" : tab.label}</NavLink>)}
+            </nav>}
+            <WorkspaceMotion motionKey={pathname}><Outlet /></WorkspaceMotion>
+          </div>
         </Layout.Content>
       </Layout>
     </Layout>

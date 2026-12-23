@@ -75,6 +75,11 @@ it("keeps a crowded department summary to four readable groups without losing po
   expect(container.querySelectorAll("[data-segment]")).toHaveLength(4);
   expect(container.querySelector('[data-chart="departments"]')?.getAttribute("aria-label")).toContain("100 nhân sự");
   expect(screen.getByText(/5 phòng ban còn lại/)).toBeTruthy();
+  const other = within(rows[3]).getByRole("button", { name: /Khác/ });
+  fireEvent.click(other);
+  expect(screen.getByText("35%", { selector: ".dash-donut-label strong" })).toBeTruthy();
+  fireEvent.click(other);
+  expect(screen.getByText("nhân sự", { selector: ".dash-donut-label span" })).toBeTruthy();
 });
 it("does not group four departments and uses name order to settle tied populations", async () => {
   vi.mocked(fetchDashboard).mockResolvedValue({ ...fixture, byDepartment: [
@@ -85,7 +90,7 @@ it("does not group four departments and uses name order to settle tied populatio
   ] });
   const { container } = mount();
   await screen.findByText("Nhân sự đang làm việc");
-  expect([...container.querySelectorAll(".dash-legend li>span")].map(node => node.textContent)).toEqual(["Phần mềm", "Dữ liệu", "Kiểm thử", "Thiết kế"]);
+  expect([...container.querySelectorAll(".dash-legend button>span")].map(node => node.textContent)).toEqual(["Phần mềm", "Dữ liệu", "Kiểm thử", "Thiết kế"]);
   expect(screen.queryByText("Khác")).toBeNull();
   expect(container.querySelector('[data-chart="departments"]')?.getAttribute("aria-label")).toContain("60 nhân sự");
 });

@@ -153,7 +153,7 @@ async function installFixture(context, { reduced = false, unsupported = false, d
       report.transitions.push({ mode, ...transition });
       for (const width of mode === 'normal' ? [1440, 768, 390] : []) {
         await page.setViewportSize({ width, height: 1000 });
-        const labels = await page.locator('.dash-legend li>span').allTextContents();
+        const labels = await page.locator('.dash-legend button>span').allTextContents();
         const counts = await page.locator('.dash-legend strong').allTextContents();
         assert.deepEqual(labels, ['Phần mềm', 'Kiểm thử', 'Thiết kế', 'Khác']);
         assert.deepEqual(counts, ['30', '20', '15', '35']);

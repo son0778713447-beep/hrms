@@ -165,9 +165,15 @@ const candidateColumns: ColumnsType<SuggestionCandidate> = [
 ];
 
 export function SuggestionPage() {
-  const cache = useQueryClient();
   const [searchParams] = useSearchParams();
-  const [draft, setDraft] = useState<DraftFilters>(() => ({ ...INITIAL_DRAFT, projectId: searchParams.get("projectId") ?? undefined }));
+  const projectId = searchParams.get("projectId") ?? undefined;
+  const skillId = projectId && searchParams.get("skillId");
+  return <CandidateSearch key={searchParams.toString()} initial={{ ...INITIAL_DRAFT, projectId, requiredSkillIds: skillId ? [skillId] : [] }} />;
+}
+
+function CandidateSearch({ initial }: { initial: DraftFilters }) {
+  const cache = useQueryClient();
+  const [draft, setDraft] = useState(initial);
   const [applied, setApplied] = useState<CandidateQuery | null>(null);
   const [searchSeq, setSearchSeq] = useState(0);
   const [assigning, setAssigning] = useState<SuggestionCandidate | null>(null);
@@ -199,6 +205,7 @@ export function SuggestionPage() {
     ],
     queryFn: () => fetchCandidates(applied!),
     enabled: applied !== null,
+    staleTime: 0,
   });
 
   const apiError = isError ? toApiError(error) : null;
@@ -206,7 +213,8 @@ export function SuggestionPage() {
     ? toApiError(projectsQuery.error)
     : null;
 
-  const canSearch =
+  const validSkills = draft.requiredSkillIds.every(id => requirementsQuery.data?.some(r => r.skillId === id));
+  const canSearch = validSkills &&
     Boolean(draft.projectId) &&
     Boolean(draft.from) &&
     Boolean(draft.to) &&
@@ -216,8 +224,13 @@ export function SuggestionPage() {
     (project) => project.id === applied?.projectId,
   );
 
+  function updateDraft(changes: Partial<DraftFilters>) {
+    setDraft(prev => ({ ...prev, ...changes }));
+    setApplied(null);
+  }
+
   function handleSearch() {
-    if (!draft.projectId || draft.allocationPct === null) return;
+    if (!canSearch || !draft.projectId || draft.allocationPct === null) return;
     setApplied({
       projectId: draft.projectId,
       from: draft.from,
@@ -289,6 +302,7 @@ export function SuggestionPage() {
         cache.invalidateQueries({ queryKey: ["profile-assignments"] }),
         cache.invalidateQueries({ queryKey: ["assignments"] }),
         cache.invalidateQueries({ queryKey: ["dashboard"] }),
+        cache.invalidateQueries({ queryKey: ["staffing"] }),
       ]);
     } catch (err) {
       const apiErr = toApiError(err);
@@ -306,7 +320,7 @@ export function SuggestionPage() {
 
   return (
     <section className="page">
-      <PageHeader title="Gợi ý nhân sự" />
+      <PageHeader title="Tìm ứng viên" sub="Chọn thời gian và tỷ lệ làm việc để tìm người phù hợp với dự án." />
 
       <div className="card suggestion-filters">
         <div className="suggestion-field">
@@ -317,9 +331,7 @@ export function SuggestionPage() {
             placeholder="Chọn dự án"
             loading={projectsQuery.isPending}
             value={draft.projectId}
-            onChange={(value?: string) =>
-              setDraft((prev) => ({ ...prev, projectId: value, requiredSkillIds: [] }))
-            }
+            onChange={(value?: string) => updateDraft({ projectId: value, requiredSkillIds: [] })}
             options={(projectsQuery.data ?? []).map((project) => ({
               value: project.id,
               label: `${project.code} · ${project.name}`,
@@ -330,24 +342,22 @@ export function SuggestionPage() {
         <div className="suggestion-field">
           <span className="suggestion-field__label">Từ ngày</span>
           <Input
+            aria-label="Từ ngày"
             className="suggestion-field__control--date"
             type="date"
             value={draft.from}
-            onChange={(e) =>
-              setDraft((prev) => ({ ...prev, from: e.target.value }))
-            }
+            onChange={e => updateDraft({ from: e.target.value })}
           />
         </div>
 
         <div className="suggestion-field">
           <span className="suggestion-field__label">Đến ngày</span>
           <Input
+            aria-label="Đến ngày"
             className="suggestion-field__control--date"
             type="date"
             value={draft.to}
-            onChange={(e) =>
-              setDraft((prev) => ({ ...prev, to: e.target.value }))
-            }
+            onChange={e => updateDraft({ to: e.target.value })}
           />
         </div>
 
@@ -356,17 +366,13 @@ export function SuggestionPage() {
             Tỷ lệ phân công (%)
           </span>
           <InputNumber
+            aria-label="Tỷ lệ phân công (%)"
             className="suggestion-field__control--pct"
             min={5}
             max={100}
             step={5}
             value={draft.allocationPct}
-            onChange={(value) =>
-              setDraft((prev) => ({
-                ...prev,
-                allocationPct: value,
-              }))
-            }
+            onChange={value => updateDraft({ allocationPct: value })}
           />
         </div>
 
@@ -377,14 +383,14 @@ export function SuggestionPage() {
             mode="multiple"
             allowClear
             style={{ minWidth: 260 }}
-            placeholder="Không áp dụng bộ lọc cứng"
+            placeholder="Không bắt buộc kỹ năng nào"
             disabled={!draft.projectId || requirementsQuery.isPending || requirementsQuery.isError}
             loading={requirementsQuery.isFetching}
             value={draft.requiredSkillIds}
-            onChange={(value: string[]) => setDraft((prev) => ({ ...prev, requiredSkillIds: value }))}
+            onChange={(value: string[]) => updateDraft({ requiredSkillIds: value })}
             options={(requirementsQuery.data ?? []).map((r) => ({
               value: r.skillId,
-              label: `${r.skillName} · cấp ≥ ${r.minLevel}`,
+              label: `${r.skillName} · cấp ${r.minLevel}/5 trở lên`,
             }))}
           />
         </div>
@@ -397,7 +403,7 @@ export function SuggestionPage() {
             loading={isFetching}
             onClick={handleSearch}
           >
-            Gợi ý
+            Xem gợi ý
           </Button>
         </div>
 
@@ -410,20 +416,22 @@ export function SuggestionPage() {
         {requirementsQuery.isError ? (
           <span role="alert">Không tải được yêu cầu kỹ năng. <Button onClick={() => requirementsQuery.refetch()}>Thử lại</Button></span>
         ) : null}
+        {!validSkills && requirementsQuery.isSuccess && <span role="alert">Kỹ năng này không còn trong yêu cầu của dự án. Hãy bỏ chọn hoặc chọn kỹ năng khác.</span>}
       </div>
 
-      <p className="muted">Chấm điểm mềm: kỹ năng 45% · sẵn sàng 25% · chuyên môn 20% · vai trò 10%.
-        Tiêu chí không áp dụng được chuẩn hóa lại. Kỹ năng bắt buộc chỉ lọc người có kỹ năng đã duyệt đạt cấp tối thiểu;
-        để trống sẽ không lọc cứng. Tải hiện tại là tải cao nhất theo ngày.</p>
+      <details className="suggestion-help"><summary>Cách lọc và xếp hạng ứng viên</summary>
+        <p>Khi chọn kỹ năng bắt buộc, ứng viên cần đạt cấp tối thiểu cho tất cả kỹ năng đã chọn và được duyệt. Để trống để xem cả người chưa đạt.</p>
+        <p>Điểm phù hợp: kỹ năng 45% · sẵn sàng 25% · chuyên môn 20% · vai trò 10%. Nếu thiếu tiêu chí, hệ thống tính lại tỷ lệ các tiêu chí còn lại. Tải hiện tại là tải cao nhất theo ngày.</p>
+      </details>
 
       {applied === null ? (
         <div className="card">
           <StateBlock
             title="Chưa có kết quả gợi ý"
-            detail="Chọn dự án, khoảng ngày và tỷ lệ phân công rồi bấm Gợi ý."
+            detail="Bấm Xem gợi ý để so sánh ứng viên trước khi phân công."
           />
         </div>
-      ) : isPending ? (
+      ) : isPending || isFetching ? (
         <div className="card card--pad">
           <Skeleton active title={false} paragraph={{ rows: 6 }} />
         </div>

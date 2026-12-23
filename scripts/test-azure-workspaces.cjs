@@ -238,6 +238,76 @@ async function checkForms(page, baseUrl, role) {
   }
 }
 
+async function checkProjectStaffing(page, baseUrl, role) {
+  await page.goto(`${baseUrl}/projects`);
+  await settle(page);
+  const tabs = page.getByRole('navigation', { name: 'Quản lý dự án' });
+  if (role === 'Employee') {
+    assert.equal(await tabs.count(), 0);
+    return;
+  }
+
+  const projectRequirements = page.getByRole('button', { name: /^(\d+ kỹ năng|Đặt yêu cầu kỹ năng)$/ }).first();
+  await projectRequirements.focus();
+  await page.keyboard.press('Enter');
+  const projectDialog = page.getByRole('dialog', { name: /Yêu cầu kỹ năng/ });
+  await projectDialog.getByRole('button', { name: 'Thêm yêu cầu', exact: true }).waitFor();
+  await page.keyboard.press('Escape');
+  await projectDialog.waitFor({ state: 'hidden' });
+  assert.equal(await projectRequirements.evaluate(node => node === document.activeElement), true, 'Closing from Projects must restore focus');
+
+  await tabs.getByRole('link', { name: 'Nhu cầu nhân sự' }).click();
+  await settle(page);
+  const details = page.locator('.need-detail');
+  await details.waitFor();
+  const search = page.getByRole('textbox', { name: 'Tìm dự án' });
+  await search.fill('zz-no-matching-project-zz');
+  await page.getByText('Không có dự án khớp bộ lọc').waitFor();
+  await page.getByRole('button', { name: 'Xóa bộ lọc' }).click();
+  assert.equal(await search.inputValue(), '');
+  assert.equal(await details.count(), 1);
+
+  // Exercise a skill shortcut when live demo data has a shortage.
+  const gap = page.getByRole('group', { name: 'Lọc nhu cầu' }).getByRole('button', { name: 'Thiếu kỹ năng', exact: false });
+  const hasGap = !(/\b0$/.test(await gap.innerText()));
+  if (hasGap) await gap.click();
+  await details.waitFor();
+  for (const width of [1440, 1280, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Staffing overflows at ${width}px`);
+    await page.waitForFunction(() => !document.querySelector('.staffing')?.getAnimations({ subtree: true }).some(a => a.playState === 'running'));
+    if (role === 'Admin') await page.screenshot({ path: path.join(output, `${role}-${width}-staffing.png`), fullPage: true });
+  }
+
+  const editRequirements = details.getByRole('button', { name: /^(Sửa|Đặt) yêu cầu$/ });
+  await editRequirements.click();
+  const dialog = page.getByRole('dialog', { name: /Yêu cầu kỹ năng/ });
+  await dialog.getByRole('button', { name: 'Thêm yêu cầu', exact: true }).click();
+  await dialog.getByText('Chọn kỹ năng và nhập số người cần.').first().waitFor();
+  const save = dialog.getByRole('button', { name: 'Lưu yêu cầu', exact: true });
+  await save.click({ trial: true });
+  if (role === 'Admin') await page.screenshot({ path: path.join(output, 'Admin-390-requirements.png') });
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await editRequirements.evaluate(node => node === document.activeElement), true, 'Closing the requirements dialog must restore focus to its launcher');
+
+  const find = hasGap ? details.getByRole('link', { name: /Tìm người có kỹ năng/ }).first()
+    : details.getByRole('link', { name: 'Tìm ứng viên cho dự án' });
+  const target = new URL(await find.getAttribute('href'), baseUrl);
+  assert.ok(target.searchParams.get('projectId'));
+  if (hasGap) assert.ok(target.searchParams.get('skillId'));
+  await find.click();
+  await page.waitForURL(target.href);
+  await page.getByRole('button', { name: 'Xem gợi ý' }).click();
+  await settle(page);
+  assert.equal(await page.getByText('Chưa có kết quả gợi ý').count(), 0, 'The selected project must be searchable');
+  assert.equal(await page.getByText('Không tải được danh sách gợi ý').count(), 0);
+  if (hasGap) {
+    const requests = await page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name));
+    assert.ok(requests.some(request => new URL(request).searchParams.getAll('requiredSkillIds').includes(target.searchParams.get('skillId'))), 'The selected skill must reach the candidate query');
+  }
+}
+
 async function main() {
   const accounts = JSON.parse(process.env.HRMS_BROWSER_ACCOUNTS || '[]');
   for (const role of Object.keys(routes)) assert.ok(accounts.some(account => account.role === role && account.userName && account.password), `Missing external ${role} account`);
@@ -272,12 +342,13 @@ async function main() {
       }
       await checkMotionAndKeyboard(page, baseUrl, account.role);
       await checkForms(page, baseUrl, account.role);
+      await checkProjectStaffing(page, baseUrl, account.role);
       await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
       await page.getByRole('button', { name: 'Đăng nhập', exact: true }).waitFor();
       assert.equal(await page.evaluate(() => localStorage.getItem('hrms.token')), null);
       assert.deepEqual(failures, [], `${account.role}: browser/API/asset regression`);
       await context.close();
-      console.log(`${account.role}: route/layout, real-data counters, motion/reduced-motion, keyboard, form boundaries and logout passed`);
+      console.log(`${account.role}: route/layout, real-data counters, motion/reduced-motion, keyboard, form boundaries, project staffing and logout passed`);
     }
     await checkOverviewStates(browser, baseUrl, accounts.find(account => account.role === 'Admin'));
     fs.writeFileSync(path.join(output, 'results.json'), JSON.stringify({ baseUrl, checks: results.length, results }, null, 2));

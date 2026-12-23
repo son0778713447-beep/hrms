@@ -18,6 +18,7 @@ function finish() { act(() => { const pending = [...frames.values()]; frames.cle
 it("exposes the final value immediately to assistive technology while the visual counter settles", () => {
   const { container } = render(<AnimatedNumber value={68.5} decimals={1} />);
   expect(screen.getByText("68,5", { selector: ".sr-only" })).toBeTruthy();
+  expect(container.querySelector('[aria-hidden="true"]')?.textContent).toBe("0,0");
   finish();
   expect(container.querySelector('[aria-hidden="true"]')?.textContent).toBe("68,5");
 });

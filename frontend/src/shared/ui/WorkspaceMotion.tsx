@@ -1,11 +1,11 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useReducedMotion } from "./useReducedMotion";
 import "../styles/motion.css";
 
 export function WorkspaceMotion({ children, motionKey }: { children: ReactNode; motionKey: string }) {
   const root = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = root.current;
     if (!element || reduced || !element.animate) return;
     const animations = new Map<Element, Animation>();
@@ -17,7 +17,7 @@ export function WorkspaceMotion({ children, motionKey }: { children: ReactNode; 
       animations.set(node, animation);
       void animation.finished.then(() => { if (animations.get(node) === animation) animations.delete(node); }).catch(() => {});
     }
-    play(element, [{ opacity: 0, transform: "translateY(18px) scale(.985)" }, { opacity: 1, transform: "none" }], 600);
+    play(element, [{ opacity: .7, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], 220);
     function scan() {
       if (!element) return;
       for (const [node, animation] of animations) {
@@ -28,7 +28,7 @@ export function WorkspaceMotion({ children, motionKey }: { children: ReactNode; 
         const signature = node.getAttribute("data-row-key") ?? "";
         if (seen.get(node) === signature) return;
         seen.set(node, signature);
-        play(node, [{ opacity: 0, transform: "translateX(28px) translateY(8px)" }, { opacity: 1, transform: "none" }], 650, Math.min(i, 7) * 65);
+        play(node, [{ opacity: .65 }, { opacity: 1 }], 160, Math.min(i, 5) * 12);
       });
     }
     scan();

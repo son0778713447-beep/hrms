@@ -1,0 +1,17 @@
+.skill-form p, .skill-empty { color: #50677e; line-height: 1.65; font-size: 14px; }
+.skill-empty { padding: 20px; margin: 16px 0; background: #f2f7fc; border-radius: 8px; }
+.skill-form fieldset { min-width: 0; border: 0; padding: 16px 0 10px; margin: 14px 0; border-top: 1px solid var(--color-border); }
+.skill-fields { display: grid; grid-template-columns: minmax(0, 2fr) 96px 166px 120px; gap: 14px; }
+.skill-fields .ant-form-item { margin-bottom: 0; min-width: 0; }
+.skill-fields .ant-input-number { width: 100%; }
+.skill-fields .ant-form-item-label label { font-size: 14px; font-weight: 500; }
+.skill-summary,.skill-save { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.skill-summary { font-size: 14px; background: #f0f7ff; padding: 4px 6px 4px 12px; border-radius: 8px; color: #184c81; }
+.skill-summary span { flex: 1; overflow-wrap: anywhere; }
+.skill-help { margin: 16px 0; }
+.skill-save { position: sticky; bottom: 0; z-index: 2; border-top: 1px solid var(--color-border); padding: 14px 0 2px; background: white; }
+@media(max-width: 720px) {
+  .skill-fields { grid-template-columns: minmax(0,1fr) 112px; gap: 12px; }
+  .skill-save { font-size: 14px; }
+}
+@media(max-width: 365px) { .skill-fields { grid-template-columns: 1fr; } }
