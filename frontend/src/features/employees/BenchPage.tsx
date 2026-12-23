@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, DatePicker, InputNumber, Select, Space, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { Link } from "react-router-dom";
+import { WorkspaceLink as Link } from "@/shared/ui/WorkspaceMotion";
 import { http, toApiError } from "@/shared/http/client";
 import { PageHeader } from "@/shared/ui/PageHeader";
 type BenchSkill = { skillId: string; skillName: string; level: number; years: number };

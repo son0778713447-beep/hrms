@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { Alert, Button, Checkbox, Space, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { Link } from "react-router-dom";
+import { WorkspaceLink as Link } from "@/shared/ui/WorkspaceMotion";
 import { http, toApiError } from "@/shared/http/client";
 import { PageHeader } from "@/shared/ui/PageHeader";
 

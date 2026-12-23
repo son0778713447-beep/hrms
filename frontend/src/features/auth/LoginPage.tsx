@@ -2,6 +2,9 @@ import { useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { toApiError } from "@/shared/http/client";
+import { Brand, FlowLines } from "@/shared/ui/Brand";
+import { Icon } from "@/shared/ui/Icon";
+import { AuthNotice } from "./AuthNotice";
 import "./LoginPage.css";
 
 type FieldErrors = { userName?: string; password?: string };
@@ -11,13 +14,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ title: string; detail: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   function clearFieldError(field: keyof FieldErrors) {
+    setError(null);
     setFieldErrors(prev => prev[field] ? { ...prev, [field]: undefined } : prev);
   }
 
@@ -44,7 +48,12 @@ export default function LoginPage() {
           && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
       });
     } catch (err) {
-      setError(toApiError(err).detail ?? "Tên đăng nhập hoặc mật khẩu không đúng.");
+      const response = toApiError(err);
+      const status = (err as { response?: { status: number } })?.response?.status ?? response.status;
+      setError(status === 401 || response.title === "INVALID_CREDENTIALS"
+        ? { title: "Đăng nhập không thành công", detail: "Tên đăng nhập hoặc mật khẩu không đúng. Vui lòng thử lại." }
+        : status ? { title: "Chưa thể đăng nhập", detail: "Dịch vụ tạm thời không khả dụng. Vui lòng thử lại sau." }
+        : { title: "Không kết nối được máy chủ", detail: "Kiểm tra kết nối mạng rồi thử lại sau." });
       setBusy(false);
     }
   }
@@ -52,25 +61,30 @@ export default function LoginPage() {
   return <main className="login">
     <section className="login__card" aria-label="Đăng nhập HRMS">
       <aside className="login__brand" aria-labelledby="login-welcome">
-        <div className="login__wordmark" aria-label="HRMS">
-          <span className="login__mark" aria-hidden="true"><i /><i /></span>
-          <span>hrms.</span>
+        <Brand />
+        <div className="login__art" aria-hidden="true">
+          <FlowLines />
+          <div className="login__connections">
+            <span><Icon name="people" size={24} /></span>
+            <span><Icon name="folder" size={26} /></span>
+            <span><Icon name="chart" size={23} /></span>
+          </div>
         </div>
-        <div className="login__orbit" aria-hidden="true" />
         <div className="login__hero">
-          <h2 id="login-welcome">Mỗi kết nối.<br />Một cơ hội mới.</h2>
-          <p>Một không gian cho con người,<br />nguồn lực và những kế hoạch phía trước.</p>
+          <h2 id="login-welcome">Đúng người.<br /><span>Đúng dự án.</span></h2>
+          <p>Theo dõi tải công việc và phân bổ nhân sự cho từng dự án trong cùng một không gian.</p>
         </div>
       </aside>
       <div className="login__panel">
         <header className="login__head">
-          <h1>Bắt đầu ngày mới.</h1>
-          <p>Đăng nhập để vào không gian làm việc.</p>
+          <h1>Chào mừng trở lại</h1>
+          <p>Đăng nhập vào không gian làm việc của bạn.</p>
         </header>
         <form className="login__form" onSubmit={onSubmit} aria-busy={busy}>
           <div className="login__field">
             <label htmlFor="login-userName">Tên đăng nhập</label>
             <div className="login__control">
+              <Icon name="user" size={19} />
               <input id="login-userName" name="userName" type="text" value={userName}
                 onChange={e => { setUserName(e.target.value); clearFieldError("userName"); }}
                 placeholder="Nhập tên đăng nhập" autoComplete="username" autoFocus
@@ -82,6 +96,7 @@ export default function LoginPage() {
           <div className="login__field">
             <label htmlFor="login-password">Mật khẩu</label>
             <div className="login__control login__control--password">
+              <Icon name="lock" size={19} />
               <input id="login-password" name="password" type={showPassword ? "text" : "password"} value={password}
                 onChange={e => { setPassword(e.target.value); clearFieldError("password"); }}
                 placeholder="Nhập mật khẩu" autoComplete="current-password"
@@ -98,14 +113,14 @@ export default function LoginPage() {
             </div>
             {fieldErrors.password && <p className="login__field-error" id="login-password-error">{fieldErrors.password}</p>}
           </div>
-          {error && <div className="login__error" role="alert">{error}</div>}
           <button type="submit" className="login__submit" disabled={busy}>
             {busy && <span className="login__spinner" aria-hidden="true" />}
-            <span>Đăng nhập</span><span aria-hidden="true">→</span>
+            <span>Đăng nhập</span>{!busy && <Icon name="arrow" size={19} />}
           </button>
         </form>
         <p className="login__foot">Quên mật khẩu? <strong>Liên hệ quản trị viên.</strong></p>
       </div>
     </section>
+    {error && <AuthNotice error title={error.title} detail={error.detail} dismiss={() => setError(null)} />}
   </main>;
 }

@@ -1,10 +1,10 @@
-/* Match the selected Azure reference; content grows before Somee's credit. */
+/* Keep the hosting credit in normal flow after the form. */
 .login {
   min-height: 100svh;
   display: grid;
   place-items: center;
   padding: 40px 22px 96px;
-  background: #edf7fb;
+  background: var(--color-bg);
   color: var(--color-text);
 }
 .login__card {
@@ -15,7 +15,7 @@
   border-radius: 20px;
   overflow: hidden;
   background: #fff;
-  box-shadow: 0 30px 100px #245c7d1a;
+  box-shadow: 0 24px 76px #17364d16, 0 2px 6px #17364d0a;
   animation: login-surface-enter .65s cubic-bezier(.22,1,.36,1) both;
   view-transition-name: login-card;
 }
@@ -30,52 +30,58 @@
   padding: 45px;
   overflow: hidden;
   color: #fff;
-  background: linear-gradient(145deg, #087ffd, #174fb5);
+  background: radial-gradient(ellipse at 45% 40%, #154453 0%, transparent 58%), var(--color-navy);
 }
-.login__wordmark { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; font-size: 28px; font-weight: 700; letter-spacing: -1px; }
-.login__mark { display: flex; gap: 4px; transform: skew(-23deg); padding: 0 3px; }
-.login__mark i { display: block; width: 12px; height: 25px; border-radius: 2px; background: #fff; }
-.login__mark i:last-child { transform: translateY(7px); }
+.login__art { position: absolute; inset: 100px 0 auto; height: 240px; pointer-events: none; }
+.login__art .trio-lines { width: 100%; height: 100%; color: #3ad7c9; }
+.login__connections { position: absolute; inset: 0; }
+.login__connections span { position: absolute; display: grid; place-items: center; width: 50px; height: 50px; color: #aafaf2; border-radius: 16px; background: #164655; box-shadow: 0 8px 20px #0b253a3d; border: 1px solid #62d0c472; animation: tf-drift 5s ease-in-out infinite alternate; }
+.login__connections span:first-child { left: 12%; top: 42%; transform: rotate(-7deg); }
+.login__connections span:nth-child(2) { left: 43%; top: 19%; width: 58px; height: 58px; background: #3ed7c5; border-color: #8df3e5; color: #0b3a44; animation-delay: -1.6s; }
+.login__connections span:last-child { left: 76%; top: 58%; transform: rotate(8deg); animation-delay: -3s; }
+@keyframes tf-drift { to { translate: 0 -7px; } }
 .login__hero { position: relative; z-index: 1; }
-.login__hero h2 { margin: 0; font-size: 34px; font-weight: 550; line-height: 1.5; letter-spacing: -1px; color: #fff; }
-.login__hero p { margin: 20px 0 0; font-size: 14px; line-height: 1.9; color: #d1e7ff; }
-.login__orbit { position: absolute; z-index: 0; top: 100px; left: 60px; width: 360px; height: 360px; border: 1px solid #ffffff24; border-radius: 50%; animation: login-orbit 30s linear infinite; pointer-events: none; }
-.login__orbit::before { content: ""; position: absolute; top: 40px; left: 55px; width: 12px; height: 12px; border-radius: 50%; background: #b9ecff; box-shadow: 0 0 25px #9bdaff; }
-.login__panel { min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 46px 38px; }
+.login__hero h2 { font-size: 38px; font-weight: 600; line-height: 1.3; letter-spacing: -1.3px; color: #fff; }
+.login__hero h2 span { color: #66e4d2; }
+.login__hero p { margin-top: 16px; max-width: 350px; font-size: 14px; line-height: 1.8; color: #c2d3df; }
+.login__panel { min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 46px; }
 .login__head { margin-bottom: 25px; }
-.login__head h1 { margin: 0 0 12px; font-size: 27px; font-weight: 550; line-height: 1.5; letter-spacing: -.7px; }
+.login__head h1 { margin-bottom: 7px; font-size: 28px; font-weight: 700; line-height: 1.4; letter-spacing: -.85px; }
 .login__head p { color: var(--color-muted); font-size: 14px; line-height: 1.9; }
 .login__form { display: flex; flex-direction: column; gap: 20px; }
-.login__field label { display: block; margin-bottom: 9px; color: #4c6680; font-size: 14px; line-height: 1.5; }
+.login__field label { display: block; margin-bottom: 8px; color: #344961; font-size: 13px; font-weight: 600; line-height: 1.5; }
 .login__control { position: relative; }
-.login__control input { display: block; width: 100%; min-height: 48px; padding: 12px 13px; border: 1px solid #dce7f1; border-radius: 8px; background: #fafcfe; color: var(--color-text); font: inherit; font-size: 15px; line-height: 1.5; transition: border-color .2s, box-shadow .2s, background .2s; }
+.login__control > svg { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); color: var(--color-muted); }
+.login__control:focus-within > svg { color: var(--color-primary); }
+.login__control input { display: block; width: 100%; min-height: 48px; padding: 12px 13px 12px 44px; border: 1px solid #d4dee8; border-radius: 10px; background: white; color: var(--color-text); font: inherit; font-size: 14px; line-height: 1.5; transition: border-color .2s, box-shadow .2s, background .2s; }
 .login__control input::placeholder { color: #6b8199; }
-.login__control input:focus { outline: none; border-color: #7fb7fb; background: #fff; box-shadow: 0 0 0 4px #087df512; }
+.login__control input:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 4px #087e7b12; }
 .login__control input[aria-invalid="true"] { border-color: var(--color-danger); background: var(--color-danger-bg); }
 .login__control--password input { padding-right: 50px; }
 .login__toggle { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: 46px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--color-muted); cursor: pointer; }
 .login__toggle:hover { color: var(--color-primary); }
 .login__toggle svg { width: 20px; height: 20px; }
 .login__field-error { margin: 7px 0 0; color: var(--color-danger); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
-.login__error { padding: 11px 13px; border: 1px solid #f1c4c4; border-radius: 8px; background: var(--color-danger-bg); color: var(--color-danger); font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
-.login__submit { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; padding: 12px 16px; border: 1px solid var(--color-primary); border-radius: 8px; background: var(--color-primary); color: #fff; font: inherit; font-size: 15px; line-height: 1.5; cursor: pointer; box-shadow: 0 4px 12px #087df51c; transition: background .2s, box-shadow .2s; }
-.login__submit:hover:not(:disabled) { background: #005fbd; box-shadow: 0 6px 18px #087df52a; }
+.login__submit { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 4px; padding: 12px 16px; border: 1px solid var(--color-primary); border-radius: 10px; background: var(--color-primary); color: #fff; font: 600 15px/1.5 var(--font-sans); cursor: pointer; box-shadow: 0 3px 9px #087e7b22; transition: background .2s, box-shadow .2s; }
+.login__submit:hover:not(:disabled) { background: #086966; box-shadow: 0 6px 18px #087e7b28; }
+.login__submit svg { transition: transform .2s ease-out; }
+.login__submit:hover svg { transform: translateX(4px); }
 .login__submit:active, .login__toggle:active { transform: none; }
 .login__submit:disabled { opacity: .72; cursor: wait; }
 .login__submit:focus-visible, .login__toggle:focus-visible { outline: 3px solid #7eb6ff; outline-offset: 3px; }
 .login__spinner { width: 16px; height: 16px; border: 2px solid #ffffff66; border-top-color: #fff; border-radius: 50%; animation: login-spin .7s linear infinite; }
-.login__foot { margin: 22px 0 0; font-size: 12px; color: var(--color-muted); line-height: 1.9; }
+.login__foot { margin: 22px 0 0; text-align: center; font-size: 13px; color: var(--color-muted); line-height: 1.9; }
 .login__foot strong { font-weight: 500; color: #3b5976; }
 
 /* Named snapshots animate only application surfaces, never the provider slot. */
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-old(login-card) { animation: login-surface-leave .25s ease-in both; }
-::view-transition-new(workspace-shell) { animation: login-workspace-enter .65s cubic-bezier(.16,1,.3,1) both; }
+::view-transition-new(workspace-shell):only-child,
+::view-transition-new(tf-page):only-child { animation: login-workspace-enter .65s cubic-bezier(.16,1,.3,1) both; }
 @keyframes login-surface-enter { from { opacity: 0; transform: translateY(20px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes login-surface-leave { to { opacity: 0; transform: translateY(-15px) scale(1.035); } }
 @keyframes login-workspace-enter { from { opacity: 0; transform: translateY(16px) scale(.985); } to { opacity: 1; transform: none; } }
-@keyframes login-orbit { to { transform: rotate(360deg); } }
 @keyframes login-spin { to { transform: rotate(360deg); } }
 @media (max-width: 900px) and (min-width: 761px) {
   .login__brand { padding: 32px; }
@@ -85,12 +91,10 @@
 @media (max-width: 760px) {
   .login { padding: 16px 14px 88px; }
   .login__card { display: block; max-width: 420px; border-radius: 18px; }
-  .login__brand { min-height: 174px; padding: 24px 28px; }
-  .login__wordmark { font-size: 24px; }
-  .login__mark i { width: 10px; height: 21px; }
-  .login__hero h2 { font-size: 23px; line-height: 1.45; margin-top: 19px; letter-spacing: -.5px; }
-  .login__hero p { display: none; }
-  .login__orbit { top: -100px; left: 110px; }
+  .login__brand { min-height: 124px; padding: 20px 24px; }
+  .login__art { inset: 36px 0 auto 0; height: 100px; mask-image: linear-gradient(100deg,transparent,#000 72%); }
+  .login__hero, .login__connections { display: none; }
+  .login__control input { font-size: 16px; }
   .login__panel { padding: 26px 28px; }
   .login__head { margin-bottom: 22px; }
   .login__head h1 { font-size: 25px; margin-bottom: 9px; }

@@ -12,7 +12,7 @@ import {
     message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { Link } from "react-router-dom";
+import { WorkspaceLink as Link } from "@/shared/ui/WorkspaceMotion";
 import { loadSession } from "@/features/auth/session";
 import type { Role } from "@/features/auth/session";
 import { formatNumber } from "@/shared/format/date";

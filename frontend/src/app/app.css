@@ -2,51 +2,63 @@
    Khung va khoi dung chung. Gia tri lay tu tokens.css.
    Tien to .app-shell de thang style antd chen luc chay (xem muc 5.2). */
 
-.app-shell { min-height: 100vh; max-width: 1680px; margin: auto; background: var(--color-surface); view-transition-name: workspace-shell; }
+.app-shell { min-height: 100vh; background: var(--color-bg); view-transition-name: workspace-shell; }
 
 /* ---------- Sidebar ---------- */
 .app-shell .sider {
-  border-right: 1px solid var(--color-border);
+  background: var(--color-navy);
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100dvh;
 }
 .app-shell .sider .ant-layout-sider-children {
   display: flex;
   flex-direction: column;
   height: 100%;
+  overflow: auto;
+  padding: 0 14px 86px;
 }
-
-.brand {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  height: var(--header-height);
-  padding: 0 var(--space-5);
-  border-bottom: 1px solid var(--color-border);
+.sider .trio-brand { min-height: 80px; padding-inline: 10px; }
+.trio-drawer .ant-drawer-container, .trio-drawer .ant-drawer-body, .trio-drawer .ant-drawer-header { background: var(--color-navy); }
+.trio-drawer .ant-drawer-header { border-color: #ffffff17; }
+.trio-drawer .ant-drawer-close { color: white; }
+.trio-drawer .ant-drawer-body { padding: 0 16px 95px; }
+.nav.ant-menu { flex: none; width: 100%; border-inline-end: none; }
+.nav.ant-menu .ant-menu-item-group-title { color: #9db3c7; font-size: 11px; text-transform: uppercase; letter-spacing: 1.25px; padding: 24px 14px 8px; font-weight: 600; }
+.nav.ant-menu .ant-menu-item-group:first-child .ant-menu-item-group-title { padding-top: 14px; }
+.nav.ant-menu .ant-menu-item { width: 100%; margin: 4px 0; padding-inline: 14px !important; height: 45px; line-height: 45px; border-radius: 9px; font-size: 15px; font-weight: 500; }
+.nav.ant-menu .ant-menu-item-selected::before { content: ""; width: 3px; height: 22px; background: #5ee3d1; position: absolute; left: 0; top: calc(50% - 11px); border-radius: 0 3px 3px 0; animation: tf-grow .2s cubic-bezier(.2,.75,.25,1); }
+.nav.ant-menu .ant-menu-item > svg { color: #a3bbce; vertical-align: middle; transition: transform .18s, color .18s; }
+.nav.ant-menu .ant-menu-item:hover > svg { transform: translateY(-1px); color: white; }
+.nav.ant-menu .ant-menu-item-selected > svg { color: #61e4d3; }
+.nav.ant-menu .ant-menu-title-content { margin-inline-start: 13px; }
+.nav-decoration { margin: 0 -14px; position: relative; flex: 1; min-height: 25px; overflow: hidden; }
+.nav-decoration .trio-lines { position: absolute; bottom: 14px; width: 100%; height: 146px; color: #39bcbf; opacity: .45; mask-image: linear-gradient(transparent,#000 45%, transparent); }
+.nav-help { display: flex; align-items: center; padding: 18px 12px 4px; gap: 12px; border: 0; border-top: 1px solid #ffffff1c; font: inherit; font-size: 13px; color: #c4d1df; background: none; cursor: pointer; }
+.nav-help:hover { color: white; }
+.app-shell .ant-layout-sider-collapsed :is(.trio-brand strong, .trio-brand span, .nav-help span, .ant-menu-item-group-title, .trio-lines, .ant-menu-title-content) { display: none; }
+.app-shell .ant-layout-sider-collapsed .trio-brand, .ant-layout-sider-collapsed .nav-help { justify-content: center; padding-inline: 0; }
+.app-shell .ant-layout-sider-collapsed .ant-menu-item-group { margin-top: 20px; }
+.app-shell .ant-layout-sider-collapsed .ant-menu-item { display: flex; justify-content: center; align-items: center; }
+.trio-guide h3 { margin: 20px 0 6px; font-size: 15px; }
+.trio-guide p { color: var(--color-muted); line-height: 1.7; }
+.ant-modal .ant-modal-container { border-radius: 18px; }
+.ant-modal-mask, .ant-drawer-mask { backdrop-filter: blur(4px); }
+@media (prefers-reduced-motion: no-preference) {
+  .ant-modal-root .ant-modal:is(.ant-zoom-appear-active,.ant-zoom-enter-active) {
+    transform-origin: center !important;
+    animation: tf-panel-in .32s cubic-bezier(.2,.85,.25,1.08) both;
+  }
+  .ant-modal-root .ant-modal.ant-zoom-leave-active { animation: tf-panel-out .18s ease-in both; }
+  .ant-drawer .ant-drawer-content-wrapper { transition-timing-function: cubic-bezier(.2,.75,.25,1); }
 }
-.brand strong { font-size: 27px; letter-spacing: -1px; color: var(--color-text); }
-.brand strong span { color: var(--color-primary-2); }
-.workspace-mark { display: flex; gap: 4px; transform: skew(-23deg); margin: -6px 4px 0 10px; }
-.workspace-mark::before,.workspace-mark::after { content: ""; width: 11px; height: 23px; border-radius: 2px; background: var(--color-primary-2); }
-.workspace-mark::after { background: #2755dc; transform: translateY(6px); }
-
-.app-shell .nav {
-  flex: 1 1 auto;
-  overflow-y: auto;
-  border-inline-end: 0;
-  padding: 22px 12px 96px;
-}
-.app-shell .nav .ant-menu-item { margin: 4px 0; height: 46px; line-height: 46px; border-radius: 8px; font-weight: 500; color: #445b74; }
-.app-shell .nav .ant-menu-item-selected { background: #e8f3ff; color: #075dbd; font-weight: 600; box-shadow: inset 3px 0 var(--color-primary-2); }
-.app-shell .nav .nav-admin { margin-top: 28px; }
-.app-shell .nav .ant-menu-item .ant-menu-item-icon { color: #718096; }
-.app-shell .nav .ant-menu-item-selected .ant-menu-item-icon { color: #2259ad; }
-.app-shell .nav .ant-menu-title-content { margin-inline-start: 10px; }
+@keyframes tf-panel-in { from { opacity: .15; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes tf-panel-out { to { opacity: 0; transform: translateY(12px) scale(.97); } }
+.app-shell .topbar .nav-collapse { display: flex; color: var(--color-muted); margin-inline: -8px 6px; }
+.app-shell .topbar nav { padding-left: 8px; }
 .project-tabs { display: flex; gap: clamp(12px, 2vw, 30px); margin-bottom: 26px; border-bottom: 1px solid var(--color-border); }
 .project-tabs a { padding: 0 0 13px; text-align: center; font-size: 15px; font-weight: 500; color: #516782; border-bottom: 2px solid transparent; }
-.project-tabs a.active, .project-tabs a:hover { color: #075dbd; border-color: var(--color-primary-2); }
+.project-tabs a.active, .project-tabs a:hover { color: var(--color-primary); border-color: var(--color-primary-2); }
 .profile-link { display: flex; align-items: center; gap: 10px; color: var(--color-text); border-radius: 8px; }
 .profile-link.active, .topbar__icon.active { color: var(--color-primary); outline: 2px solid var(--color-primary-line); outline-offset: 3px; }
 .identity-avatar { display: inline-grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; }
@@ -83,6 +95,9 @@
 
 /* ---------- Thanh tren ---------- */
 .app-shell .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -114,8 +129,8 @@
 
 /* ---------- Vung noi dung ---------- */
 .app-shell .content {
-  background: var(--color-surface);
-  padding: var(--space-6) var(--space-8) var(--space-10);
+  background: var(--color-bg);
+  padding: var(--space-6) clamp(20px,2.1vw,34px) var(--space-10);
 }
 .content__inner { max-width: var(--content-max); margin: 0 auto; padding-bottom: 80px; }
 
@@ -215,12 +230,18 @@
 .ant-drawer-body article + article { margin-top: 16px; }
 @media (max-width: 991px) {
   .app-shell .sider { display: none; }
+  .app-shell .topbar .nav-collapse { display: none; }
   .app-shell .mobile-nav-toggle { display: inline-flex; }
   .app-shell .content { padding: var(--space-5); }
 }
 @media (max-width: 575px) {
-  .app-shell .content { padding: var(--space-3); }
+  .app-shell .content { padding: 22px 15px 12px; }
   .app-shell .topbar { padding-inline: var(--space-3); }
+  .app-shell .topbar .ant-space { gap: 6px !important; }
+  .app-shell .topbar nav { padding-left: 8px; }
+  .app-shell .topbar .ant-breadcrumb { font-size: 12px; }
+  .app-shell .topbar .ant-breadcrumb ol { flex-wrap: nowrap; }
+  .app-shell .topbar .ant-breadcrumb li:last-child { max-width: 34vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topbar__identity { display: none; }
   .card--pad { padding: var(--space-4); }
   .toolbar > *, .toolbar__search, .toolbar__filter { max-width: 100%; }

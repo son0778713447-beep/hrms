@@ -4,6 +4,7 @@ import { http } from "@/shared/http/client";
 import { clearSession, loadSession, readSession, saveSession } from "./session";
 import type { Session } from "./session";
 import { useQueryClient } from "@tanstack/react-query";
+import { AuthNotice } from "./AuthNotice";
 
 type AuthState = {
   session: Session | null;
@@ -23,21 +24,26 @@ type LoginResponse = {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const cache = useQueryClient();
   const [session, setSession] = useState<Session | null>(() => loadSession());
+  const [notice, setNotice] = useState<"in" | "out" | null>(null);
+  const dismiss = useCallback(() => setNotice(null), []);
 
   // Nem loi ra ngoai de trang dang nhap bat va hien thong diep.
   const login = useCallback(async (userName: string, password: string) => {
+    setNotice(null);
     const res = await http.post<LoginResponse>("/auth/login", { userName, password });
     const next = readSession(res.data.accessToken);
     if (!next) throw new Error("Token tra ve khong doc duoc.");
     cache.clear();
     saveSession(next);
     setSession(next);
+    setNotice("in");
   }, [cache]);
 
   const logout = useCallback(() => {
     clearSession();
     cache.clear();
     setSession(null);
+    setNotice("out");
   }, [cache]);
 
   const value = useMemo(
@@ -45,7 +51,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [session, login, logout]
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>
+    {children}
+    {notice && <AuthNotice key={notice} dismiss={dismiss}
+      title={notice === "in" ? "Đăng nhập thành công" : "Đăng xuất thành công"}
+      detail={notice === "in" ? `Chào mừng ${session?.fullName || "bạn"} đến với TrioFlow.` : "Phiên làm việc của bạn đã kết thúc."} />}
+  </AuthContext.Provider>;
 }
 
 export function useAuth(): AuthState {

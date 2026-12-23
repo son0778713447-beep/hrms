@@ -1,0 +1,105 @@
+// Local Chrome checks for the built SPA. No live credentials, external requests or writes.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const dist = path.resolve(__dirname, '../frontend/dist');
+const output = process.env.HRMS_BROWSER_OUTPUT;
+const origin = 'http://127.0.0.1:48081';
+const dashboard = {
+  calculatedAt: '2026-12-23T08:00:00Z', range: { from: '2026-12-01', to: '2026-12-31' },
+  kpis: { totalEmployees: 12, activeProjects: 2, overloaded: 0, avgUtilization: 75 },
+  loadDistribution: { normal: 10, warning: 2, overload: 0 },
+  byDepartment: [{ departmentName: 'Thiết kế', employees: 12, avgUtilization: 75 }],
+  projectsShortOfPeople: [], topOverloaded: [],
+};
+const account = { sub: 'local', unique_name: 'Nguyễn Minh Anh', role: 'Admin', exp: Math.ceil(Date.now() / 1000) + 600 };
+const accessToken = `fixture.${Buffer.from(JSON.stringify(account)).toString('base64url')}.fixture`;
+const errors = [];
+
+async function fixture(browser, width, height) {
+  const page = await browser.newPage({ viewport: { width, height } });
+  page.setDefaultTimeout(5000);
+  page.on('pageerror', err => errors.push(err.message));
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    if (url.pathname === '/api/auth/login') return route.fulfill({ json: { accessToken } });
+    if (url.pathname === '/api/dashboard/summary') return route.fulfill({ json: dashboard });
+    if (url.pathname === '/api/proj/projects') return route.fulfill({ json: [] });
+    if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 404 });
+    if (route.request().resourceType() === 'document') return route.fulfill({ contentType: 'text/html; charset=utf-8',
+      body: fs.readFileSync(path.join(dist, 'index.html'), 'utf8') + '<center>Provider credit</center>' +
+        '<aside style="position:fixed;inset:auto 0 0;height:65px;background:#333;z-index:2147483647">Provider slot</aside>' });
+    const file = path.resolve(dist, '.' + url.pathname);
+    return file.startsWith(dist + path.sep) && fs.existsSync(file) ? route.fulfill({ path: file }) : route.abort();
+  });
+  await page.addInitScript(() => {
+    const start = document.startViewTransition.bind(document);
+    window.scenes = [];
+    document.startViewTransition = options => {
+      const transition = start(options);
+      window.sceneDone = transition.finished;
+      transition.ready.then(() => window.scenes.push(document.getAnimations().map(a => ({
+        name: a.animationName, pseudo: a.effect.pseudoElement,
+        duration: Math.round(a.effect.getTiming().duration),
+      })).filter(a => a.pseudo || a.name?.includes('transition-group'))), () => window.scenes.push('skipped'));
+      return transition;
+    };
+  });
+  await page.goto(origin + '/login');
+  await page.getByLabel('Tên đăng nhập').fill('local');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('local-only');
+  return page;
+}
+
+const finish = page => page.evaluate(() => window.sceneDone);
+async function navigation(browser) {
+  const page = await fixture(browser, 1440, 1000);
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await page.locator('.dash-grid').waitFor();
+  await finish(page);
+  await page.getByRole('button', { name: 'Đóng thông báo' }).click();
+  const menu = name => page.getByRole('menuitem', { name, exact: true });
+  const go = async (name, to, reduced = false) => {
+    const before = await page.evaluate(() => window.scenes.length);
+    await menu(name).click();
+    await page.waitForURL(origin + to);
+    await finish(page);
+    const scenes = await page.evaluate(() => window.scenes);
+    if (reduced) return assert.equal(scenes.length, before, 'Reduced motion should switch pages directly');
+    assert.equal(scenes.length, before + 1, 'No new page transition after clicking ' + name);
+    const scene = scenes.at(-1);
+    assert.ok(Array.isArray(scene), 'Browser skipped the scene');
+    const durations = ['old(tf-page)', 'new(tf-page)', 'group(tf-selection)'].map(part =>
+      scene.find(a => a.pseudo?.endsWith(part))?.duration);
+    assert.deepEqual(durations, [160, 340, 300], JSON.stringify(scene));
+    assert.ok(!scene.some(a => a.name === 'login-workspace-enter'), 'Login should not replay between pages');
+  };
+  await go('Dự án', '/projects');
+  await go('Tổng quan', '/');
+  await page.getByRole('button', { name: 'Số người' }).click();
+  await page.getByText('12', { exact: true }).first().waitFor();
+  await page.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
+  await page.getByRole('dialog').waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await go('Dự án', '/projects', true);
+  await page.setViewportSize({ width: 390, height: 667 });
+  await page.getByRole('button', { name: 'Mở điều hướng' }).click();
+  await go('Tổng quan', '/', true);
+  await page.locator('.dash-grid').waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.close();
+  console.log('PASS: desktop menu and page snapshots 160/340/300ms, dashboard drawer, mobile and reduced motion');
+}
+
+(async () => {
+  if (output) fs.mkdirSync(output, { recursive: true });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+  try {
+    await navigation(browser);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

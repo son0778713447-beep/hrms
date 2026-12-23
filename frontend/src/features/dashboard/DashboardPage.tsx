@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button, Skeleton } from "antd";
-import { Link } from "react-router-dom";
+import { WorkspaceLink as Link } from "@/shared/ui/WorkspaceMotion";
 import { useAuth } from "@/features/auth/AuthContext";
 import { formatDate, formatNumber } from "@/shared/format/date";
 import { toApiError } from "@/shared/http/client";
@@ -10,6 +10,7 @@ import { Icon, type IconName } from "@/shared/ui/Icon";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { StateBlock } from "@/shared/ui/StateBlock";
 import { fetchDashboard } from "./api";
+import { Attention, DepartmentChart, OverviewActions } from "./ResourcePanels";
 import "./dashboard.css";
 
 function monthRange() {
@@ -18,7 +19,7 @@ function monthRange() {
   return { from: `${prefix}-01`, to: `${prefix}-${new Date(year, month + 1, 0).getDate()}` };
 }
 const RANGE = monthRange();
-const COLORS = ["#087df5", "#173f77", "#11a398", "#b2ceec"];
+const COLORS = ["#16b3a1", "#ffb54c", "#f46b71", "#8281d9"];
 
 export function DashboardPage() {
   const { session } = useAuth();
@@ -56,22 +57,29 @@ export function DashboardPage() {
   ] : [];
 
   return <section className="page dashboard-page">
-    <PageHeader title="Tổng quan" sub={data && !apiError
-      ? `${formatDate(data.range.from)} – ${formatDate(data.range.to)}` : undefined}
-      actions={<Button icon={<Icon name="refresh" />} loading={isFetching} onClick={() => refetch()}>Làm mới</Button>} />
+    <PageHeader title="Tổng quan nguồn lực" sub={data && !apiError
+      ? `${formatDate(data.range.from)} – ${formatDate(data.range.to)} · Cập nhật lúc ${new Date(data.calculatedAt).toLocaleTimeString("vi-VN", {hour:"2-digit", minute:"2-digit"})}` : undefined}
+      actions={<><Button aria-label="Làm mới" title="Làm mới" icon={<Icon name="refresh" />} loading={isFetching} onClick={() => refetch()} />
+        <OverviewActions canCoordinate={canCoordinate} range={RANGE} /></>} />
     {managerOnly && <p className="muted dashboard-scope">Chỉ số liệu trong dự án bạn phụ trách.</p>}
     {isPending ? <div className="card card--pad" role="status" aria-label="Đang tải tổng quan"><Skeleton active title={false} paragraph={{ rows: 8 }} /></div>
       : apiError ? <div className="card"><StateBlock icon="alert" tone="danger" title="Không tải được số liệu" detail={apiError.detail ?? apiError.title} action={<Button onClick={() => refetch()}>Thử lại</Button>} /></div>
       : data ? <>
         <div className="kpi-grid">{kpis.map(kpi => <article className="kpi" key={kpi.label}>
-          <span className="kpi__icon"><Icon name={kpi.icon} size={22} /></span>
+          {kpi.percent ? <svg className="dash-gauge" viewBox="0 0 76 47" data-chart="utilization" role="img" aria-label={`Mức sử dụng nguồn lực ${formatNumber(utilization)}%`}>
+            <path d="M6 39a32 32 0 0 1 64 0" stroke="#e7edf3" />
+            <path data-gauge-fill="true" className="dash-gauge__fill" d="M6 39a32 32 0 0 1 64 0" stroke="var(--color-mint)" pathLength="100" strokeDasharray={`${gauge} 100`} />
+            <g transform={`rotate(${gauge * 1.8 - 90},38,39)`} fill="var(--color-text)"><path d="M38 19 35 39h6Z" /><circle cx="38" cy="39" r="3.5" /></g>
+          </svg> : <span className="kpi__icon"><Icon name={kpi.icon} size={22} /></span>}
           <span className="kpi__label">{kpi.label}</span>
           <strong className="kpi__value"><AnimatedNumber value={kpi.value} decimals={kpi.decimals} />{kpi.percent && <small>%</small>}</strong>
-          <Link className="kpi__link" to={kpi.to}>{kpi.hint} <span aria-hidden="true">→</span></Link>
+          <Link className="kpi__link" aria-label={kpi.hint} title={kpi.hint} to={kpi.to} />
         </article>)}</div>
+        {utilization > 100 && <p className="dashboard-scope">Vượt năng lực khả dụng — cần xem lại phân công.</p>}
         <div className="dash-grid">
+          <DepartmentChart departments={departments} />
           <section className="card dash-card">
-            <header className="dash-card__head"><h2>Cơ cấu đội ngũ</h2><Link to={canCoordinate ? "/employees" : "/reports"}>Xem chi tiết →</Link></header>
+            <header className="dash-card__head"><h2>Cơ cấu nhân sự</h2><Link to={canCoordinate ? "/employees" : "/reports"}>Xem chi tiết →</Link></header>
             {population > 0 ? <div className="dash-composition">
               <div className="dash-donut-wrap">
                 <svg className="dash-donut" viewBox="0 0 120 120" role="img" data-chart="departments" aria-label={`Cơ cấu ${formatNumber(population)} nhân sự theo phòng ban`}>
@@ -89,22 +97,9 @@ export function DashboardPage() {
             </div> : <div className="dash-chart-empty">Chưa có dữ liệu phòng ban</div>}
             {population > 0 && <p className="dash-card__note">Chọn một nhóm để xem tỷ lệ.{groupedCount > 0 && ` “Khác” gồm ${groupedCount} phòng ban còn lại.`}</p>}
           </section>
-          <section className="card dash-card">
-            <header className="dash-card__head"><h2>Tình hình phân bổ</h2><Link to={canCoordinate ? "/allocations" : "/reports"}>Xem chi tiết →</Link></header>
-            <div className="dash-gauge-body">
-              <div className="dash-gauge-wrap">
-                <svg className="dash-gauge" viewBox="0 0 220 120" data-chart="utilization" role="img" aria-label={`Mức sử dụng nguồn lực ${formatNumber(utilization)}%`}>
-                  <path className="dash-chart-track" d="M22 110A88 88 0 0 1 198 110" />
-                  <path data-gauge-fill="true" className="dash-gauge__fill" d="M22 110A88 88 0 0 1 198 110" pathLength="100" strokeDasharray={`${gauge} 100`} />
-                </svg>
-                <div className="dash-gauge-label" aria-hidden="true"><AnimatedNumber value={utilization} decimals={1} /><small>%</small></div>
-              </div>
-              <p>{utilization > 100 ? "Vượt năng lực khả dụng — cần xem lại phân công." : data.kpis.totalEmployees === 0 ? "Chưa có nhân sự trong phạm vi thống kê." : "Tỷ lệ phân công trung bình trong kỳ"}</p>
-            </div>
-            <p className="dash-card__note">Không phải thước đo hiệu suất hay đánh giá cá nhân.</p>
-          </section>
+          <Attention data={data} canCoordinate={canCoordinate} />
         </div>
-        <footer className="dashboard-updated">Cập nhật lúc {new Date(data.calculatedAt).toLocaleString("vi-VN")} · <Link to="/projects">Xem dự án →</Link></footer>
+        <footer className="dashboard-updated">Tải phân công không phải thước đo hiệu suất cá nhân. <Link to="/projects">Xem dự án →</Link></footer>
       </> : null}
   </section>;
 }

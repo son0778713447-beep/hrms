@@ -1,0 +1,26 @@
+.auth-notice {
+  --notice-fg: #087464; --notice-bg: #dcf8f1;
+  display: flex; align-items: flex-start; gap: 13px; position: fixed;
+  z-index: 1100; top: max(20px, env(safe-area-inset-top)); left: 50%;
+  width: min(410px,calc(100vw - 28px)); padding: 16px 14px 16px 17px;
+  transform: translateX(-50%); border-radius: 16px; background: white;
+  color: var(--color-text); border: 1px solid var(--color-border); overflow: hidden;
+  box-shadow: 0 14px 52px #0b263d28, 0 3px 9px #0b263d09;
+  animation: tf-pop .38s cubic-bezier(.2,.85,.24,1.15) both;
+}
+.auth-notice.login__error { --notice-fg: #be3047; --notice-bg: #ffebef; }
+.auth-notice__symbol { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--notice-bg); color: var(--notice-fg); flex: none; }
+.auth-notice__symbol path[pathLength] { stroke-dasharray: 1; animation: tf-check .35s .18s ease-out both; }
+.auth-notice strong { display: block; font-size: 15px; font-weight: 600; line-height: 1.45; }
+.auth-notice p { font-size: 13px; margin-top: 4px; line-height: 1.55; color: var(--color-muted); overflow-wrap: anywhere; }
+.auth-notice button { display: grid; place-items: center; margin: -5px -3px 0 auto; width: 32px; height: 32px; flex: none; background: none; color: var(--color-muted); border: 0; border-radius: 8px; cursor: pointer; }
+.auth-notice button:hover { background: var(--color-bg); }
+.auth-notice:not(.login__error)::after { position: absolute; inset: auto 0 0; height: 3px; background: #1eb5a2; transform-origin: left; content: ""; animation: tf-countdown 3.4s linear both; }
+.auth-notice.leaving { animation: tf-dismiss .18s ease-in both; }
+@keyframes tf-pop { from { opacity: 0; transform: translate(-50%, -20px) scale(.96); } }
+@keyframes tf-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes tf-countdown { to { transform: scaleX(0); } }
+@keyframes tf-dismiss { to { opacity: 0; transform: translate(-50%, -10px); } }
+@media (prefers-reduced-motion: reduce) {
+  .auth-notice, .auth-notice.leaving, .auth-notice::after, .auth-notice__symbol path { animation: none !important; }
+}

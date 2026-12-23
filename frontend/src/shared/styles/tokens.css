@@ -5,22 +5,24 @@
 
 :root {
   /* Nen va duong ke */
-  --color-bg:          #e7f3f8;
+  --color-bg:          #f3f6fa;
+  --color-navy:        #10273b;
+  --color-mint:        #16b3a1;
   --color-surface:     #ffffff;
   --color-surface-2:   #fafbfd;
   --color-border:      #dde3ea;
   --color-border-soft: #eef1f5;
 
   /* Mau nhan */
-  --color-primary:      #076bd1;
-  --color-primary-2:    #087df5;
-  --color-primary-soft: #ecf6ff;
-  --color-primary-line: #c8e2fa;
-  --color-accent:       #087df5;
+  --color-primary:      #087e7b;
+  --color-primary-2:    #0c968e;
+  --color-primary-soft: #e9f8f5;
+  --color-primary-line: #bfe5df;
+  --color-accent:       #087e7b;
 
   /* Chu */
-  --color-text:  #20344d;
-  --color-muted: #5e738b;
+  --color-text:  #14283e;
+  --color-muted: #5d7085;
 
   /* Ngu nghia */
   --color-ok:        #276749;
@@ -82,3 +84,9 @@ body {
 }
 
 h1, h2, h3, p { margin: 0; }
+
+.trio-brand { display: flex; align-items: center; gap: 9px; color: #fff; line-height: 1.25; }
+.trio-brand strong { font-size: 23px; font-weight: 700; letter-spacing: -.85px; }
+.trio-brand span { font-size: 10px; padding: 3px 5px; border-radius: 5px; border: 1px solid #91e9dc42; letter-spacing: .4px; font-weight: 600; color: #9fe6dc; }
+.trio-brand img { flex-shrink: 0; }
+.trio-lines { display: block; pointer-events: none; }

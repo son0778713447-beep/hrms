@@ -1,6 +1,14 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from "react";
+import { Link, type LinkProps } from "react-router-dom";
 import { useReducedMotion } from "./useReducedMotion";
 import "../styles/motion.css";
+
+const TransitionEnabled = createContext(false);
+
+// One motion preference subscription per workspace, including links inside tables and portals.
+export function WorkspaceLink(props: LinkProps) {
+  return <Link viewTransition={useContext(TransitionEnabled)} {...props} />;
+}
 
 export function WorkspaceMotion({ children, motionKey }: { children: ReactNode; motionKey: string }) {
   const root = useRef<HTMLDivElement>(null);
@@ -10,14 +18,18 @@ export function WorkspaceMotion({ children, motionKey }: { children: ReactNode; 
     if (!element || reduced || !element.animate) return;
     const animations = new Map<Element, Animation>();
     const seen = new WeakMap<Element, string>();
-    const easing = "cubic-bezier(.16,1,.3,1)";
+    const easing = "cubic-bezier(.2,.75,.25,1)";
     function play(node: Element, frames: Keyframe[], duration: number, delay = 0) {
       animations.get(node)?.cancel();
       const animation = node.animate(frames, { duration, delay, easing, fill: "backwards" });
       animations.set(node, animation);
       void animation.finished.then(() => { if (animations.get(node) === animation) animations.delete(node); }).catch(() => {});
     }
-    play(element, [{ opacity: .7, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], 220);
+    // The router already animates the incoming snapshot. Only play this on direct/fallback entry.
+    if (!document.startViewTransition || !CSS.supports("selector(:active-view-transition)") ||
+        !document.documentElement.matches(":active-view-transition")) {
+      play(element, [{ opacity: .45, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], 300);
+    }
     function scan() {
       if (!element) return;
       for (const [node, animation] of animations) {
@@ -36,5 +48,7 @@ export function WorkspaceMotion({ children, motionKey }: { children: ReactNode; 
     observer.observe(element, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-row-key"] });
     return () => { observer.disconnect(); animations.forEach(animation => animation.cancel()); animations.clear(); };
   }, [motionKey, reduced]);
-  return <div ref={root} className="workspace-motion" data-workspace={motionKey}>{children}</div>;
+  return <TransitionEnabled.Provider value={!reduced && typeof document.startViewTransition === "function"}>
+    <div ref={root} className="workspace-motion" data-workspace={motionKey}>{children}</div>
+  </TransitionEnabled.Provider>;
 }

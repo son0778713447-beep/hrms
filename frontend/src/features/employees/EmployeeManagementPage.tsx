@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Checkbox, Input, Modal, Space, Table, message } from "antd";
 import { Icon } from "@/shared/ui/Icon";
 import { StatusPill } from "@/shared/ui/StatusPill";
-import { Link } from "react-router-dom";
+import { WorkspaceLink as Link } from "@/shared/ui/WorkspaceMotion";
 import { useAuth } from "@/features/auth/AuthContext";
 import { http, toApiError } from "@/shared/http/client";
 import { PageHeader } from "@/shared/ui/PageHeader";

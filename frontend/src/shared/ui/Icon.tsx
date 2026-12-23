@@ -1,9 +1,17 @@
 // Icon ve bang SVG 24x24, net 1.75. Khong them thu vien icon.
 import type { ReactElement } from "react";
 
-export type IconName = "bell" | "search" | "refresh" | "plus" | "alert" | "inbox" | "grid" | "people" | "folder" | "calendar" | "chart" | "user" | "shield" | "spark";
+export type IconName = "bell" | "search" | "refresh" | "plus" | "alert" | "inbox" | "grid" | "people" | "folder" | "calendar" | "chart" | "user" | "shield" | "spark"
+  | "close" | "panel" | "lock" | "menu" | "arrow" | "download" | "help";
 
 const PATH: Record<IconName, ReactElement> = {
+  close: <path d="m6 6 12 12M6 18 18 6" />,
+  panel: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></>,
+  menu: <path d="M3 6h18M3 12h18M3 18h18" />,
+  lock: <><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3" /></>,
+  arrow: <path d="M4 12h15m-6-6 6 6-6 6" />,
+  download: <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />,
+  help: <><circle cx="12" cy="12" r="9.5" /><path d="M9.4 9a2.7 2.7 0 1 1 4.1 2.5c-1 .6-1.5 1-1.5 2M12 17h.01" /></>,
   grid: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
   people: <><circle cx="9" cy="8" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M21 21v-3a6 6 0 0 0-3-5" /></>,
   folder: <path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />,
