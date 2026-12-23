@@ -237,6 +237,9 @@
 .skip-link:focus { top: 8px; }
 .page__actions { flex-wrap: wrap; }
 .ant-modal-body .ant-form { margin-top: 16px; }
+/* Keep application dialogs scrollable above the host's required bottom banner. */
+.ant-modal:not(.ant-modal-confirm) { top: 24px; padding-bottom: 96px; }
+.ant-modal:not(.ant-modal-confirm) .ant-modal-body { max-height: calc(100dvh - 200px); overflow-y: auto; overscroll-behavior: contain; }
 .ant-drawer-body article + article { margin-top: 16px; }
 @media (max-width: 991px) {
   .app-shell .sider { display: none; }
