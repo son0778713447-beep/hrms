@@ -102,25 +102,22 @@ async function authentication(browser, width, height) {
   await page.keyboard.press('Enter');
   await page.locator('.dash-grid').waitFor();
   await finish(page);
-  await centered('Đăng nhập thành công', 'success');
-  await popup.waitFor({ state: 'hidden' });
+  assert.equal(await popup.count(), 0, 'Login should not show a success popup');
   await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
-  await centered('Đăng xuất thành công', 'out');
+  await page.locator('.login__card').waitFor();
   assert.equal(await page.locator('.app-shell').count(), 0);
-  await page.getByRole('button', { name: 'Đóng thông báo' }).click();
-  await popup.waitFor({ state: 'hidden' });
+  assert.equal(await popup.count(), 0, 'Logout should not show a success popup');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.waitForFunction(() => document.querySelector('.login').getAnimations({ subtree: true }).length === 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.close();
-  console.log(`PASS: ${width}x${height} 3D, error and keyboard retry, success, auto-dismiss, logout, reduced motion`);
+  console.log(`PASS: ${width}x${height} 3D, error and keyboard retry, no success popups, logout, reduced motion`);
 }
 async function navigation(browser) {
   const page = await fixture(browser, 1440, 1000);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await page.locator('.dash-grid').waitFor();
   await finish(page);
-  await page.getByRole('button', { name: 'Đóng thông báo' }).click();
   const menu = name => page.getByRole('menuitem', { name, exact: true });
   const go = async (name, to, reduced = false) => {
     const before = await page.evaluate(() => window.scenes.length);

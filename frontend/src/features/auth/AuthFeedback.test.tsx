@@ -25,7 +25,7 @@ function start() {
   fireEvent.click(screen.getByRole("button", { name: "Đăng nhập" }));
 }
 
-it("shows one dismissible rejection, then a fresh success notice after retry and sign-out", async () => {
+it("shows one dismissible rejection, then signs in and out without success popups", async () => {
   const payload = btoa(JSON.stringify({ sub: "test", unique_name: "Test User", role: "Employee", exp: Math.floor(Date.now()/1000) + 3600 }));
   vi.spyOn(http, "post").mockRejectedValueOnce({ response: { status: 401, data: { title: "Đăng nhập không thành công" } } })
     .mockResolvedValueOnce({ data: { accessToken: `fixture.${payload}.fixture` } });
@@ -34,10 +34,13 @@ it("shows one dismissible rejection, then a fresh success notice after retry and
   fireEvent.click(screen.getByRole("button", { name: "Đóng thông báo" }));
   expect(screen.queryByRole("alert")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Đăng nhập" }));
-  await screen.findByText("Đăng nhập thành công");
-  fireEvent.click(await screen.findByRole("button", { name: "Đăng xuất" }));
-  await screen.findByText("Đăng xuất thành công");
+  await screen.findByText("Workspace");
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByText("Đăng nhập thành công")).toBeNull();
+  fireEvent.click(await screen.findByRole("button", { name: "Đăng xuất" }));
+  await screen.findByLabelText("Tên đăng nhập");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByText("Đăng xuất thành công")).toBeNull();
 });
 
 it("distinguishes a connection error from invalid credentials", async () => {
