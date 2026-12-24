@@ -14,7 +14,7 @@ type MenuItem = { key: string; label: string; roles: Role[] };
 const MENU: MenuItem[] = [
   { key: "/", label: "Tổng quan", roles: ["Admin", "ProjectManager", "Employee"] },
   { key: "/employees", label: "Nhân sự", roles: ["Admin", "ProjectManager"] },
-  { key: "/leaves", label: "Nghỉ phép", roles: ["Admin", "ProjectManager"] },
+  { key: "/leaves", label: "Nghỉ phép", roles: ["Admin", "ProjectManager", "Employee"] },
   { key: "/projects", label: "Dự án", roles: ["Admin", "ProjectManager", "Employee"] },
   { key: "/allocations", label: "Phân công", roles: ["Admin", "ProjectManager"] },
   { key: "/reports", label: "Báo cáo", roles: ["Admin", "ProjectManager", "Employee"] },

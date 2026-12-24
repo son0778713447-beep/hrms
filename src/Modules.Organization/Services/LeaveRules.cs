@@ -69,4 +69,14 @@ public static class LeaveRules
             ? null
             : new("LEAVE_NOT_PENDING",
                 "Chi duyet hoac tu choi don dang cho duyet.", 409);
+
+    /// <summary>
+    /// Nhan vien chi duoc sua hoac huy don cua chinh minh khi don con cho duyet.
+    /// Don da duoc duyet hoac da bi tu choi thi chi quan ly moi thay doi duoc.
+    /// </summary>
+    public static LeaveError? CheckEmployeeEdit(string status)
+        => status == Pending
+            ? null
+            : new("LEAVE_NOT_PENDING",
+                "Chi sua hoac huy duoc don dang cho duyet.", 409);
 }

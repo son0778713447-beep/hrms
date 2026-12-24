@@ -16,8 +16,11 @@ public sealed record LeaveItem(
     string DepartmentName, DateOnly FromDate, DateOnly ToDate, string Status);
 
 /// <summary>
-/// Quan ly don nghi phep: xem, them, sua, xoa, duyet, tu choi.
-/// Admin thay toan bo; PM chi thay nhan vien thuoc du an minh quan ly va chinh minh.
+/// Don nghi phep theo dung luong cua cong ty:
+/// - Nhan vien tu tao don cho chinh minh, xem don cua minh, sua/huy khi con ChoDuyet.
+/// - Quan ly du an duyet/tu choi don cua nhan vien thuoc pham vi minh phu trach va cua chinh minh.
+/// - Admin thay va xu ly toan bo.
+/// Khong ai duyet duoc don cua chinh minh qua endpoint duyet (quyen duyet chi ManagerOrAdmin).
 /// </summary>
 public static class LeaveManagementEndpoints
 {
@@ -25,7 +28,7 @@ public static class LeaveManagementEndpoints
     {
         var g = app.MapGroup("/api/org/leave-requests")
             .WithTags("Organization - Leave")
-            .RequireAuthorization("ManagerOrAdmin");
+            .RequireAuthorization("AnyRole");
 
         g.MapGet(string.Empty, async (
             Guid? employeeId, string? status, DateOnly? from, DateOnly? to,
@@ -66,7 +69,7 @@ public static class LeaveManagementEndpoints
             return Results.Ok(rows);
         })
         .WithName("ListLeaveRequests")
-        .WithSummary("Danh sach don nghi phep trong pham vi");
+        .WithSummary("Danh sach don nghi phep trong pham vi (nhan vien chi thay don cua minh)");
 
         g.MapGet("/{id:guid}", async (
             Guid id, OrgDbContext db, ClaimsPrincipal user, WorkforceAccess access,
@@ -89,10 +92,18 @@ public static class LeaveManagementEndpoints
             var rangeError = LeaveRules.ValidateRange(request.FromDate, request.ToDate);
             if (rangeError is not null) return ToProblem(rangeError);
 
+            var isManager = IsManager(user);
+            if (!isManager)
+            {
+                // Nhan vien chi duoc tao don cho chinh minh; khong tao ho cho nguoi khac.
+                if (WorkforceAccess.EmployeeId(user) is not { } self || request.EmployeeId != self)
+                    return OutOfScope();
+            }
+
             if (!await db.Employees.AsNoTracking().AnyAsync(e => e.Id == request.EmployeeId, ct))
                 return ToProblem(new LeaveError("EMPLOYEE_NOT_FOUND", "Khong tim thay nhan vien.", 404));
 
-            if (!await access.CanReadEmployeeAsync(user, request.EmployeeId, ct))
+            if (isManager && !await access.CanReadEmployeeAsync(user, request.EmployeeId, ct))
                 return OutOfScope();
 
             var existing = await LoadSnapshotsAsync(db, ct);
@@ -115,7 +126,7 @@ public static class LeaveManagementEndpoints
             return Results.Created($"/api/org/leave-requests/{entity.Id}", item);
         })
         .WithName("CreateLeaveRequest")
-        .WithSummary("Tao don nghi phep");
+        .WithSummary("Tao don nghi phep (nhan vien tao cho chinh minh)");
 
         g.MapPut("/{id:guid}", async (
             Guid id, LeaveWriteRequest request, OrgDbContext db, ClaimsPrincipal user,
@@ -123,7 +134,22 @@ public static class LeaveManagementEndpoints
         {
             var entity = await db.LeaveRequests.FirstOrDefaultAsync(l => l.Id == id, ct);
             if (entity is null) return ToProblem(NotFound());
-            if (!await access.CanReadEmployeeAsync(user, entity.EmployeeId, ct)) return OutOfScope();
+
+            var isManager = IsManager(user);
+            if (!isManager)
+            {
+                // Nhan vien chi sua duoc don cua minh va chi khi don con cho duyet.
+                if (WorkforceAccess.EmployeeId(user) is not { } self
+                    || entity.EmployeeId != self
+                    || request.EmployeeId != self)
+                    return OutOfScope();
+                var editError = LeaveRules.CheckEmployeeEdit(entity.Status);
+                if (editError is not null) return ToProblem(editError);
+            }
+            else if (!await access.CanReadEmployeeAsync(user, entity.EmployeeId, ct))
+            {
+                return OutOfScope();
+            }
 
             var rangeError = LeaveRules.ValidateRange(request.FromDate, request.ToDate);
             if (rangeError is not null) return ToProblem(rangeError);
@@ -131,7 +157,7 @@ public static class LeaveManagementEndpoints
             if (!await db.Employees.AsNoTracking().AnyAsync(e => e.Id == request.EmployeeId, ct))
                 return ToProblem(new LeaveError("EMPLOYEE_NOT_FOUND", "Khong tim thay nhan vien.", 404));
 
-            if (request.EmployeeId != entity.EmployeeId
+            if (isManager && request.EmployeeId != entity.EmployeeId
                 && !await access.CanReadEmployeeAsync(user, request.EmployeeId, ct))
                 return OutOfScope();
 
@@ -156,27 +182,45 @@ public static class LeaveManagementEndpoints
         {
             var entity = await db.LeaveRequests.FirstOrDefaultAsync(l => l.Id == id, ct);
             if (entity is null) return ToProblem(NotFound());
-            if (!await access.CanReadEmployeeAsync(user, entity.EmployeeId, ct)) return OutOfScope();
+
+            var isManager = IsManager(user);
+            if (!isManager)
+            {
+                // Nhan vien chi huy duoc don cua minh va chi khi don con cho duyet.
+                if (WorkforceAccess.EmployeeId(user) is not { } self || entity.EmployeeId != self)
+                    return OutOfScope();
+                var editError = LeaveRules.CheckEmployeeEdit(entity.Status);
+                if (editError is not null) return ToProblem(editError);
+            }
+            else if (!await access.CanReadEmployeeAsync(user, entity.EmployeeId, ct))
+            {
+                return OutOfScope();
+            }
 
             db.LeaveRequests.Remove(entity);
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
         })
         .WithName("DeleteLeaveRequest")
-        .WithSummary("Xoa don nghi phep");
+        .WithSummary("Xoa hoac huy don nghi phep");
 
         g.MapPost("/{id:guid}/approve", async (
             Guid id, OrgDbContext db, ClaimsPrincipal user, WorkforceAccess access,
             CancellationToken ct) => await DecideAsync(id, LeaveRules.Approved, db, user, access, ct))
+        .RequireAuthorization("ManagerOrAdmin")
         .WithName("ApproveLeaveRequest")
         .WithSummary("Duyet don nghi phep");
 
         g.MapPost("/{id:guid}/reject", async (
             Guid id, OrgDbContext db, ClaimsPrincipal user, WorkforceAccess access,
             CancellationToken ct) => await DecideAsync(id, LeaveRules.Rejected, db, user, access, ct))
+        .RequireAuthorization("ManagerOrAdmin")
         .WithName("RejectLeaveRequest")
         .WithSummary("Tu choi don nghi phep");
     }
+
+    private static bool IsManager(ClaimsPrincipal user)
+        => user.IsInRole("Admin") || user.IsInRole("ProjectManager");
 
     private static async Task<IResult> DecideAsync(
         Guid id, string newStatus, OrgDbContext db, ClaimsPrincipal user,
@@ -185,6 +229,12 @@ public static class LeaveManagementEndpoints
         var entity = await db.LeaveRequests.FirstOrDefaultAsync(l => l.Id == id, ct);
         if (entity is null) return ToProblem(NotFound());
         if (!await access.CanReadEmployeeAsync(user, entity.EmployeeId, ct)) return OutOfScope();
+
+        // Quan ly khong tu duyet don cua chinh minh; chuyen len Admin.
+        // Admin la cap cao nhat nen duoc phep xu ly don cua minh.
+        if (!user.IsInRole("Admin") && WorkforceAccess.EmployeeId(user) == entity.EmployeeId)
+            return ToProblem(new LeaveError("SELF_APPROVAL",
+                "Khong the tu duyet hoac tu choi don cua chinh minh.", 403));
 
         var decisionError = LeaveRules.CheckDecision(
             new LeaveSnapshot(entity.Id, entity.EmployeeId, entity.FromDate, entity.ToDate, entity.Status));

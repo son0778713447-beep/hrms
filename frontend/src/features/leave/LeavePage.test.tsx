@@ -7,6 +7,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import { LeavePage } from "./LeavePage";
 import { approveLeave, fetchLeaves } from "./api";
 
+const auth = vi.hoisted(() => ({
+    session: { roles: ["Admin"] as string[], employeeId: null as string | null },
+}));
+vi.mock("@/features/auth/AuthContext", () => ({ useAuth: () => ({ session: auth.session }) }));
+
 vi.mock("antd", async importOriginal => {
     const actual = await importOriginal<typeof import("antd")>();
     return { ...actual, message: { ...actual.message, success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } };
@@ -77,6 +82,7 @@ function mount() {
 afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    auth.session = { roles: ["Admin"], employeeId: null };
 });
 
 it("lists leave requests and filters without Vietnamese diacritics", async () => {
@@ -104,7 +110,18 @@ it("approves a pending request through the approve endpoint", async () => {
 it("opens the create dialog with employee selector", async () => {
     vi.mocked(fetchLeaves).mockResolvedValue(rows);
     mount();
-    fireEvent.click(await screen.findByRole("button", { name: /Thêm đơn nghỉ/ }));
-    expect(await screen.findByText("Thêm đơn nghỉ phép")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: /Tạo đơn hộ/ }));
+    expect(await screen.findByText("Tạo đơn nghỉ hộ nhân viên")).toBeTruthy();
     expect(screen.getByText("Khoảng nghỉ")).toBeTruthy();
+});
+
+it("gives an Employee their own leave page without approval controls", async () => {
+    auth.session = { roles: ["Employee"], employeeId: "22222222-2222-2222-2222-222222222202" };
+    vi.mocked(fetchLeaves).mockResolvedValue(rows);
+    mount();
+    expect(await screen.findByText("Nghỉ phép của tôi")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Xin nghỉ phép/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Duyệt$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Tạo đơn hộ/ })).toBeNull();
+    expect(screen.queryByText("Lê Hoàng Quân")).toBeNull();
 });

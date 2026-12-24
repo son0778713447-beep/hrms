@@ -89,6 +89,14 @@ public class LeaveRulesTests
     }
 
     [Fact]
+    public void CheckEmployeeEdit_chi_don_cho_duyet_moi_sua_hoac_huy()
+    {
+        Assert.Null(LeaveRules.CheckEmployeeEdit(LeaveRules.Pending));
+        Assert.Equal("LEAVE_NOT_PENDING", LeaveRules.CheckEmployeeEdit(LeaveRules.Approved)!.Code);
+        Assert.Equal("LEAVE_NOT_PENDING", LeaveRules.CheckEmployeeEdit(LeaveRules.Rejected)!.Code);
+    }
+
+    [Fact]
     public void CheckDecision_chi_don_cho_duyet_moi_duyet()
     {
         var pending = L(Guid.NewGuid(), EmpA, Dec10, Dec12, LeaveRules.Pending);

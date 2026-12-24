@@ -31,7 +31,7 @@ it.each([
   auth.roles = roles;
   render(<MemoryRouter initialEntries={["/projects"]}><Routes><Route element={<AppLayout />}><Route path="*" element={<p>Content</p>} /></Route></Routes></MemoryRouter>);
   expect(Boolean(screen.queryByRole("menuitem", { name: "Nhân sự" }))).toBe(people);
-  expect(Boolean(screen.queryByRole("menuitem", { name: "Nghỉ phép" }))).toBe(people);
+  expect(Boolean(screen.queryByRole("menuitem", { name: "Nghỉ phép" }))).toBe(true);
   expect(Boolean(screen.queryByRole("menuitem", { name: "Người dùng" }))).toBe(users);
   expect(screen.getByRole("menuitem", { name: "Dự án" })).toBeTruthy();
   expect(screen.getByRole("menuitem", { name: "Báo cáo" })).toBeTruthy();

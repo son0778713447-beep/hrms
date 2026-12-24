@@ -35,6 +35,8 @@ import {
 import type { LeaveItem, LeaveStatus, LeaveWriteBody } from "./api";
 import { fetchEmployeeOptions } from "@/features/users/api";
 import type { EmployeeOption } from "@/features/users/api";
+import { useAuth } from "@/features/auth/AuthContext";
+import { MyLeavePage } from "./MyLeavePage";
 
 type LeaveFormValues = {
     employeeId: string;
@@ -50,6 +52,7 @@ const ERROR_TEXT: Record<string, string> = {
     LEAVE_NOT_FOUND: "Không tìm thấy đơn nghỉ phép.",
     EMPLOYEE_NOT_FOUND: "Không tìm thấy nhân viên.",
     OUT_OF_SCOPE: "Nhân viên này nằm ngoài phạm vi quản lý của bạn.",
+    SELF_APPROVAL: "Không thể tự duyệt đơn của chính mình. Chuyển quản trị viên duyệt.",
 };
 
 function describeError(e: unknown): string {
@@ -68,6 +71,15 @@ function dayCount(fromIso: string, toIso: string): number {
 }
 
 export function LeavePage() {
+    const { session } = useAuth();
+    const canManage =
+        session?.roles.includes("Admin") ||
+        session?.roles.includes("ProjectManager");
+    if (!canManage) return <MyLeavePage />;
+    return <LeaveManagementPage />;
+}
+
+function LeaveManagementPage() {
     const queryClient = useQueryClient();
     const [keyword, setKeyword] = useState("");
     const [status, setStatus] = useState<LeaveStatus | undefined>(undefined);
@@ -263,13 +275,13 @@ export function LeavePage() {
         <section className="page">
             {modalContext}
             <PageHeader
-                title="Quản lý nghỉ phép"
+                title="Duyệt nghỉ phép"
                 sub={
                     query.isPending
                         ? "Đang tải…"
                         : apiError
                             ? undefined
-                            : `${rows.length} đơn nghỉ`
+                            : `${rows.length} đơn trong phạm vi quản lý · Nhân viên tự gửi đơn ở mục “Nghỉ phép của tôi”`
                 }
                 actions={
                     <Button
@@ -277,7 +289,7 @@ export function LeavePage() {
                         icon={<Icon name="plus" />}
                         onClick={openCreate}
                     >
-                        Thêm đơn nghỉ
+                        Tạo đơn hộ
                     </Button>
                 }
             />
@@ -337,7 +349,7 @@ export function LeavePage() {
                                     }
                                     detail={
                                         (query.data?.length ?? 0) === 0
-                                            ? "Bấm “Thêm đơn nghỉ” để tạo đơn đầu tiên."
+                                            ? "Bấm “Tạo đơn hộ” để tạo đơn đầu tiên."
                                             : "Thử từ khóa khác hoặc xóa bộ lọc trạng thái."
                                     }
                                     action={
@@ -361,7 +373,7 @@ export function LeavePage() {
             )}
 
             <Modal
-                title={editing ? "Sửa đơn nghỉ phép" : "Thêm đơn nghỉ phép"}
+                title={editing ? "Sửa đơn nghỉ phép" : "Tạo đơn nghỉ hộ nhân viên"}
                 open={open}
                 onCancel={() => {
                     if (!submitting) setOpen(false);
@@ -388,6 +400,7 @@ export function LeavePage() {
                             optionFilterProp="label"
                             loading={employeesQuery.isPending}
                             placeholder="Chọn nhân viên"
+                            disabled={editing !== null}
                             options={employeeOptions.map((e) => ({
                                 value: e.id,
                                 label: `${e.code} - ${e.fullName} (${e.departmentName})`,
