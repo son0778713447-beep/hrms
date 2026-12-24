@@ -11,6 +11,7 @@ import { formatDate, formatNumber } from "@/shared/format/date";
 import { Icon } from "@/shared/ui/Icon";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { StateBlock } from "@/shared/ui/StateBlock";
+import { matchesSearch } from "@/shared/text/search";
 import { StatusPill } from "@/shared/ui/StatusPill";
 import type { Tone } from "@/shared/ui/StatusPill";
 import { STATUS_LABEL, fetchProjects } from "./api";
@@ -67,14 +68,9 @@ export function ProjectsPage() {
   const filtered = keyword.trim() !== "" || status !== null;
 
   const rows = useMemo(() => {
-    const needle = keyword.trim().toLowerCase();
     return (data ?? []).filter((p) => {
       if (status && p.status !== status) return false;
-      if (!needle) return true;
-      return (
-        p.code.toLowerCase().includes(needle) ||
-        p.name.toLowerCase().includes(needle)
-      );
+      return matchesSearch([p.code, p.name], keyword);
     });
   }, [data, keyword, status]);
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize)));

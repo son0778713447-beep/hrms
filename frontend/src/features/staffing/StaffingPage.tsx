@@ -7,6 +7,7 @@ import { http, toApiError } from "@/shared/http/client";
 import { Icon } from "@/shared/ui/Icon";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { StateBlock } from "@/shared/ui/StateBlock";
+import { matchesSearch } from "@/shared/text/search";
 import { RequirementsDialog } from "@/features/projects/RequirementsDialog";
 import "./staffing.css";
 
@@ -81,7 +82,7 @@ export function StaffingPage() {
     } })).data.projects,
   });
   const projects = query.data ?? [];
-  const matches = projects.filter(p => `${p.projectCode} ${p.projectName}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const matches = projects.filter(p => matchesSearch([`${p.projectCode} ${p.projectName}`], search));
   const rows = matches.filter(filters[filter].matches);
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize)));
   const shown = rows.slice((current - 1) * pageSize, current * pageSize);

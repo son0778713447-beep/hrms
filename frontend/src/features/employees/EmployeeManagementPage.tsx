@@ -8,6 +8,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { http, toApiError } from "@/shared/http/client";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { StateBlock } from "@/shared/ui/StateBlock";
+import { matchesSearch } from "@/shared/text/search";
 import { HistoryDrawer } from "@/shared/ui/HistoryDrawer";
 import { EmployeeEditor } from "./EmployeeEditor";
 import type { EmployeeValues } from "./EmployeeEditor";
@@ -47,7 +48,7 @@ export function EmployeeManagementPage() {
       setSaveError(undefined); setEditor({ id, values: data });
     } catch (error) { message.error(toApiError(error).title); }
   }
-  const rows = (employees.data ?? []).filter(e => (!activeOnly || e.isActive) && `${e.code} ${e.fullName} ${e.departmentName}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
+  const rows = (employees.data ?? []).filter(e => (!activeOnly || e.isActive) && matchesSearch([`${e.code} ${e.fullName}`, e.departmentName], search));
   return <section className="page">
     {modalContext}
     <PageHeader title="Nhân sự" sub="Danh sách nhân viên trong phạm vi được cấp quyền" actions={<Space wrap>

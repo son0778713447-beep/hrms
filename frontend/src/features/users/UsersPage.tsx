@@ -17,6 +17,7 @@ import { loadSession } from "@/features/auth/session";
 import type { Role } from "@/features/auth/session";
 import { formatNumber } from "@/shared/format/date";
 import { toApiError } from "@/shared/http/client";
+import { matchesSearch } from "@/shared/text/search";
 import { Icon } from "@/shared/ui/Icon";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { StateBlock } from "@/shared/ui/StateBlock";
@@ -69,15 +70,7 @@ export function UsersPage() {
     const apiError = isError ? toApiError(error) : null;
 
     const rows = useMemo(() => {
-        const needle = keyword.trim().toLowerCase();
-        return (data ?? []).filter((u) => {
-            if (!needle) return true;
-            return (
-                u.userName.toLowerCase().includes(needle) ||
-                u.fullName.toLowerCase().includes(needle) ||
-                u.email.toLowerCase().includes(needle)
-            );
-        });
+        return (data ?? []).filter((u) => matchesSearch([u.userName, u.fullName, u.email], keyword));
     }, [data, keyword]);
 
     async function run(id: string, action: () => Promise<unknown>, okText: string) {
