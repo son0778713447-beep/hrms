@@ -57,7 +57,7 @@ const server = http.createServer((req, res) => {
         assert.ok(composition.artHeight <= 200, `Mobile login artwork must not bury the form: ${JSON.stringify(composition)}`);
         if (height === 667) assert.ok(composition.submitBottom <= height - 65, `Normal mobile submit must be reachable above the provider slot: ${JSON.stringify(composition)}`);
       }
-      assert.match(composition.artBackground, /rgb\(8, 127, 253\)/, 'Use the selected bright-blue reference artwork, not the old navy marketing page');
+      assert.match(composition.artBackground, /radial-gradient\(.*rgb\(21, 68, 83\).*linear-gradient\(155deg, rgb\(16, 44, 66\), rgb\(10, 32, 52\)/s, 'Use the selected navy 3D TrioFlow artwork, not the old bright-blue panel');
       await submit.hover();
       await page.mouse.down();
       const pressedTransform = await submit.evaluate(node => getComputedStyle(node).transform);
@@ -80,18 +80,32 @@ const server = http.createServer((req, res) => {
       await page.getByLabel('Mật khẩu', { exact: true }).fill('not-an-account-password');
       await submit.click();
       await page.getByRole('alert').waitFor();
-      const errorBounds = await page.evaluate(() => ({
-        formBottom: document.querySelector('.login').getBoundingClientRect().bottom,
-        creditTop: document.querySelector('center').getBoundingClientRect().top,
-        viewport: innerWidth, scrollWidth: document.documentElement.scrollWidth,
-      }));
+      await page.getByRole('dialog').waitFor();
+      const errorBounds = await page.evaluate(() => {
+        const dialog = document.querySelector('dialog.auth-notice');
+        const rect = dialog.getBoundingClientRect();
+        return {
+          formBottom: document.querySelector('.login').getBoundingClientRect().bottom,
+          creditTop: document.querySelector('center').getBoundingClientRect().top,
+          dialogBottom: rect.bottom,
+          dialogTop: rect.top,
+          dialogOpen: dialog.open,
+          viewport: innerWidth,
+          viewportHeight: innerHeight,
+          scrollWidth: document.documentElement.scrollWidth,
+        };
+      });
+      assert.ok(errorBounds.dialogOpen, `Auth notice must open at ${width}x${height}`);
       assert.ok(errorBounds.creditTop >= errorBounds.formBottom - 1, `Provider credit overlaps login error at ${width}x${height}`);
+      assert.ok(errorBounds.dialogBottom <= errorBounds.viewportHeight - 65 + 1, `Auth notice extends beneath provider slot at ${width}x${height}: ${JSON.stringify(errorBounds)}`);
       assert.ok(errorBounds.scrollWidth <= width, `Login error overflows at ${width}x${height}`);
-      await submit.click({ trial: true });
       if (process.env.HRMS_BROWSER_OUTPUT) {
         fs.mkdirSync(process.env.HRMS_BROWSER_OUTPUT, { recursive: true });
         await page.screenshot({ path: path.join(process.env.HRMS_BROWSER_OUTPUT, `login-error-${width}x${height}.png`), fullPage: true });
       }
+      await page.getByRole('button', { name: 'Thử lại', exact: true }).click();
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await submit.click({ trial: true });
       console.log(`Login content/credit separation and clickability passed: ${width}x${height}`);
     }
   } finally {
