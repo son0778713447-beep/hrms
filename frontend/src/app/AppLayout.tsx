@@ -14,6 +14,7 @@ type MenuItem = { key: string; label: string; roles: Role[] };
 const MENU: MenuItem[] = [
   { key: "/", label: "Tổng quan", roles: ["Admin", "ProjectManager", "Employee"] },
   { key: "/employees", label: "Nhân sự", roles: ["Admin", "ProjectManager"] },
+  { key: "/leaves", label: "Nghỉ phép", roles: ["Admin", "ProjectManager"] },
   { key: "/projects", label: "Dự án", roles: ["Admin", "ProjectManager", "Employee"] },
   { key: "/allocations", label: "Phân công", roles: ["Admin", "ProjectManager"] },
   { key: "/reports", label: "Báo cáo", roles: ["Admin", "ProjectManager", "Employee"] },
@@ -31,7 +32,7 @@ const ROLE_LABEL: Record<Role, string> = {
 };
 
 const PRIMARY: Record<string, IconName> = {
-  "/": "grid", "/employees": "people", "/projects": "folder", "/allocations": "calendar", "/reports": "chart", "/users": "shield",
+  "/": "grid", "/employees": "people", "/leaves": "inbox", "/projects": "folder", "/allocations": "calendar", "/reports": "chart", "/users": "shield",
 };
 const projectViews = ["/projects", "/staffing", "/suggestions"];
 
@@ -54,7 +55,7 @@ export function AppLayout() {
 
   const visible = MENU.filter(m => m.roles.some(r => roles.includes(r)));
   const groups = [
-    { label: "Không gian làm việc", keys: ["/", "/employees", "/projects"] },
+    { label: "Không gian làm việc", keys: ["/", "/employees", "/leaves", "/projects"] },
     { label: "Điều phối", keys: ["/allocations", "/reports"] },
     { label: "Quản trị", keys: ["/users"] },
   ];

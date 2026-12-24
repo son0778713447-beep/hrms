@@ -13,9 +13,66 @@ public sealed record UserAdminError(string Code, string Message, int StatusCode)
 public static class UserAdminRules
 {
     public const string AdminRole = "Admin";
+    public const string EmployeeRole = "Employee";
+    public const string DefaultPassword = "Hrms@2026";
 
     public static readonly IReadOnlyList<string> ValidRoles =
         ["Admin", "ProjectManager", "Employee"];
+
+    public static string ResolveRole(string? role)
+        => string.IsNullOrWhiteSpace(role) ? EmployeeRole : role.Trim();
+
+    public static string ResolvePassword(string? password)
+        => string.IsNullOrWhiteSpace(password) ? DefaultPassword : password;
+
+    /// <summary>Khop cau hinh Identity: 8+ ky tu, hoa, thuong, so, ky tu dac biet.</summary>
+    public static bool IsStrongPassword(string password)
+        => password.Length >= 8
+           && password.Any(char.IsUpper)
+           && password.Any(char.IsLower)
+           && password.Any(char.IsDigit)
+           && password.Any(c => !char.IsLetterOrDigit(c));
+
+    public static UserAdminError? CheckCreate(string? role, string password)
+    {
+        if (!ValidRoles.Contains(role))
+            return new UserAdminError("INVALID_ROLE",
+                "Vai tro khong hop le. Chon Admin, ProjectManager hoac Employee.", 400);
+
+        if (!IsStrongPassword(password))
+            return new UserAdminError("WEAK_PASSWORD",
+                "Mat khau toi thieu 8 ky tu, gom chu hoa, chu thuong, chu so va ky tu dac biet.", 400);
+
+        return null;
+    }
+
+    public static UserAdminError? CheckResetPassword(Guid targetId, string password,
+        IReadOnlyList<UserSnapshot> users)
+    {
+        if (!users.Any(u => u.Id == targetId)) return NotFound();
+
+        if (!IsStrongPassword(password))
+            return new UserAdminError("WEAK_PASSWORD",
+                "Mat khau toi thieu 8 ky tu, gom chu hoa, chu thuong, chu so va ky tu dac biet.", 400);
+
+        return null;
+    }
+
+    public static UserAdminError? CheckDelete(
+        Guid actorId, Guid targetId, IReadOnlyList<UserSnapshot> users)
+    {
+        var target = users.FirstOrDefault(u => u.Id == targetId);
+        if (target is null) return NotFound();
+
+        if (actorId == targetId)
+            return new UserAdminError("CANNOT_DELETE_SELF",
+                "Khong the tu xoa tai khoan cua chinh minh.", 409);
+
+        if (target.IsAdmin && IsLastActiveAdmin(target, users))
+            return LastAdmin();
+
+        return null;
+    }
 
     public static UserAdminError? CheckChangeRole(
         Guid actorId, Guid targetId, string? newRole, IReadOnlyList<UserSnapshot> users)

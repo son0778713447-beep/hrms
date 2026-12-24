@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ConfigProvider } from "antd";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, expect, it, vi } from "vitest";
+import { LeavePage } from "./LeavePage";
+import { approveLeave, fetchLeaves } from "./api";
+
+class ResizeObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+}
+Object.defineProperty(globalThis, "ResizeObserver", {
+    writable: true,
+    value: ResizeObserverStub,
+});
+
+vi.mock("./api", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("./api")>()),
+    fetchLeaves: vi.fn(),
+    approveLeave: vi.fn(),
+    rejectLeave: vi.fn(),
+    deleteLeave: vi.fn(),
+    createLeave: vi.fn(),
+    updateLeave: vi.fn(),
+}));
+vi.mock("@/features/users/api", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/features/users/api")>()),
+    fetchEmployeeOptions: vi.fn().mockResolvedValue([
+        { id: "22222222-2222-2222-2222-222222222202", code: "NV002", fullName: "Trần Nhật An", departmentName: "Kỹ thuật", isActive: true },
+    ]),
+}));
+
+const rows = [
+    {
+        id: "leave-1",
+        employeeId: "22222222-2222-2222-2222-222222222202",
+        employeeCode: "NV002",
+        employeeName: "Trần Nhật An",
+        departmentName: "Kỹ thuật",
+        fromDate: "2026-12-10",
+        toDate: "2026-12-12",
+        status: "DaDuyet" as const,
+    },
+    {
+        id: "leave-2",
+        employeeId: "22222222-2222-2222-2222-222222222203",
+        employeeCode: "NV003",
+        employeeName: "Lê Hoàng Quân",
+        departmentName: "Đảm bảo chất lượng",
+        fromDate: "2026-12-20",
+        toDate: "2026-12-25",
+        status: "ChoDuyet" as const,
+    },
+];
+
+function mount() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+        <QueryClientProvider client={client}>
+            <ConfigProvider wave={{ disabled: true }}>
+                <MemoryRouter>
+                    <LeavePage />
+                </MemoryRouter>
+            </ConfigProvider>
+        </QueryClientProvider>,
+    );
+}
+
+afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+});
+
+it("lists leave requests and filters without Vietnamese diacritics", async () => {
+    vi.mocked(fetchLeaves).mockResolvedValue(rows);
+    mount();
+    await screen.findByText("Trần Nhật An");
+    expect(screen.getByText("3", { selector: "td span.num" })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Tìm đơn nghỉ phép"), { target: { value: "quan" } });
+    expect(screen.getByText("Lê Hoàng Quân")).toBeTruthy();
+    expect(screen.queryByText("Trần Nhật An")).toBeNull();
+});
+
+it("approves a pending request through the approve endpoint", async () => {
+    vi.mocked(fetchLeaves).mockResolvedValue(rows);
+    vi.mocked(approveLeave).mockResolvedValue({ ...rows[1], status: "DaDuyet" });
+    mount();
+    const approve = await screen.findByRole("button", { name: /^Duyệt$/ });
+    await act(async () => {
+        fireEvent.click(approve);
+    });
+    await waitFor(() => expect(approveLeave).toHaveBeenCalledWith("leave-2"));
+});
+
+it("opens the create dialog with employee selector", async () => {
+    vi.mocked(fetchLeaves).mockResolvedValue(rows);
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: /Thêm đơn nghỉ/ }));
+    expect(await screen.findByText("Thêm đơn nghỉ phép")).toBeTruthy();
+    expect(screen.getByText("Khoảng nghỉ")).toBeTruthy();
+});

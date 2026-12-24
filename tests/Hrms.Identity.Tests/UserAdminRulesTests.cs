@@ -143,4 +143,61 @@ public class UserAdminRulesTests
         var e = UserAdminRules.CheckUnlock(Staff, [U(Staff, active: false)]);
         Assert.Null(e);
     }
+
+    [Theory]
+    [InlineData("Admin")]
+    [InlineData("ProjectManager")]
+    [InlineData("Employee")]
+    public void CheckCreate_hop_le_tra_null(string role)
+        => Assert.Null(UserAdminRules.CheckCreate(role, "Hrms@2026"));
+
+    [Fact]
+    public void ResolveRole_mac_dinh_la_Employee()
+        => Assert.Equal("Employee", UserAdminRules.ResolveRole(null));
+
+    [Fact]
+    public void ResolvePassword_mac_dinh_la_Hrms2026()
+        => Assert.Equal("Hrms@2026", UserAdminRules.ResolvePassword("  "));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Sh0rt!")]
+    [InlineData("alllowercase1!")]
+    [InlineData("NoSpecial123")]
+    public void CheckCreate_mat_khau_yeu_bi_chan(string password)
+    {
+        var e = UserAdminRules.CheckCreate("Employee", password);
+        Assert.NotNull(e);
+        Assert.Equal("WEAK_PASSWORD", e!.Code);
+    }
+
+    [Fact]
+    public void CheckCreate_vai_tro_la_bi_chan()
+    {
+        var e = UserAdminRules.CheckCreate("SuperAdmin", "Hrms@2026");
+        Assert.Equal("INVALID_ROLE", e!.Code);
+    }
+
+    [Fact]
+    public void CheckResetPassword_tai_khoan_khong_ton_tai_tra_404()
+        => Assert.Equal(404, UserAdminRules.CheckResetPassword(Other, "Hrms@2026", [U(Staff)])!.StatusCode);
+
+    [Fact]
+    public void CheckResetPassword_hop_le_tra_null()
+        => Assert.Null(UserAdminRules.CheckResetPassword(Staff, "Hrms@2026", [U(Staff)]));
+
+    [Fact]
+    public void CheckDelete_tu_xoa_bi_chan()
+    {
+        var e = UserAdminRules.CheckDelete(Actor, Actor, [U(Actor, admin: true), U(Other, admin: true)]);
+        Assert.Equal("CANNOT_DELETE_SELF", e!.Code);
+    }
+
+    [Fact]
+    public void CheckDelete_admin_da_khoa_hop_le_tra_null()
+        => Assert.Null(UserAdminRules.CheckDelete(Actor, Staff, [U(Actor, admin: true), U(Staff, admin: true, active: false)]));
+
+    [Fact]
+    public void CheckDelete_nhan_vien_hop_le_tra_null()
+        => Assert.Null(UserAdminRules.CheckDelete(Actor, Staff, [U(Actor, admin: true), U(Staff)]));
 }

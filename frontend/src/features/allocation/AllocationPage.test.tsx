@@ -19,12 +19,15 @@ it("shows actual assignment percentage alongside its bounded visual meter", asyn
   const value = await screen.findByText("80%");
   expect(value.closest(".allocation-meter")?.querySelector<HTMLElement>(".allocation-meter__fill")?.style.width).toBe("80%");
 });
-function mockAllocation(leaveDays: string[]) {
+function mockAllocation(leaveDays: string[] | "error") {
   return vi.spyOn(http, "get").mockImplementation(async (url: string) => {
     if (url === "/alloc/assignments") return { data: [{ id: "a1", projectId: "p1", employeeId: "e1", allocationPct: 80, fromDate: "2026-12-01", toDate: "2026-12-31" }] };
     if (url === "/org/employees") return { data: [{ id: "e1", code: "NV01", fullName: "Demo Employee" }] };
     if (url === "/proj/projects") return { data: [] };
-    if (url === "/org/employees/leave-days") return { data: leaveDays.length > 0 ? { e1: leaveDays } : {} };
+    if (url === "/org/employees/leave-days") {
+      if (leaveDays === "error") throw Object.assign(new Error("Not Found"), { response: { status: 404, data: {} } });
+      return { data: leaveDays.length > 0 ? { e1: leaveDays } : {} };
+    }
     return { data: [] };
   });
 }
@@ -57,4 +60,32 @@ it("shows the leave warning and requires a 10-character confirmation reason only
   fireEvent.change(field, { target: { value: "Đã thỏa thuận lịch với nhân viên" } });
   fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
   await waitFor(() => expect(put).toHaveBeenCalledWith("/alloc/assignments/a1", expect.objectContaining({ overrideNote: "Đã thỏa thuận lịch với nhân viên" })));
+});
+it("keeps the reason hidden and submits no reason when the approved-leave check fails", async () => {
+  mockAllocation("error");
+  const put = vi.spyOn(http, "put").mockResolvedValue({ data: {} });
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AllocationPage /></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "Sửa" }));
+  expect(await screen.findByText("Không kiểm tra được ngày nghỉ đã duyệt")).toBeTruthy();
+  expect(screen.queryByLabelText("Lý do xác nhận ngày nghỉ")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+  await waitFor(() => expect(put).toHaveBeenCalledWith("/alloc/assignments/a1", expect.objectContaining({ overrideNote: null })));
+});
+it("reveals the required reason when the server reports an unacknowledged leave overlap", async () => {
+  mockAllocation([]);
+  const put = vi.spyOn(http, "put")
+    .mockRejectedValueOnce({ response: { status: 400, data: { status: 400, title: "OVERRIDE_NOTE_REQUIRED", detail: "Canh bao LEAVE_OVERLAP phai kem ly do bo qua." } } })
+    .mockResolvedValue({ data: {} });
+  render(<QueryClientProvider client={new QueryClient()}><AllocationPage /></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "Sửa" }));
+  const dialog = await screen.findByRole("dialog");
+  await waitFor(() => expect(screen.getByRole("button", { name: "Lưu" }).hasAttribute("disabled")).toBe(false));
+  expect(dialog.textContent).toContain("Thời gian");
+  expect(screen.queryByLabelText("Lý do xác nhận ngày nghỉ")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+  await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+  const field = await screen.findByLabelText("Lý do xác nhận ngày nghỉ");
+  fireEvent.change(field, { target: { value: "Đã thỏa thuận lịch với nhân viên" } });
+  fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+  await waitFor(() => expect(put).toHaveBeenLastCalledWith("/alloc/assignments/a1", expect.objectContaining({ overrideNote: "Đã thỏa thuận lịch với nhân viên" })));
 });

@@ -3,10 +3,12 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
+    Form,
     Input,
     Modal,
     Select,
     Skeleton,
+    Space,
     Table,
     Tooltip,
     message,
@@ -23,14 +25,19 @@ import { PageHeader } from "@/shared/ui/PageHeader";
 import { StateBlock } from "@/shared/ui/StateBlock";
 import { StatusPill } from "@/shared/ui/StatusPill";
 import {
+    DEFAULT_PASSWORD_HINT,
     ROLE_LABEL,
     ROLE_OPTIONS,
     changeRole,
+    createUser,
+    deleteUser,
+    fetchEmployeeOptions,
     fetchUsers,
     lockUser,
+    resetUserPassword,
     unlockUser,
 } from "./api";
-import type { UserRow } from "./api";
+import type { CreateUserBody, UserRow } from "./api";
 
 // Ma loi server tra ve (title) -> cau tieng Viet co dau cho nguoi dung.
 const ERROR_TEXT: Record<string, string> = {
@@ -41,6 +48,32 @@ const ERROR_TEXT: Record<string, string> = {
         "Đây là quản trị viên đang hoạt động cuối cùng, không thể hạ quyền hoặc khóa.",
     USER_NOT_FOUND: "Không tìm thấy tài khoản. Có thể tài khoản đã bị thay đổi, hãy làm mới.",
     ACTOR_UNKNOWN: "Phiên đăng nhập không hợp lệ. Hãy đăng nhập lại.",
+    INVALID_USERNAME:
+        "Tên đăng nhập bắt buộc, tối đa 100 ký tự và không chứa khoảng trắng.",
+    INVALID_FULLNAME: "Họ tên bắt buộc, tối đa 200 ký tự.",
+    INVALID_EMAIL: "Email không hợp lệ.",
+    EMPLOYEE_NOT_FOUND: "Không tìm thấy nhân viên đã chọn.",
+    USERNAME_TAKEN: "Tên đăng nhập đã tồn tại.",
+    EMAIL_TAKEN: "Email đã được sử dụng.",
+    WEAK_PASSWORD:
+        "Mật khẩu tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.",
+    CANNOT_DELETE_SELF: "Không thể tự xóa tài khoản của chính mình.",
+};
+
+type CreateUserForm = {
+    userName: string;
+    fullName: string;
+    email?: string;
+    employeeId?: string | null;
+    role: Role;
+    password?: string;
+};
+
+type ResetPasswordForm = { password?: string };
+
+const PASSWORD_RULE = {
+    pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/,
+    message: "Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.",
 };
 
 function describeError(e: unknown): string {
@@ -60,10 +93,21 @@ export function UsersPage() {
     const [keyword, setKeyword] = useState("");
     const [busyId, setBusyId] = useState<string | null>(null);
     const [modal, modalContext] = Modal.useModal();
+    const [createOpen, setCreateOpen] = useState(false);
+    const [resetTarget, setResetTarget] = useState<UserRow | null>(null);
+    const [submitting, setSubmitting] = useState(false);
+    const [createForm] = Form.useForm<CreateUserForm>();
+    const [resetForm] = Form.useForm<ResetPasswordForm>();
 
     const { data, isPending, isError, error, isFetching, refetch } = useQuery({
         queryKey: ["users"],
         queryFn: fetchUsers,
+    });
+
+    const employeesQuery = useQuery({
+        queryKey: ["employees", "user-options"],
+        queryFn: fetchEmployeeOptions,
+        enabled: createOpen,
     });
 
     const total = data?.length ?? 0;
@@ -114,6 +158,78 @@ export function UsersPage() {
             okText: "Mở khóa",
             cancelText: "Hủy",
             onOk: () => run(row.id, () => unlockUser(row.id), "Đã mở khóa tài khoản."),
+        });
+    }
+
+    function openCreate() {
+        createForm.resetFields();
+        createForm.setFieldsValue({ role: "Employee" });
+        setCreateOpen(true);
+    }
+
+    async function submitCreate() {
+        let values: CreateUserForm;
+        try {
+            values = await createForm.validateFields();
+        } catch {
+            return;
+        }
+        const body: CreateUserBody = {
+            userName: values.userName.trim(),
+            fullName: values.fullName.trim(),
+            email: values.email?.trim() ? values.email.trim() : null,
+            password: values.password?.trim() ? values.password.trim() : null,
+            role: values.role,
+            employeeId: values.employeeId || null,
+        };
+        setSubmitting(true);
+        try {
+            await createUser(body);
+            message.success("Đã tạo tài khoản.");
+            setCreateOpen(false);
+            createForm.resetFields();
+            await queryClient.invalidateQueries({ queryKey: ["users"] });
+        } catch (e) {
+            message.error(describeError(e));
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    async function submitReset() {
+        if (!resetTarget) return;
+        let values: ResetPasswordForm;
+        try {
+            values = await resetForm.validateFields();
+        } catch {
+            return;
+        }
+        const password = values.password?.trim() || undefined;
+        setSubmitting(true);
+        try {
+            await resetUserPassword(resetTarget.id, password);
+            message.success(
+                password
+                    ? `Đã đặt lại mật khẩu cho ${resetTarget.userName}.`
+                    : `Đã đặt lại mật khẩu ${resetTarget.userName} về ${DEFAULT_PASSWORD_HINT}.`,
+            );
+            setResetTarget(null);
+            resetForm.resetFields();
+        } catch (e) {
+            message.error(describeError(e));
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    function confirmDelete(row: UserRow) {
+        modal.confirm({
+            title: "Xóa tài khoản",
+            content: `Xóa tài khoản ${row.userName} (${row.fullName})? Hành động này không thể hoàn tác.`,
+            okText: "Xóa",
+            okButtonProps: { danger: true },
+            cancelText: "Hủy",
+            onOk: () => run(row.id, () => deleteUser(row.id), "Đã xóa tài khoản."),
         });
     }
 
@@ -183,11 +299,11 @@ export function UsersPage() {
         {
             title: "Thao tác",
             key: "actions",
-            width: 120,
+            width: 280,
             render: (_: unknown, row) => {
                 const isSelf = row.id.toLowerCase() === myId;
                 const busy = busyId === row.id;
-                const button = row.isActive ? (
+                const lockButton = row.isActive ? (
                     <Button
                         size="small"
                         danger
@@ -207,12 +323,36 @@ export function UsersPage() {
                         Mở khóa
                     </Button>
                 );
-                return isSelf ? (
-                    <Tooltip title="Không thể tự khóa hoặc tự hạ quyền">
-                        <span>{button}</span>
-                    </Tooltip>
-                ) : (
-                    button
+                return (
+                    <Space size={4} wrap>
+                        <Button
+                            size="small"
+                            disabled={busy}
+                            onClick={() => {
+                                resetForm.resetFields();
+                                setResetTarget(row);
+                            }}
+                        >
+                            Đặt lại MK
+                        </Button>
+                        {isSelf ? (
+                            <Tooltip title="Không thể tự khóa hoặc tự hạ quyền">
+                                <span>{lockButton}</span>
+                            </Tooltip>
+                        ) : (
+                            lockButton
+                        )}
+                        {!isSelf && (
+                            <Button
+                                size="small"
+                                danger
+                                disabled={busy}
+                                onClick={() => confirmDelete(row)}
+                            >
+                                Xóa
+                            </Button>
+                        )}
+                    </Space>
                 );
             },
         },
@@ -229,6 +369,15 @@ export function UsersPage() {
                         : apiError
                             ? undefined
                             : `${formatNumber(total)} tài khoản`
+                }
+                actions={
+                    <Button
+                        type="primary"
+                        icon={<Icon name="plus" />}
+                        onClick={openCreate}
+                    >
+                        Thêm tài khoản
+                    </Button>
                 }
             />
 
@@ -307,6 +456,107 @@ export function UsersPage() {
                     />
                 </div>
             )}
+
+            <Modal
+                title="Thêm tài khoản"
+                open={createOpen}
+                onCancel={() => {
+                    if (!submitting) setCreateOpen(false);
+                }}
+                onOk={submitCreate}
+                okText="Tạo tài khoản"
+                cancelText="Hủy"
+                confirmLoading={submitting}
+                mask={{ closable: !submitting }}
+                destroyOnHidden
+            >
+                <Form form={createForm} layout="vertical" requiredMark="optional">
+                    <Form.Item
+                        label="Tên đăng nhập"
+                        name="userName"
+                        rules={[
+                            { required: true, message: "Nhập tên đăng nhập." },
+                            { max: 100, message: "Tối đa 100 ký tự." },
+                            { pattern: /^\S+$/, message: "Không chứa khoảng trắng." },
+                        ]}
+                    >
+                        <Input placeholder="Ví dụ: nv17" autoComplete="off" />
+                    </Form.Item>
+                    <Form.Item
+                        label="Họ tên"
+                        name="fullName"
+                        rules={[
+                            { required: true, message: "Nhập họ tên." },
+                            { max: 200, message: "Tối đa 200 ký tự." },
+                        ]}
+                    >
+                        <Input placeholder="Họ và tên hiển thị" autoComplete="off" />
+                    </Form.Item>
+                    <Form.Item
+                        label="Email"
+                        name="email"
+                        rules={[{ type: "email", message: "Email không hợp lệ." }]}
+                    >
+                        <Input placeholder="Để trống dùng <tên đăng nhập>@hrms.local" autoComplete="off" />
+                    </Form.Item>
+                    <Form.Item label="Gắn hồ sơ nhân viên" name="employeeId">
+                        <Select
+                            allowClear
+                            showSearch
+                            optionFilterProp="label"
+                            loading={employeesQuery.isPending}
+                            placeholder="Chọn nhân viên (không bắt buộc)"
+                            options={(employeesQuery.data ?? []).map((e) => ({
+                                value: e.id,
+                                label: `${e.code} - ${e.fullName}${e.isActive ? "" : " (đã khóa)"}`,
+                            }))}
+                        />
+                    </Form.Item>
+                    <Form.Item
+                        label="Vai trò"
+                        name="role"
+                        rules={[{ required: true, message: "Chọn vai trò." }]}
+                    >
+                        <Select options={ROLE_OPTIONS} />
+                    </Form.Item>
+                    <Form.Item label="Mật khẩu ban đầu" name="password" rules={[PASSWORD_RULE]}>
+                        <Input.Password
+                            placeholder={`Để trống dùng mật khẩu chung ${DEFAULT_PASSWORD_HINT}`}
+                            autoComplete="new-password"
+                        />
+                    </Form.Item>
+                </Form>
+            </Modal>
+
+            <Modal
+                title="Đặt lại mật khẩu"
+                open={resetTarget !== null}
+                onCancel={() => {
+                    if (!submitting) setResetTarget(null);
+                }}
+                onOk={submitReset}
+                okText="Đặt lại mật khẩu"
+                cancelText="Hủy"
+                confirmLoading={submitting}
+                mask={{ closable: !submitting }}
+                destroyOnHidden
+                afterClose={() => resetForm.resetFields()}
+            >
+                {resetTarget && (
+                    <p className="muted">
+                        Tài khoản <strong>{resetTarget.userName}</strong> ({resetTarget.fullName})
+                        sẽ dùng mật khẩu mới ngay lập tức.
+                    </p>
+                )}
+                <Form form={resetForm} layout="vertical" requiredMark="optional">
+                    <Form.Item label="Mật khẩu mới" name="password" rules={[PASSWORD_RULE]}>
+                        <Input.Password
+                            placeholder={`Để trống đặt về mật khẩu chung ${DEFAULT_PASSWORD_HINT}`}
+                            autoComplete="new-password"
+                        />
+                    </Form.Item>
+                </Form>
+            </Modal>
         </section>
     );
 }

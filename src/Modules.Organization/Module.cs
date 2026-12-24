@@ -37,6 +37,7 @@ public sealed class Module : IModule
         OrgEndpoints.Map(app);
         ProfileEndpoints.Map(app);
         EmployeeManagementEndpoints.Map(app);
+        LeaveManagementEndpoints.Map(app);
     }
 
 }
