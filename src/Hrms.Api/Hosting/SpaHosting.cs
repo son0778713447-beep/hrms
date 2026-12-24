@@ -17,7 +17,7 @@ public static class SpaHosting
     {
         // Explicit UI allowlist: unknown API/static/source paths remain real 404s.
         foreach (var route in new[] { "/", "/index.html", "/login", "/projects", "/employees", "/employees/bench", "/allocations",
-            "/suggestions", "/reports", "/profile", "/notifications", "/staffing", "/users" })
+            "/leaves", "/suggestions", "/reports", "/profile", "/notifications", "/staffing", "/users" })
             app.MapGet(route, async (HttpContext context) =>
             {
                 var index = Path.Combine(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"), "index.html");
