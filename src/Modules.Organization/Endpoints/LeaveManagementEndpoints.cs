@@ -18,9 +18,9 @@ public sealed record LeaveItem(
 /// <summary>
 /// Don nghi phep theo dung luong cua cong ty:
 /// - Nhan vien tu tao don cho chinh minh, xem don cua minh, sua/huy khi con ChoDuyet.
-/// - Quan ly du an duyet/tu choi don cua nhan vien thuoc pham vi minh phu trach va cua chinh minh.
+/// - Quan ly du an duyet/tu choi don cua nhan vien thuoc pham vi minh phu trach.
 /// - Admin thay va xu ly toan bo.
-/// Khong ai duyet duoc don cua chinh minh qua endpoint duyet (quyen duyet chi ManagerOrAdmin).
+/// Quan ly khong tu duyet/tu choi duoc don cua chinh minh; chi Admin duoc xu ly don cua minh.
 /// </summary>
 public static class LeaveManagementEndpoints
 {

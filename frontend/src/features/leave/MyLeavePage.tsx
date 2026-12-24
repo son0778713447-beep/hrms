@@ -1,5 +1,5 @@
 // src/features/leave/MyLeavePage.tsx
-// Nhan vien tu gui don nghi phep cua chinh minh, theo doi trang thai va
+// Moi vai tro tu gui don nghi phep cua chinh minh, theo doi trang thai va
 // sua/huy khi don con cho duyet. Khong co thao tac duyet o day.
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";

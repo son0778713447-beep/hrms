@@ -11,6 +11,7 @@ import {
     Skeleton,
     Space,
     Table,
+    Tabs,
     message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -76,10 +77,21 @@ export function LeavePage() {
         session?.roles.includes("Admin") ||
         session?.roles.includes("ProjectManager");
     if (!canManage) return <MyLeavePage />;
-    return <LeaveManagementPage />;
+    return (
+        <Tabs
+            defaultActiveKey="review"
+            items={[
+                { key: "review", label: "Duyệt nghỉ phép", children: <LeaveManagementPage /> },
+                { key: "mine", label: "Nghỉ phép của tôi", children: <MyLeavePage /> },
+            ]}
+        />
+    );
 }
 
 function LeaveManagementPage() {
+    const { session } = useAuth();
+    const canApproveOwnLeave = session?.roles.includes("Admin") ?? false;
+    const ownEmployeeId = session?.employeeId ?? null;
     const queryClient = useQueryClient();
     const [keyword, setKeyword] = useState("");
     const [status, setStatus] = useState<LeaveStatus | undefined>(undefined);
@@ -247,18 +259,22 @@ function LeaveManagementPage() {
             render: (_: unknown, row) => (
                 <Space size={4} wrap>
                     {row.status === "ChoDuyet" && (
-                        <>
-                            <Button
-                                size="small"
-                                type="primary"
-                                onClick={() => decide(row, true)}
-                            >
-                                Duyệt
-                            </Button>
-                            <Button size="small" danger onClick={() => decide(row, false)}>
-                                Từ chối
-                            </Button>
-                        </>
+                        row.employeeId === ownEmployeeId && !canApproveOwnLeave ? (
+                            <span className="record-code">Không thể tự duyệt</span>
+                        ) : (
+                            <>
+                                <Button
+                                    size="small"
+                                    type="primary"
+                                    onClick={() => decide(row, true)}
+                                >
+                                    Duyệt
+                                </Button>
+                                <Button size="small" danger onClick={() => decide(row, false)}>
+                                    Từ chối
+                                </Button>
+                            </>
+                        )
                     )}
                     <Button size="small" onClick={() => openEdit(row)}>
                         Sửa
@@ -281,7 +297,7 @@ function LeaveManagementPage() {
                         ? "Đang tải…"
                         : apiError
                             ? undefined
-                            : `${rows.length} đơn trong phạm vi quản lý · Nhân viên tự gửi đơn ở mục “Nghỉ phép của tôi”`
+                            : `${rows.length} đơn trong phạm vi quản lý · Mỗi người tự gửi đơn ở mục “Nghỉ phép của tôi”`
                 }
                 actions={
                     <Button

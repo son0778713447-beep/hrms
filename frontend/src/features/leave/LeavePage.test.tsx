@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ConfigProvider } from "antd";
 import { MemoryRouter } from "react-router-dom";
@@ -113,6 +113,34 @@ it("opens the create dialog with employee selector", async () => {
     fireEvent.click(await screen.findByRole("button", { name: /Tạo đơn hộ/ }));
     expect(await screen.findByText("Tạo đơn nghỉ hộ nhân viên")).toBeTruthy();
     expect(screen.getByText("Khoảng nghỉ")).toBeTruthy();
+});
+
+it("gives a ProjectManager their own leave tab without self-approval controls", async () => {
+    auth.session = { roles: ["ProjectManager"], employeeId: "22222222-2222-2222-2222-222222222202" };
+    const ownPending = {
+        id: "leave-own",
+        employeeId: "22222222-2222-2222-2222-222222222202",
+        employeeCode: "NV002",
+        employeeName: "Trần Nhật An",
+        departmentName: "Kỹ thuật",
+        fromDate: "2026-12-28",
+        toDate: "2026-12-29",
+        status: "ChoDuyet" as const,
+    };
+    vi.mocked(fetchLeaves).mockResolvedValue([...rows, ownPending]);
+    mount();
+    expect(await screen.findByRole("tab", { name: "Nghỉ phép của tôi" })).toBeTruthy();
+    await screen.findByText("Lê Hoàng Quân");
+    expect(screen.getAllByRole("button", { name: /^Duyệt$/ })).toHaveLength(1);
+    expect(screen.getByText("Không thể tự duyệt")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Nghỉ phép của tôi" }));
+    const panel = screen.getByRole("tabpanel");
+    expect(await within(panel).findByRole("button", { name: /Xin nghỉ phép/ })).toBeTruthy();
+    expect(within(panel).getByRole("heading", { name: "Nghỉ phép của tôi" })).toBeTruthy();
+    expect(within(panel).queryByRole("button", { name: /^Duyệt$/ })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: /Tạo đơn hộ/ })).toBeNull();
+    expect(within(panel).queryByText("Lê Hoàng Quân")).toBeNull();
 });
 
 it("gives an Employee their own leave page without approval controls", async () => {

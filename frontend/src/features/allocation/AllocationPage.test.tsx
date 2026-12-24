@@ -28,7 +28,7 @@ function mockAllocation(leaveDays: string[] | "error") {
     if (url === "/alloc/assignments") return { data: [{ id: "a1", projectId: "p1", employeeId: "e1", allocationPct: 80, fromDate: "2026-12-01", toDate: "2026-12-31" }] };
     if (url === "/org/employees") return { data: [{ id: "e1", code: "NV01", fullName: "Demo Employee" }] };
     if (url === "/proj/projects") return { data: [] };
-    if (url === "/org/employees/leave-days") {
+    if (url === "/org/leave-days") {
       if (leaveDays === "error") throw Object.assign(new Error("Not Found"), { response: { status: 404, data: {} } });
       return { data: leaveDays.length > 0 ? { e1: leaveDays } : {} };
     }
@@ -53,7 +53,7 @@ it("shows the leave warning and requires a 10-character confirmation reason only
   render(<QueryClientProvider client={new QueryClient()}><AllocationPage /></QueryClientProvider>);
   fireEvent.click(await screen.findByRole("button", { name: "Sửa" }));
   expect(await screen.findByText("Có ngày nghỉ đã duyệt")).toBeTruthy();
-  await waitFor(() => expect(get).toHaveBeenCalledWith("/org/employees/leave-days", expect.objectContaining({ params: { ids: "e1", from: "2026-12-01", to: "2026-12-31" } })));
+  await waitFor(() => expect(get).toHaveBeenCalledWith("/org/leave-days", expect.objectContaining({ params: { ids: "e1", from: "2026-12-01", to: "2026-12-31" } })));
   const field = await screen.findByLabelText("Lý do xác nhận ngày nghỉ");
   fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
   expect(await screen.findByText("Cần ghi lý do xác nhận trùng ngày nghỉ.")).toBeTruthy();

@@ -39,7 +39,7 @@ export function AllocationPage() {
   const leaveCheck = useQuery({
     queryKey: ["assignment-leave-days", editing?.id, editing?.employeeId, leaveRange?.from, leaveRange?.to],
     enabled: Boolean(editing && leaveRange),
-    queryFn: async () => (await http.get<Record<string, string[]>>("/org/employees/leave-days", {
+    queryFn: async () => (await http.get<Record<string, string[]>>("/org/leave-days", {
       params: { ids: editing!.employeeId, from: leaveRange!.from, to: leaveRange!.to },
     })).data,
   });
