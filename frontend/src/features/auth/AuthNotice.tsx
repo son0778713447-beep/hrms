@@ -55,8 +55,12 @@ export function AuthNotice({ title, detail, kind, dismiss }: Props) {
     aria-labelledby={label} aria-describedby={`${label}-detail`}
     onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.target === e.currentTarget) close(); }}>
     <div className="auth-notice__inner">
+      {!error && <span className="auth-confetti" aria-hidden="true">
+        <i /><i /><i /><i /><i /><i /><i /><i />
+      </span>}
       <button className="auth-notice__close" aria-label="Đóng thông báo" type="button" onClick={close}><Icon name="close" size={18} /></button>
       <ResultMark kind={kind} />
+      {!error && <span className="auth-brand"><Icon name="spark" size={13} />TrioFlow</span>}
       <div role={error ? "alert" : "status"} aria-atomic="true">
         <h2 id={label}>{title}</h2><p id={`${label}-detail`}>{detail}</p>
       </div>

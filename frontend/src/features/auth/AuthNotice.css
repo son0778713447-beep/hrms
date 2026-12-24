@@ -8,6 +8,11 @@
   view-transition-name: auth-feedback;
 }
 .auth-notice--error { --accent: #b63049; --light: #ff9885; --tint: #ffebe8; --glow: #f55c68; }
+.auth-notice:not(.auth-notice--error) {
+  border-radius: 28px;
+  background: linear-gradient(145deg, var(--light), var(--glow) 24%, var(--accent) 58%, color-mix(in srgb,var(--accent) 72%,#06152b));
+  box-shadow: 0 34px 96px #04172959, 0 12px 30px #04172929;
+}
 .auth-notice--out { --accent: #245a91; --light: #70ceff; --tint: #e2f5ff; --glow: #329bde; }
 .auth-notice::backdrop {
   bottom: 65px; background: #071e3670; backdrop-filter: blur(5px);
@@ -17,6 +22,53 @@
   padding: 45px 30px 28px; display: grid; justify-items: center; gap: 23px;
   background: radial-gradient(ellipse 72% 148px at 50% 0, var(--tint), transparent), white;
 }
+.auth-notice:not(.auth-notice--error) .auth-notice__inner {
+  position: relative; isolation: isolate; overflow: hidden; margin: 2px;
+  padding: 44px 30px 30px; gap: 16px; border-radius: 26px;
+  background:
+    radial-gradient(ellipse 78% 190px at 50% -4%, #ffffff 0, color-mix(in srgb,var(--tint) 78%,white) 32%, #ffffff 68%),
+    white;
+}
+.auth-confetti { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.auth-confetti i {
+  position: absolute; width: 6px; height: 11px; border-radius: 2px; background: var(--light);
+  opacity: .82; transform: rotate(var(--tilt, 0deg));
+  animation: auth-confetti .65s cubic-bezier(.2,.75,.3,1.25) both;
+}
+.auth-confetti i:nth-child(1) { left: 9%; top: 33%; --tilt: -24deg; background: #ffc95c; animation-delay: .12s; }
+.auth-confetti i:nth-child(2) { left: 17%; top: 13%; width: 6px; height: 6px; border-radius: 50%; background: var(--glow); animation-delay: .2s; }
+.auth-confetti i:nth-child(3) { right: 12%; top: 31%; --tilt: 28deg; background: #ffc95c; animation-delay: .16s; }
+.auth-confetti i:nth-child(4) { right: 20%; top: 11%; --tilt: 18deg; background: #9ed8ff; animation-delay: .24s; }
+.auth-confetti i:nth-child(5) { left: 7%; top: 61%; width: 5px; height: 5px; border-radius: 50%; background: #ffabc4; animation-delay: .28s; }
+.auth-confetti i:nth-child(6) { right: 8%; top: 58%; --tilt: -18deg; background: #ffc95c; animation-delay: .22s; }
+.auth-confetti i:nth-child(7) { left: 27%; top: 7%; width: 4px; height: 4px; border-radius: 50%; background: var(--light); animation-delay: .3s; }
+.auth-confetti i:nth-child(8) { right: 28%; top: 6%; --tilt: 35deg; background: #b8dcff; animation-delay: .18s; }
+.auth-brand {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 9px;
+  border-radius: 999px; border: 1px solid color-mix(in srgb,var(--glow) 24%,white);
+  background: color-mix(in srgb,var(--tint) 64%,white); color: var(--accent);
+  font-size: 11px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase;
+}
+.auth-brand svg { color: var(--glow); }
+.auth-notice:not(.auth-notice--error) h2 {
+  color: var(--accent); font-size: 23px; letter-spacing: -.75px;
+  background: linear-gradient(120deg, var(--accent), color-mix(in srgb,var(--accent) 76%,#06152b));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.auth-notice:not(.auth-notice--error) .auth-medallion {
+  margin-bottom: 2px;
+  box-shadow: inset 0 2px 2px #ffffffa6, inset 0 -5px 8px #052b4026,
+    0 0 0 5px #ffffffc7, 0 12px 28px color-mix(in srgb,var(--glow) 34%,transparent);
+}
+.auth-notice:not(.auth-notice--error) .auth-halo { border-width: 1.5px; opacity: .46; }
+.auth-notice:not(.auth-notice--error) .auth-halo + .auth-halo { opacity: .22; }
+.auth-notice:not(.auth-notice--error) .auth-notice__action {
+  min-width: 192px; min-height: 46px; border-radius: 999px;
+  background: linear-gradient(135deg, var(--glow), var(--accent) 62%);
+  box-shadow: 0 10px 22px color-mix(in srgb,var(--glow) 30%,transparent), inset 0 1px 0 #ffffff59;
+}
+.auth-notice:not(.auth-notice--error) .auth-notice__action:hover { filter: brightness(1.05); transform: translateY(-1px); }
+@keyframes auth-confetti { from { opacity: 0; transform: translateY(13px) scale(.2) rotate(0deg); } }
 .auth-notice h2 { font-size: 21px; line-height: 1.45; font-weight: 650; letter-spacing: -.65px; }
 .auth-notice p { margin: 8px auto 0; max-width: 32ch; line-height: 1.65; color: var(--color-muted); font-size: 14px; overflow-wrap: anywhere; }
 .auth-notice button { display: inline-flex; align-items: center; justify-content: center; font: inherit; cursor: pointer; border: 0; }
@@ -26,7 +78,7 @@
 .auth-notice .auth-notice__action {
   position: relative; gap: 11px; min-height: 44px; min-width: 174px; max-width: 100%; padding: 0 24px;
   border-radius: 12px; overflow: hidden; color: white; background: var(--accent);
-  font-size: 14px; font-weight: 600; transition: filter .18s;
+  font-size: 14px; font-weight: 600; transition: filter .18s, transform .18s;
 }
 .auth-notice__action:hover { filter: brightness(.92); }
 .auth-notice:not(.auth-notice--error) .auth-notice__action::after {
@@ -67,8 +119,10 @@
 @keyframes auth-nudge { 25%,75% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
 @keyframes auth-lock { from { transform: translateY(-7px); } }
 @media (max-width: 440px), (max-height: 520px) {
-  .auth-notice__inner { padding: 34px 20px 22px; gap: 18px; }
+  .auth-notice__inner, .auth-notice:not(.auth-notice--error) .auth-notice__inner { padding: 34px 20px 22px; gap: 18px; }
+  .auth-notice:not(.auth-notice--error) .auth-notice__inner { padding: 36px 20px 24px; gap: 14px; }
   .auth-notice h2 { font-size: 19px; }
+  .auth-notice:not(.auth-notice--error) h2 { font-size: 21px; }
   .auth-medallion { width: 66px; height: 66px; }
 }
 @media (prefers-reduced-motion: reduce) {

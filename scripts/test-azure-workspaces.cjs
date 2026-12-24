@@ -55,6 +55,10 @@ async function login(page, baseUrl, account) {
   await page.getByLabel('Mật khẩu', { exact: true }).fill(account.password);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await page.getByRole('button', { name: 'Đăng xuất', exact: true }).waitFor();
+  const welcome = page.getByRole('dialog');
+  await welcome.waitFor();
+  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+  await welcome.waitFor({ state: 'hidden' });
   await settle(page);
 }
 
