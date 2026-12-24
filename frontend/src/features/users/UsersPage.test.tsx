@@ -7,6 +7,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import { UsersPage } from "./UsersPage";
 import { createUser, lockUser, resetUserPassword } from "./api";
 
+vi.mock("antd", async importOriginal => {
+  const actual = await importOriginal<typeof import("antd")>();
+  return { ...actual, message: { ...actual.message, success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } };
+});
+
 vi.mock("./api", async importOriginal => ({ ...await importOriginal<typeof import("./api")>(), fetchUsers: async () => [{
   id: "other-user", userName: "fictional-user", fullName: "Nguyễn Minh Anh", email: "fixture@example.test",
   isActive: true, employeeId: null, roles: ["Employee"], createdAt: "2026-12-01T00:00:00Z",

@@ -7,6 +7,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import { LeavePage } from "./LeavePage";
 import { approveLeave, fetchLeaves } from "./api";
 
+vi.mock("antd", async importOriginal => {
+    const actual = await importOriginal<typeof import("antd")>();
+    return { ...actual, message: { ...actual.message, success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } };
+});
+
 class ResizeObserverStub {
     observe() {}
     unobserve() {}

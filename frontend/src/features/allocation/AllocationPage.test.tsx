@@ -4,6 +4,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http } from "@/shared/http/client";
 import { AllocationPage } from "./AllocationPage";
+vi.mock("antd", async importOriginal => {
+  const actual = await importOriginal<typeof import("antd")>();
+  return { ...actual, message: { ...actual.message, success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } };
+});
 Object.defineProperty(window, "matchMedia", { writable: true, value: () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }) });
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
