@@ -37,6 +37,7 @@ try
     {
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddDataProtection();
         services.AddDbContext<AuthDbContext>(o => o.UseSqlServer(connection));
         services.AddIdentityCore<AuthUser>(o =>
             {

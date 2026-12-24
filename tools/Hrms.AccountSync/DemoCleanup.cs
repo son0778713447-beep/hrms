@@ -54,13 +54,13 @@ public static class DemoCleanup
         await DeleteIfTable(connection, tx, "alloc", "assignment_audits", "assignment_id", assignmentIds);
         await Exec("DELETE FROM alloc.assignments WHERE id IN (SELECT CAST(value AS uniqueidentifier) FROM STRING_SPLIT(@ids, ','))",
             connection, tx, ("@ids", Csv(assignmentIds)));
-        await DeleteIfTable(connection, tx, "proj", "project_audits", "project_id", projectIds);
+        await DeleteIfTable(connection, tx, "proj", "project_audits", "ProjectId", projectIds);
         await Exec("DELETE FROM proj.project_requirements WHERE id IN (SELECT CAST(value AS uniqueidentifier) FROM STRING_SPLIT(@ids, ','))",
             connection, tx, ("@ids", Csv(requirementIds)));
         await Exec("DELETE FROM proj.projects WHERE id IN (SELECT CAST(value AS uniqueidentifier) FROM STRING_SPLIT(@ids, ','))",
             connection, tx, ("@ids", Csv(projectIds)));
         await DeleteIfTable(connection, tx, "ntf", "notifications", "recipient_employee_id", employeeIds);
-        await DeleteIfTable(connection, tx, "org", "employee_audits", "employee_id", employeeIds);
+        await DeleteIfTable(connection, tx, "org", "employee_audits", "EmployeeId", employeeIds);
         await Exec("DELETE FROM org.employee_skills WHERE employee_id IN (SELECT CAST(value AS uniqueidentifier) FROM STRING_SPLIT(@ids, ','))",
             connection, tx, ("@ids", Csv(employeeIds)));
         await Exec("DELETE FROM org.leave_requests WHERE id IN (SELECT CAST(value AS uniqueidentifier) FROM STRING_SPLIT(@ids, ','))",
