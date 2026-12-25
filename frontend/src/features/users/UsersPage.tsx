@@ -33,6 +33,7 @@ import {
     deleteUser,
     fetchEmployeeOptions,
     fetchUsers,
+    linkUserEmployee,
     lockUser,
     resetUserPassword,
     unlockUser,
@@ -52,6 +53,7 @@ const ERROR_TEXT: Record<string, string> = {
         "Tên đăng nhập bắt buộc, tối đa 100 ký tự và không chứa khoảng trắng.",
     INVALID_FULLNAME: "Họ tên bắt buộc, tối đa 200 ký tự.",
     INVALID_EMAIL: "Email không hợp lệ.",
+    EMPLOYEE_REQUIRED: "Tài khoản phải gắn với một hồ sơ nhân viên.",
     EMPLOYEE_NOT_FOUND: "Không tìm thấy nhân viên đã chọn.",
     USERNAME_TAKEN: "Tên đăng nhập đã tồn tại.",
     EMAIL_TAKEN: "Email đã được sử dụng.",
@@ -64,10 +66,12 @@ type CreateUserForm = {
     userName: string;
     fullName: string;
     email?: string;
-    employeeId?: string | null;
+    employeeId: string;
     role: Role;
     password?: string;
 };
+
+type LinkEmployeeForm = { employeeId: string };
 
 type ResetPasswordForm = { password?: string };
 
@@ -95,8 +99,10 @@ export function UsersPage() {
     const [modal, modalContext] = Modal.useModal();
     const [createOpen, setCreateOpen] = useState(false);
     const [resetTarget, setResetTarget] = useState<UserRow | null>(null);
+    const [linkTarget, setLinkTarget] = useState<UserRow | null>(null);
     const [submitting, setSubmitting] = useState(false);
     const [createForm] = Form.useForm<CreateUserForm>();
+    const [linkForm] = Form.useForm<LinkEmployeeForm>();
     const [resetForm] = Form.useForm<ResetPasswordForm>();
 
     const { data, isPending, isError, error, isFetching, refetch } = useQuery({
@@ -107,7 +113,7 @@ export function UsersPage() {
     const employeesQuery = useQuery({
         queryKey: ["employees", "user-options"],
         queryFn: fetchEmployeeOptions,
-        enabled: createOpen,
+        enabled: createOpen || linkTarget !== null,
     });
 
     const total = data?.length ?? 0;
@@ -180,7 +186,7 @@ export function UsersPage() {
             email: values.email?.trim() ? values.email.trim() : null,
             password: values.password?.trim() ? values.password.trim() : null,
             role: values.role,
-            employeeId: values.employeeId || null,
+            employeeId: values.employeeId,
         };
         setSubmitting(true);
         try {
@@ -188,6 +194,33 @@ export function UsersPage() {
             message.success("Đã tạo tài khoản.");
             setCreateOpen(false);
             createForm.resetFields();
+            await queryClient.invalidateQueries({ queryKey: ["users"] });
+        } catch (e) {
+            message.error(describeError(e));
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    function openLink(row: UserRow) {
+        linkForm.resetFields();
+        setLinkTarget(row);
+    }
+
+    async function submitLink() {
+        if (!linkTarget) return;
+        let values: LinkEmployeeForm;
+        try {
+            values = await linkForm.validateFields();
+        } catch {
+            return;
+        }
+        setSubmitting(true);
+        try {
+            await linkUserEmployee(linkTarget.id, values.employeeId);
+            message.success("Đã gắn hồ sơ nhân viên. Người dùng cần đăng nhập lại để áp dụng.");
+            setLinkTarget(null);
+            linkForm.resetFields();
             await queryClient.invalidateQueries({ queryKey: ["users"] });
         } catch (e) {
             message.error(describeError(e));
@@ -299,7 +332,7 @@ export function UsersPage() {
         {
             title: "Thao tác",
             key: "actions",
-            width: 280,
+            width: 380,
             render: (_: unknown, row) => {
                 const isSelf = row.id.toLowerCase() === myId;
                 const busy = busyId === row.id;
@@ -325,6 +358,15 @@ export function UsersPage() {
                 );
                 return (
                     <Space size={4} wrap>
+                        {!row.employeeId && (
+                            <Button
+                                size="small"
+                                disabled={busy}
+                                onClick={() => openLink(row)}
+                            >
+                                Gắn hồ sơ
+                            </Button>
+                        )}
                         <Button
                             size="small"
                             disabled={busy}
@@ -499,16 +541,19 @@ export function UsersPage() {
                     >
                         <Input placeholder="Để trống dùng <tên đăng nhập>@hrms.local" autoComplete="off" />
                     </Form.Item>
-                    <Form.Item label="Gắn hồ sơ nhân viên" name="employeeId">
+                    <Form.Item
+                        label="Gắn hồ sơ nhân viên"
+                        name="employeeId"
+                        rules={[{ required: true, message: "Chọn hồ sơ nhân viên." }]}
+                    >
                         <Select
-                            allowClear
                             showSearch
                             optionFilterProp="label"
                             loading={employeesQuery.isPending}
-                            placeholder="Chọn nhân viên (không bắt buộc)"
+                            placeholder="Chọn nhân viên"
                             options={(employeesQuery.data ?? []).map((e) => ({
                                 value: e.id,
-                                label: `${e.code} - ${e.fullName}${e.isActive ? "" : " (đã khóa)"}`,
+                                label: `${e.code} - ${e.fullName}${e.isActive ? "" : " (ngừng hoạt động)"}`,
                             }))}
                         />
                     </Form.Item>
@@ -523,6 +568,43 @@ export function UsersPage() {
                         <Input.Password
                             placeholder={`Để trống dùng mật khẩu chung ${DEFAULT_PASSWORD_HINT}`}
                             autoComplete="new-password"
+                        />
+                    </Form.Item>
+                </Form>
+            </Modal>
+
+            <Modal
+                title={
+                    linkTarget
+                        ? `Gắn hồ sơ nhân viên — ${linkTarget.userName}`
+                        : "Gắn hồ sơ nhân viên"
+                }
+                open={linkTarget !== null}
+                onCancel={() => {
+                    if (!submitting) setLinkTarget(null);
+                }}
+                onOk={submitLink}
+                okText="Gắn hồ sơ"
+                cancelText="Hủy"
+                confirmLoading={submitting}
+                mask={{ closable: !submitting }}
+                destroyOnHidden
+            >
+                <Form form={linkForm} layout="vertical" requiredMark="optional">
+                    <Form.Item
+                        label="Hồ sơ nhân viên"
+                        name="employeeId"
+                        rules={[{ required: true, message: "Chọn hồ sơ nhân viên." }]}
+                    >
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            loading={employeesQuery.isPending}
+                            placeholder="Chọn nhân viên"
+                            options={(employeesQuery.data ?? []).map((e) => ({
+                                value: e.id,
+                                label: `${e.code} - ${e.fullName}${e.isActive ? "" : " (ngừng hoạt động)"}`,
+                            }))}
                         />
                     </Form.Item>
                 </Form>

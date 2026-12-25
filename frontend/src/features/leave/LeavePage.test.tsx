@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { LeavePage } from "./LeavePage";
 import { approveLeave, fetchLeaves } from "./api";
+import { fetchEmployeeOptions } from "@/features/users/api";
 
 const auth = vi.hoisted(() => ({
     session: { roles: ["Admin"] as string[], employeeId: null as string | null },
@@ -113,6 +114,36 @@ it("opens the create dialog with employee selector", async () => {
     fireEvent.click(await screen.findByRole("button", { name: /Tạo đơn hộ/ }));
     expect(await screen.findByText("Tạo đơn nghỉ hộ nhân viên")).toBeTruthy();
     expect(screen.getByText("Khoảng nghỉ")).toBeTruthy();
+});
+
+it("blocks approval and editing for a pending request of an inactive employee while keeping reject", async () => {
+    vi.mocked(fetchLeaves).mockResolvedValue(rows);
+    vi.mocked(fetchEmployeeOptions).mockResolvedValueOnce([
+        { id: "22222222-2222-2222-2222-222222222202", code: "NV002", fullName: "Trần Nhật An", departmentName: "Kỹ thuật", isActive: true },
+        { id: "22222222-2222-2222-2222-222222222203", code: "NV003", fullName: "Lê Hoàng Quân", departmentName: "Đảm bảo chất lượng", isActive: false },
+    ]);
+    mount();
+    const row = (await screen.findByText("Lê Hoàng Quân")).closest("tr")!;
+    expect(await within(row).findByText("Đã ngừng hoạt động")).toBeTruthy();
+    expect(within(row).queryByRole("button", { name: /^Duyệt$/ })).toBeNull();
+    expect(within(row).getByRole("button", { name: /^Từ chối$/ })).toBeTruthy();
+    expect((within(row).getByRole("button", { name: /^Sửa$/ }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+it("hides inactive employees from the create selector while keeping active ones", async () => {
+    vi.mocked(fetchLeaves).mockResolvedValue(rows);
+    vi.mocked(fetchEmployeeOptions).mockResolvedValueOnce([
+        { id: "22222222-2222-2222-2222-222222222202", code: "NV002", fullName: "Trần Nhật An", departmentName: "Kỹ thuật", isActive: true },
+        { id: "22222222-2222-2222-2222-222222222206", code: "NV006", fullName: "Đặng Quốc Bảo", departmentName: "Kỹ thuật", isActive: false },
+    ]);
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: /Tạo đơn hộ/ }));
+    expect(await screen.findByText("Tạo đơn nghỉ hộ nhân viên")).toBeTruthy();
+    const employee = screen.getByRole("combobox", { name: "Nhân viên" });
+    await waitFor(() => expect(employee.closest(".ant-select")?.className).not.toContain("ant-select-loading"));
+    fireEvent.mouseDown(employee);
+    expect(await screen.findByText("NV002 - Trần Nhật An (Kỹ thuật)")).toBeTruthy();
+    expect(screen.queryByText("NV006 - Đặng Quốc Bảo (Kỹ thuật)")).toBeNull();
 });
 
 it("gives a ProjectManager their own leave tab without self-approval controls", async () => {

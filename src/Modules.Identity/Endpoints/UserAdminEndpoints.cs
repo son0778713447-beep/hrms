@@ -21,6 +21,10 @@ public sealed record CreateUserRequest(
 
 public sealed record ChangeRoleRequest(string? Role);
 
+public sealed record LinkEmployeeRequest(Guid? EmployeeId);
+
+public sealed record UserLinkResponse(Guid Id, Guid? EmployeeId);
+
 public sealed record ResetPasswordRequest(string? Password);
 
 public sealed record UserRolesResponse(Guid Id, IReadOnlyList<string> Roles);
@@ -89,7 +93,8 @@ public static class UserAdminEndpoints
             var role = UserAdminRules.ResolveRole(req.Role);
             var password = UserAdminRules.ResolvePassword(req.Password);
 
-            var error = UserAdminRules.CheckCreate(role, password);
+            var error = UserAdminRules.CheckCreate(role, password)
+                ?? UserAdminRules.CheckEmployeeLink(req.EmployeeId);
             if (error is not null) return ToProblem(error);
 
             if (userName.Length == 0 || userName.Length > 100 || userName.Any(char.IsWhiteSpace))
@@ -104,8 +109,8 @@ public static class UserAdminEndpoints
                 return ToProblem(new UserAdminError("INVALID_EMAIL",
                     "Thu dien tu khong hop le.", 400));
 
-            if (req.EmployeeId is { } employeeId
-                && await employees.GetAsync(employeeId, ct) is null)
+            var employeeId = req.EmployeeId!.Value;
+            if (await employees.GetAsync(employeeId, ct) is null)
                 return ToProblem(new UserAdminError("EMPLOYEE_NOT_FOUND",
                     "Khong tim thay nhan vien.", 404));
 
@@ -125,7 +130,7 @@ public static class UserAdminEndpoints
                 FullName = fullName,
                 EmailConfirmed = true,
                 IsActive = true,
-                EmployeeId = req.EmployeeId,
+                EmployeeId = employeeId,
                 CreatedAt = DateTimeOffset.UtcNow,
             };
 
@@ -180,6 +185,36 @@ public static class UserAdminEndpoints
         })
         .WithName("ChangeUserRole")
         .WithSummary("Doi vai tro cua mot tai khoan");
+
+        // Tai khoan tao truoc khi bat buoc gan ho so (hoac du lieu cu) duoc gan
+        // ho so tai day; nguoi dung phai dang nhap lai de JWT co emp_id moi.
+        g.MapPut("/{id:guid}/employee", async (
+            Guid id, LinkEmployeeRequest req, ClaimsPrincipal principal,
+            AuthDbContext db, UserManager<AuthUser> users,
+            IEmployeeLookup employees, CancellationToken ct) =>
+        {
+            if (!TryReadActor(principal, out _)) return ActorUnknown();
+
+            var snapshots = await LoadSnapshotsAsync(db, ct);
+            var error = UserAdminRules.CheckLinkEmployee(id, req.EmployeeId, snapshots);
+            if (error is not null) return ToProblem(error);
+
+            var employeeId = req.EmployeeId!.Value;
+            if (await employees.GetAsync(employeeId, ct) is null)
+                return ToProblem(new UserAdminError("EMPLOYEE_NOT_FOUND",
+                    "Khong tim thay nhan vien.", 404));
+
+            var user = await users.FindByIdAsync(id.ToString());
+            if (user is null) return ToProblem(NotFoundError());
+
+            user.EmployeeId = employeeId;
+            var result = await users.UpdateAsync(user);
+            if (!result.Succeeded) return Failed("USER_UPDATE_FAILED", result);
+
+            return Results.Ok(new UserLinkResponse(user.Id, user.EmployeeId));
+        })
+        .WithName("LinkUserEmployee")
+        .WithSummary("Gan hoac doi ho so nhan vien cua tai khoan");
 
         g.MapPut("/{id:guid}/password", async (
             Guid id, ResetPasswordRequest req, ClaimsPrincipal principal,
@@ -279,10 +314,10 @@ public static class UserAdminEndpoints
                 .ToListAsync(ct)).ToHashSet();
 
         var all = await db.Users.AsNoTracking()
-            .Select(u => new { u.Id, u.IsActive })
+            .Select(u => new { u.Id, u.IsActive, u.EmployeeId })
             .ToListAsync(ct);
 
-        return all.Select(u => new UserSnapshot(u.Id, u.IsActive, adminIds.Contains(u.Id)))
+        return all.Select(u => new UserSnapshot(u.Id, u.IsActive, adminIds.Contains(u.Id), u.EmployeeId))
             .ToList();
     }
 
