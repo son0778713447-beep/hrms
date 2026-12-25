@@ -28,7 +28,7 @@ public sealed class ProductionHostingTests(ITestOutputHelper output)
         {
             await using var factory = new ProductionFactory(db.ConnectionString, root);
             using var client = factory.CreateClient();
-            foreach (var path in new[] { "/", "/login", "/projects", "/employees", "/employees/bench", "/allocations", "/profile?employeeId=fixture", "/reports", "/suggestions", "/staffing", "/notifications", "/users" })
+            foreach (var path in new[] { "/", "/login", "/projects", "/employees", "/employees/bench", "/allocations", "/leaves", "/profile?employeeId=fixture", "/reports", "/suggestions", "/staffing", "/notifications", "/users" })
             {
                 using var response = await client.GetAsync(path);
                 Assert.Equal(HttpStatusCode.OK, response.StatusCode);

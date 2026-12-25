@@ -10,6 +10,8 @@ export type Session = {
   fullName: string;
   email: string;
   roles: Role[];
+  // Claim emp_id: ho so nhan su gan voi tai khoan. Can cho don nghi cua chinh minh.
+  employeeId: string | null;
   expiresAt: number;
 };
 
@@ -41,12 +43,15 @@ export function readSession(token: string): Session | null {
       .filter((r): r is Role =>
         r === "Admin" || r === "ProjectManager" || r === "Employee");
 
+    const employeeId = asText(p.emp_id);
+
     return {
       token,
       userId: asText(p.sub),
       fullName: asText(p.unique_name),
       email: asText(p.email),
       roles,
+      employeeId: employeeId || null,
       expiresAt: exp * 1000,
     };
   } catch {

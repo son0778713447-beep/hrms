@@ -1,6 +1,8 @@
-﻿using System.Security.Claims;
+﻿using System.Net.Mail;
+using System.Security.Claims;
 using Hrms.Modules.Identity.Data;
 using Hrms.Modules.Identity.Services;
+using Hrms.Shared.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -13,13 +15,24 @@ public sealed record UserListItem(
     Guid Id, string UserName, string FullName, string Email, bool IsActive,
     Guid? EmployeeId, IReadOnlyList<string> Roles, DateTimeOffset CreatedAt);
 
+public sealed record CreateUserRequest(
+    string? UserName, string? FullName, string? Email, string? Password,
+    string? Role, Guid? EmployeeId);
+
 public sealed record ChangeRoleRequest(string? Role);
+
+public sealed record ResetPasswordRequest(string? Password);
 
 public sealed record UserRolesResponse(Guid Id, IReadOnlyList<string> Roles);
 
 public sealed record UserActiveResponse(Guid Id, bool IsActive);
 
-/// <summary>Quan ly tai khoan: xem danh sach, doi vai tro, khoa/mo khoa. Chi Admin.</summary>
+public sealed record PasswordResetResponse(Guid Id);
+
+/// <summary>
+/// Quan ly tai khoan: xem danh sach, tao, doi vai tro, dat lai mat khau,
+/// khoa/mo khoa, xoa. Chi Admin.
+/// </summary>
 public static class UserAdminEndpoints
 {
     public static void Map(IEndpointRouteBuilder app)
@@ -61,6 +74,78 @@ public static class UserAdminEndpoints
         .WithName("ListUsers")
         .WithSummary("Danh sach tai khoan kem vai tro");
 
+        g.MapPost(string.Empty, async (
+            CreateUserRequest req, ClaimsPrincipal principal,
+            AuthDbContext db, UserManager<AuthUser> users,
+            IEmployeeLookup employees, CancellationToken ct) =>
+        {
+            if (!TryReadActor(principal, out _)) return ActorUnknown();
+
+            var userName = req.UserName?.Trim() ?? string.Empty;
+            var fullName = req.FullName?.Trim() ?? string.Empty;
+            var email = string.IsNullOrWhiteSpace(req.Email)
+                ? $"{userName.ToLowerInvariant()}@hrms.local"
+                : req.Email.Trim();
+            var role = UserAdminRules.ResolveRole(req.Role);
+            var password = UserAdminRules.ResolvePassword(req.Password);
+
+            var error = UserAdminRules.CheckCreate(role, password);
+            if (error is not null) return ToProblem(error);
+
+            if (userName.Length == 0 || userName.Length > 100 || userName.Any(char.IsWhiteSpace))
+                return ToProblem(new UserAdminError("INVALID_USERNAME",
+                    "Ten dang nhap bat buoc, toi da 100 ky tu, khong chua khoang trang.", 400));
+
+            if (fullName.Length == 0 || fullName.Length > 200)
+                return ToProblem(new UserAdminError("INVALID_FULLNAME",
+                    "Ho ten bat buoc, toi da 200 ky tu.", 400));
+
+            if (!MailAddress.TryCreate(email, out _) || email.Length > 200)
+                return ToProblem(new UserAdminError("INVALID_EMAIL",
+                    "Thu dien tu khong hop le.", 400));
+
+            if (req.EmployeeId is { } employeeId
+                && await employees.GetAsync(employeeId, ct) is null)
+                return ToProblem(new UserAdminError("EMPLOYEE_NOT_FOUND",
+                    "Khong tim thay nhan vien.", 404));
+
+            if (await users.FindByNameAsync(userName) is not null)
+                return ToProblem(new UserAdminError("USERNAME_TAKEN",
+                    "Ten dang nhap da ton tai.", 409));
+
+            if (await users.FindByEmailAsync(email) is not null)
+                return ToProblem(new UserAdminError("EMAIL_TAKEN",
+                    "Thu dien tu da duoc su dung.", 409));
+
+            var user = new AuthUser
+            {
+                Id = Guid.NewGuid(),
+                UserName = userName,
+                Email = email,
+                FullName = fullName,
+                EmailConfirmed = true,
+                IsActive = true,
+                EmployeeId = req.EmployeeId,
+                CreatedAt = DateTimeOffset.UtcNow,
+            };
+
+            var created = await users.CreateAsync(user, password);
+            if (!created.Succeeded) return IdentityFailed("CREATE_USER_FAILED", created, 400);
+
+            var added = await users.AddToRoleAsync(user, role);
+            if (!added.Succeeded)
+            {
+                await users.DeleteAsync(user);
+                return IdentityFailed("ROLE_CHANGE_FAILED", added, 500);
+            }
+
+            return Results.Created($"/api/auth/users/{user.Id}", new UserListItem(
+                user.Id, user.UserName, user.FullName, user.Email, user.IsActive,
+                user.EmployeeId, [role], user.CreatedAt));
+        })
+        .WithName("CreateUser")
+        .WithSummary("Tao tai khoan moi");
+
         g.MapPut("/{id:guid}/role", async (
             Guid id, ChangeRoleRequest req, ClaimsPrincipal principal,
             AuthDbContext db, UserManager<AuthUser> users, CancellationToken ct) =>
@@ -96,6 +181,30 @@ public static class UserAdminEndpoints
         .WithName("ChangeUserRole")
         .WithSummary("Doi vai tro cua mot tai khoan");
 
+        g.MapPut("/{id:guid}/password", async (
+            Guid id, ResetPasswordRequest req, ClaimsPrincipal principal,
+            AuthDbContext db, UserManager<AuthUser> users, CancellationToken ct) =>
+        {
+            if (!TryReadActor(principal, out _)) return ActorUnknown();
+
+            var snapshots = await LoadSnapshotsAsync(db, ct);
+            var password = UserAdminRules.ResolvePassword(req.Password);
+            var error = UserAdminRules.CheckResetPassword(id, password, snapshots);
+            if (error is not null) return ToProblem(error);
+
+            var user = await users.FindByIdAsync(id.ToString());
+            if (user is null) return ToProblem(NotFoundError());
+
+            var token = await users.GeneratePasswordResetTokenAsync(user);
+            var reset = await users.ResetPasswordAsync(user, token, password);
+            if (!reset.Succeeded) return IdentityFailed("PASSWORD_RESET_FAILED", reset, 400);
+
+            await users.UpdateSecurityStampAsync(user);
+            return Results.Ok(new PasswordResetResponse(user.Id));
+        })
+        .WithName("ResetUserPassword")
+        .WithSummary("Dat lai mat khau cua mot tai khoan");
+
         g.MapPost("/{id:guid}/lock", async (
             Guid id, ClaimsPrincipal principal, AuthDbContext db,
             UserManager<AuthUser> users, CancellationToken ct) =>
@@ -109,6 +218,27 @@ public static class UserAdminEndpoints
             await SetActiveAsync(id, true, principal, db, users, ct))
         .WithName("UnlockUser")
         .WithSummary("Mo khoa tai khoan");
+
+        g.MapDelete("/{id:guid}", async (
+            Guid id, ClaimsPrincipal principal, AuthDbContext db,
+            UserManager<AuthUser> users, CancellationToken ct) =>
+        {
+            if (!TryReadActor(principal, out var actorId)) return ActorUnknown();
+
+            var snapshots = await LoadSnapshotsAsync(db, ct);
+            var error = UserAdminRules.CheckDelete(actorId, id, snapshots);
+            if (error is not null) return ToProblem(error);
+
+            var user = await users.FindByIdAsync(id.ToString());
+            if (user is null) return ToProblem(NotFoundError());
+
+            var deleted = await users.DeleteAsync(user);
+            if (!deleted.Succeeded) return Failed("USER_DELETE_FAILED", deleted);
+
+            return Results.NoContent();
+        })
+        .WithName("DeleteUser")
+        .WithSummary("Xoa tai khoan");
     }
 
     private static async Task<IResult> SetActiveAsync(
@@ -173,5 +303,9 @@ public static class UserAdminEndpoints
     private static IResult Failed(string code, IdentityResult result)
         => Results.Problem(statusCode: StatusCodes.Status500InternalServerError,
             title: code,
+            detail: string.Join("; ", result.Errors.Select(e => e.Description)));
+
+    private static IResult IdentityFailed(string code, IdentityResult result, int statusCode)
+        => Results.Problem(statusCode: statusCode, title: code,
             detail: string.Join("; ", result.Errors.Select(e => e.Description)));
 }

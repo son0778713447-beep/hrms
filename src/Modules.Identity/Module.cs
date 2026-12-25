@@ -33,7 +33,8 @@ public sealed class Module : IModule
             o.User.RequireUniqueEmail = true;
         })
         .AddRoles<IdentityRole<Guid>>()
-        .AddEntityFrameworkStores<AuthDbContext>();
+        .AddEntityFrameworkStores<AuthDbContext>()
+        .AddDefaultTokenProviders();
         services.Configure<JwtOptions>(config.GetSection(JwtOptions.SectionName));
         services.AddScoped<TokenService>();
         services.AddScoped<Hrms.Shared.Contracts.IProjectManagerEligibilityLookup,

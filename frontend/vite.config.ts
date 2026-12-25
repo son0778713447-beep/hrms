@@ -10,7 +10,10 @@ export default defineConfig({
       output: {
         strictExecutionOrder: true,
         codeSplitting: {
-          groups: [{ name: "vendor", test: /node_modules/, minSize: 20000, maxSize: 200000, priority: 10 }],
+          // Somee's free HTTP/2 endpoint errors when the SPA opens dozens of small
+          // chunks in parallel. A few larger immutable chunks stay under the
+          // 500 KB per-asset publish budget without changing total transfer size.
+          groups: [{ name: "vendor", test: /node_modules/, minSize: 20000, maxSize: 1500000, priority: 10 }],
         },
       },
     },

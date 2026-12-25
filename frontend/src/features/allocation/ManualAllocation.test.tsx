@@ -24,3 +24,13 @@ it("finds staff independently of ranking, requires a leave reason and submits on
   await waitFor(() => expect(post).toHaveBeenCalledWith("/alloc/assignments", { projectId: "p1", employeeId: "outside-top", allocationPct: 20, fromDate: "2026-12-01", toDate: "2026-12-31", overrideNote: "Đã thống nhất lịch với nhân viên" }));
   await waitFor(() => expect(done).toHaveBeenCalled());
 });
+it("hides the leave reason field for a candidate without approved leave and submits a null reason", async () => {
+  vi.spyOn(http, "get").mockResolvedValue({ data: [{ id: "no-leave", code: "NV61", fullName: "Demo Candidate B", departmentName: "Demo", positionName: "Developer", totalPercent: 40, averagePercent: 20, missingSkillIds: [], leaveDays: [] }] });
+  const post = vi.spyOn(http, "post").mockResolvedValue({ data: { id: "a2" } });
+  render(<QueryClientProvider client={new QueryClient()}><ManualAllocation projects={[{ id: "p1", code: "P01", name: "Demo Project", startDate: "2026-12-01", endDate: "2026-12-31" }]} onSaved={() => {}} /></QueryClientProvider>);
+  fireEvent.click(screen.getByRole("button", { name: "Tìm nhân viên" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Chọn NV61" }));
+  expect(screen.queryByLabelText("Lý do xác nhận ngày nghỉ")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Tạo phân công" }));
+  await waitFor(() => expect(post).toHaveBeenCalledWith("/alloc/assignments", expect.objectContaining({ employeeId: "no-leave", overrideNote: null })));
+});

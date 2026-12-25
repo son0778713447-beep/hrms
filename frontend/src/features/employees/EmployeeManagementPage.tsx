@@ -3,11 +3,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Checkbox, Input, Modal, Space, Table, message } from "antd";
 import { Icon } from "@/shared/ui/Icon";
 import { StatusPill } from "@/shared/ui/StatusPill";
-import { Link } from "react-router-dom";
+import { WorkspaceLink as Link } from "@/shared/ui/WorkspaceMotion";
 import { useAuth } from "@/features/auth/AuthContext";
 import { http, toApiError } from "@/shared/http/client";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { StateBlock } from "@/shared/ui/StateBlock";
+import { matchesSearch } from "@/shared/text/search";
 import { HistoryDrawer } from "@/shared/ui/HistoryDrawer";
 import { EmployeeEditor } from "./EmployeeEditor";
 import type { EmployeeValues } from "./EmployeeEditor";
@@ -23,12 +24,23 @@ export function EmployeeManagementPage() {
   const [editor, setEditor] = useState<{ id?: string; values?: EmployeeValues } | null>(null);
   const [saveError, setSaveError] = useState<string>();
   const [history, setHistory] = useState<string>();
+  const [modal, modalContext] = Modal.useModal();
   const employees = useQuery({ queryKey: ["employees"], queryFn: async () => (await http.get<EmployeeRow[]>("/org/employees")).data });
   const departments = useQuery({ queryKey: ["departments"], queryFn: async () => (await http.get<{ id: string; name: string }[]>("/org/departments")).data });
   const save = useMutation({
     mutationFn: (values: EmployeeValues) => editor?.id ? http.put(`/org/employees/${editor.id}`, values) : http.post("/org/employees", values),
     onSuccess: async () => { await cache.invalidateQueries(); setEditor(null); setSaveError(undefined); message.success("Đã lưu nhân viên"); },
-    onError: error => { const e = toApiError(error); setSaveError(e.detail ?? e.title); },
+    onError: error => {
+      const e = toApiError(error);
+      setSaveError(e.detail ?? e.title);
+      if (e.title === "LIVE_ASSIGNMENTS") {
+        modal.warning({
+          title: "Không thể ngừng hoạt động nhân viên",
+          content: "Nhân viên vẫn còn phân công hiện tại hoặc tương lai. Hãy xử lý phân công hiện tại/tương lai trước, rồi lưu lại.",
+          okText: "Đã hiểu",
+        });
+      }
+    },
   });
   async function edit(id: string) {
     try {
@@ -36,9 +48,10 @@ export function EmployeeManagementPage() {
       setSaveError(undefined); setEditor({ id, values: data });
     } catch (error) { message.error(toApiError(error).title); }
   }
-  const rows = (employees.data ?? []).filter(e => (!activeOnly || e.isActive) && `${e.code} ${e.fullName} ${e.departmentName}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
+  const rows = (employees.data ?? []).filter(e => (!activeOnly || e.isActive) && matchesSearch([`${e.code} ${e.fullName}`, e.departmentName], search));
   return <section className="page">
-    <PageHeader title="Nhân viên" sub="Danh sách nhân viên trong phạm vi được cấp quyền" actions={<Space wrap>
+    {modalContext}
+    <PageHeader title="Nhân sự" sub="Danh sách nhân viên trong phạm vi được cấp quyền" actions={<Space wrap>
       <Link to="/employees/bench">Nhân sự sẵn sàng</Link>
       {admin && <Button type="primary" icon={<Icon name="plus" />} onClick={() => { setSaveError(undefined); setEditor({}); }}>Thêm nhân viên</Button>}
     </Space>} />

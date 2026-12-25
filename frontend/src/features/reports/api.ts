@@ -45,9 +45,11 @@ export async function fetchDepartments(): Promise<Department[]> {
 
 export async function fetchUtilization(
   params: UtilizationParams,
+  signal?: AbortSignal,
 ): Promise<UtilizationReport> {
   const { from, to, departmentId } = params;
   const res = await http.get<UtilizationReport>("/dashboard/utilization", {
+    signal,
     params: {
       from,
       to,

@@ -5,22 +5,24 @@
 
 :root {
   /* Nen va duong ke */
-  --color-bg:          #f5f7fb;
+  --color-bg:          #f3f6fa;
+  --color-navy:        #10273b;
+  --color-mint:        #16b3a1;
   --color-surface:     #ffffff;
   --color-surface-2:   #fafbfd;
   --color-border:      #dde3ea;
   --color-border-soft: #eef1f5;
 
   /* Mau nhan */
-  --color-primary:      #1f3864;
-  --color-primary-2:    #2e5496;
-  --color-primary-soft: #eef2f9;
-  --color-primary-line: #c9d5e8;
-  --color-accent:       #0f766e;
+  --color-primary:      #087e7b;
+  --color-primary-2:    #0c968e;
+  --color-primary-soft: #e9f8f5;
+  --color-primary-line: #bfe5df;
+  --color-accent:       #087e7b;
 
   /* Chu */
-  --color-text:  #1a1a1a;
-  --color-muted: #5a6472;
+  --color-text:  #14283e;
+  --color-muted: #5d7085;
 
   /* Ngu nghia */
   --color-ok:        #276749;
@@ -55,19 +57,21 @@
   --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
   --font-size-caption: 12px;
-  --font-size-body:    14px;
+  --font-size-body:    15px;
   --font-size-h2:      17px;
-  --font-size-h1:      22px;
+  --font-size-h1:      29px;
 
   /* Khung */
   --sider-width:  240px;
-  --header-height: 64px;
+  --header-height: 68px;
   --content-max:  1440px;
 }
 
 /* Reset toi thieu — thay cho index.css mac dinh cua Vite */
 *, *::before, *::after { box-sizing: border-box; }
-html, body, #root { height: 100%; }
+html, body { height: 100%; }
+/* Let long mobile pages expand before the hosting provider's normal-flow credit. */
+#root { min-height: 100%; }
 
 body {
   margin: 0;
@@ -80,3 +84,9 @@ body {
 }
 
 h1, h2, h3, p { margin: 0; }
+
+.trio-brand { display: flex; align-items: center; gap: 9px; color: #fff; line-height: 1.25; }
+.trio-brand strong { font-size: 23px; font-weight: 700; letter-spacing: -.85px; }
+.trio-brand span { font-size: 10px; padding: 3px 5px; border-radius: 5px; border: 1px solid #91e9dc42; letter-spacing: .4px; font-weight: 600; color: #9fe6dc; }
+.trio-brand img { flex-shrink: 0; }
+.trio-lines { display: block; pointer-events: none; }

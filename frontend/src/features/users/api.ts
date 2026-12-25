@@ -12,6 +12,23 @@ export type UserRow = {
     createdAt: string;
 };
 
+export type EmployeeOption = {
+    id: string;
+    code: string;
+    fullName: string;
+    departmentName: string;
+    isActive: boolean;
+};
+
+export type CreateUserBody = {
+    userName: string;
+    fullName: string;
+    email?: string | null;
+    password?: string | null;
+    role: Role;
+    employeeId?: string | null;
+};
+
 export const ROLE_LABEL: Record<Role, string> = {
     Admin: "Quản trị viên",
     ProjectManager: "Quản lý dự án",
@@ -23,8 +40,20 @@ export const ROLE_OPTIONS = (Object.keys(ROLE_LABEL) as Role[]).map((value) => (
     label: ROLE_LABEL[value],
 }));
 
+export const DEFAULT_PASSWORD_HINT = "Hrms@2026";
+
 export async function fetchUsers(): Promise<UserRow[]> {
     const res = await http.get<UserRow[]>("/auth/users");
+    return res.data;
+}
+
+export async function fetchEmployeeOptions(): Promise<EmployeeOption[]> {
+    const res = await http.get<EmployeeOption[]>("/org/employees");
+    return res.data;
+}
+
+export async function createUser(body: CreateUserBody): Promise<UserRow> {
+    const res = await http.post<UserRow>("/auth/users", body);
     return res.data;
 }
 
@@ -36,6 +65,16 @@ export async function changeRole(
         `/auth/users/${id}/role`,
         { role },
     );
+    return res.data;
+}
+
+export async function resetUserPassword(
+    id: string,
+    password?: string,
+): Promise<{ id: string }> {
+    const res = await http.put<{ id: string }>(`/auth/users/${id}/password`, {
+        password: password?.trim() ? password.trim() : null,
+    });
     return res.data;
 }
 
@@ -51,4 +90,8 @@ export async function unlockUser(id: string): Promise<{ id: string; isActive: bo
         `/auth/users/${id}/unlock`,
     );
     return res.data;
+}
+
+export async function deleteUser(id: string): Promise<void> {
+    await http.delete(`/auth/users/${id}`);
 }

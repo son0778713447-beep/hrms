@@ -50,7 +50,7 @@ export function ManualAllocation({ projects, onSaved }: { projects: ProjectOptio
       {candidate.missingSkillIds.length > 0 && <Alert type="warning" title={`Thiếu ${candidate.missingSkillIds.length} kỹ năng theo yêu cầu dự án`} />}
       {candidate.leaveDays.length > 0 && <Alert type="warning" title="Có ngày nghỉ đã duyệt" description={candidate.leaveDays.join(", ")} />}
       <Form.Item name="allocationPct" label="Tỷ lệ (%)" rules={[{ required: true, type: "integer", min: 5, max: 100 }, { validator: (_, v) => v % 5 === 0 ? Promise.resolve() : Promise.reject(new Error("Tỷ lệ phải là bội số của 5.")) }]}><InputNumber min={5} max={100} step={5} /></Form.Item>
-      <Form.Item name="overrideNote" label="Lý do xác nhận ngày nghỉ" rules={[{ validator: (_, value) => candidate.leaveDays.length === 0 || value?.trim() ? Promise.resolve() : Promise.reject(new Error("Cần ghi lý do xác nhận trùng ngày nghỉ.")) }]}><Input.TextArea maxLength={500} /></Form.Item>
+      {candidate.leaveDays.length > 0 && <Form.Item name="overrideNote" label="Lý do xác nhận ngày nghỉ" rules={[{ validator: (_, value) => { const note = value?.trim() ?? ""; if (note.length === 0) return Promise.reject(new Error("Cần ghi lý do xác nhận trùng ngày nghỉ.")); if (note.length < 10) return Promise.reject(new Error("Lý do xác nhận phải có ít nhất 10 ký tự.")); return Promise.resolve(); } }]}><Input.TextArea maxLength={500} /></Form.Item>}
       {save.isError && <Alert type="error" title={toApiError(save.error).title} description={toApiError(save.error).detail} />}
       <Button type="primary" htmlType="submit" loading={save.isPending}>Tạo phân công</Button>
     </Form>}

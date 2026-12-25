@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Modal } from "antd";
 import { MemoryRouter } from "react-router-dom";
 import { http } from "@/shared/http/client";
 import { EmployeeManagementPage } from "./EmployeeManagementPage";
@@ -9,7 +10,7 @@ import { EmployeeManagementPage } from "./EmployeeManagementPage";
 vi.mock("@/features/auth/AuthContext", () => ({ useAuth: () => ({ session: { roles: ["Admin"] } }) }));
 Object.defineProperty(window, "matchMedia", { writable: true, value: () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }) });
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { Modal.destroyAll(); cleanup(); vi.restoreAllMocks(); });
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(<QueryClientProvider client={client}><MemoryRouter><EmployeeManagementPage /></MemoryRouter></QueryClientProvider>);
@@ -61,4 +62,21 @@ it("loads the full profile for editing and refreshes the roster after saving", a
   fireEvent.click(screen.getByRole("button", { name: "Lưu nhân viên" }));
   await waitFor(() => expect(put).toHaveBeenCalledWith("/org/employees/e1", expect.objectContaining({ fullName: "Updated Person", departmentId: "d1", email: "demo@example.test", isActive: true })));
   expect(await screen.findByText("Updated Person")).toBeTruthy();
+});
+
+it("explains in a warning popup why an employee with live assignments cannot be deactivated", async () => {
+  const row = { id: "e1", code: "NV01", fullName: "Demo Person", departmentName: "Engineering", positionName: "Developer", joinedDate: "2026-01-01", isActive: true };
+  const profile = { ...row, departmentId: "d1", email: "demo@example.test", phone: null };
+  vi.spyOn(http, "get").mockImplementation(async url => ({ data: url === "/org/departments" ? [{ id: "d1", name: "Engineering" }] : url === "/org/employees/e1/profile" ? profile : [row] }));
+  vi.spyOn(http, "put").mockRejectedValueOnce({ response: { status: 409, data: { title: "LIVE_ASSIGNMENTS", detail: "Hãy xử lý phân công hiện tại/tương lai trước." } } });
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "Chỉnh sửa" }));
+  const active = await screen.findByRole("switch");
+  fireEvent.click(active);
+  fireEvent.click(screen.getByRole("button", { name: "Lưu nhân viên" }));
+  await waitFor(() => expect(document.querySelector(".ant-modal-confirm-warning")).toBeTruthy());
+  expect(document.querySelector(".ant-modal-confirm-title")?.textContent).toContain("Không thể ngừng hoạt động nhân viên");
+  expect(document.querySelector(".ant-modal-confirm-content")?.textContent).toContain("Nhân viên vẫn còn phân công");
+  expect(document.querySelector(".ant-modal-confirm-content")?.textContent).toContain("Hãy xử lý phân công hiện tại/tương lai trước");
+  expect(await screen.findByRole("button", { name: "Đã hiểu" })).toBeTruthy();
 });
