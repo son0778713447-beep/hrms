@@ -4,6 +4,21 @@ Work is on `feat/business-ready-demo`, in `E:/hrms-worktrees/business-ready-demo
 This is implementation evidence, not instructor acceptance or a production-readiness certification.
 Design and requirements mapping: [approved design](superpowers/specs/2026-12-23-business-alignment-deployment-design.md).
 
+## Account linking, inactive leave guards, and roster actions — 25 December 2026 (PR #52)
+
+- Branch `fix/leave-account-admin-feedback` from `develop` `8221677` (PR #51 already merged). No database schema change. Hosted environment was not re-deployed.
+- Account admin: creating an account requires `employeeId` (`EMPLOYEE_REQUIRED`, 400; empty GUID rejected), role changes to `ProjectManager` or `Employee` require a linked profile (`EMPLOYEE_REQUIRED`, 409), and `PUT /api/auth/users/{id}/employee` lets an Admin link or replace the employee profile (missing user 404 `USER_NOT_FOUND`, unknown employee 404 `EMPLOYEE_NOT_FOUND`). Relinking requires the affected user to sign in again so the new `emp_id` reaches the JWT. `GET /api/auth/users` is unchanged. Frontend create form requires the employee selector; accounts without a profile show a "Gắn hồ sơ" action and link dialog.
+- Leave: create, update, and approval return 409 `EMPLOYEE_INACTIVE` when the employee's `org.employees.is_active=false`; rejection and deletion remain allowed to clean up history. Updating an inactive employee's existing request is blocked even if `employeeId` is changed. Frontend hides inactive employees from the create selector, disables "Sửa", shows "Đã ngừng hoạt động", hides "Duyệt", and keeps "Từ chối"/"Xóa".
+- Roster UI: employee row actions now use the same `Button size="small"` controls as Users and Allocation ("Hồ sơ", "Chỉnh sửa", "Lịch sử").
+- Verification on the working tree before commit: `dotnet build Hrms.sln --configuration Release` 0 warnings / 0 errors; `dotnet test Hrms.sln --configuration Release` 297/297 pass against local SQL Server; `npm test` 23 files / 81 tests pass; `npm run build` pass; `npm run lint` 0 errors (one pre-existing `react(only-export-components)` warning at `AuthContext.tsx:65:17`). New tests: `UserAdminRulesTests` (link/role guards), `LeaveRulesTests` (`EMPLOYEE_INACTIVE`), `AccountGuardFlowTests`, `LeaveInactiveFlowTests`, `LeavePage.test.tsx`, `UsersPage.test.tsx`, `EmployeeManagementPage.test.tsx`.
+
+### Hạn chế và hướng phát triển
+
+- Đơn nghỉ phép chưa có lý do/loại nghỉ: bảng `org.leave_requests` chỉ lưu `employee_id`, `from_date`, `to_date`, `status`. Thêm lý do cần migration cột mới, cập nhật request/response, validation, UI và kiểm thử — chủ ý để ngoài PR này.
+- Một hồ sơ có thể đang được nhiều tài khoản cùng tham chiếu (`admin`+`nv1` → NV001, `pm`+`nv2` → NV002, `emp`+`nv3` → NV003...); chưa có unique index trên `auth.users.employee_id`, vì vậy tạo tài khoản mới chỉ kiểm tra hồ sơ tồn tại chứ chưa chặn trùng hồ sơ.
+- Trạng thái tài khoản (`auth.users.is_active`) và trạng thái nhân viên (`org.employees.is_active`) độc lập; khóa tài khoản không tự ngừng hoạt động nhân viên. Quy ước hiện tại: nhân viên đã nghỉ việc = hồ sơ `is_active=false`; nếu cần đồng bộ hai trạng thái thì làm ở đợt sau.
+- Chưa có thông báo khi đơn được duyệt/từ chối, duyệt nhiều cấp, hay lưu vết người duyệt (audit). Hướng phát triển: thêm cột lý do/loại nghỉ, thông báo, luồng duyệt nhiều cấp và audit.
+
 ## Leave management and account admin rollout — 24 December 2026 (PR #51)
 
 - Branch `feat/trioflow-release`; deployed and verified code head `7107b7be8478b4f8be183ae3d5f3f89aff9c3bf6` (this evidence-only update follows it). Commits: `f82775d` leave CRUD/review + user admin create/reset/delete + `nv1..nv16` seeder; `cd83a5e` frontend test stub for antd `message`; `8d73d8e` AccountSync live audit column mapping and DataProtection registration; `7107b7b` SPA route allowlist includes `/leaves`. Exact-head CI on `7107b7b` is green for backend and frontend on both push and pull_request. PR #51 remains unmerged; independent approval required, no self-approval or branch-protection bypass.

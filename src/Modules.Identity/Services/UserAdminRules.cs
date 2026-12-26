@@ -1,7 +1,7 @@
 ﻿namespace Hrms.Modules.Identity.Services;
 
 /// <summary>Anh chup toi thieu cua mot tai khoan, du de kiem luat quan tri.</summary>
-public sealed record UserSnapshot(Guid Id, bool IsActive, bool IsAdmin);
+public sealed record UserSnapshot(Guid Id, bool IsActive, bool IsAdmin, Guid? EmployeeId = null);
 
 /// <summary>Loi nghiep vu cua thao tac quan tri nguoi dung, kem ma HTTP.</summary>
 public sealed record UserAdminError(string Code, string Message, int StatusCode);
@@ -44,6 +44,28 @@ public static class UserAdminRules
                 "Mat khau toi thieu 8 ky tu, gom chu hoa, chu thuong, chu so va ky tu dac biet.", 400);
 
         return null;
+    }
+
+    /// <summary>
+    /// Tai khoan phai gan ho so nhan vien ngay tu luc tao: khong co emp_id thi
+    /// JWT thieu claim va nguoi dung khong mo duoc ho so hay don nghi cua minh.
+    /// </summary>
+    public static UserAdminError? CheckEmployeeLink(Guid? employeeId)
+        => employeeId is null || employeeId == Guid.Empty
+            ? new UserAdminError("EMPLOYEE_REQUIRED",
+                "Tai khoan phai gan voi mot ho so nhan vien.", 400)
+            : null;
+
+    /// <summary>
+    /// Gan hoac doi ho so nhan vien cho tai khoan da tao (cuu tai khoan mo coi).
+    /// Ho so phai ton tai; nhieu tai khoan dung chung ho so la du lieu seed hien tai.
+    /// </summary>
+    public static UserAdminError? CheckLinkEmployee(
+        Guid targetId, Guid? employeeId, IReadOnlyList<UserSnapshot> users)
+    {
+        if (!users.Any(u => u.Id == targetId)) return NotFound();
+
+        return CheckEmployeeLink(employeeId);
     }
 
     public static UserAdminError? CheckResetPassword(Guid targetId, string password,
@@ -90,6 +112,10 @@ public static class UserAdminRules
 
         if (target.IsAdmin && newRole != AdminRole && IsLastActiveAdmin(target, users))
             return LastAdmin();
+
+        if (newRole != AdminRole && target.EmployeeId is null)
+            return new UserAdminError("EMPLOYEE_REQUIRED",
+                "Tai khoan chua gan ho so nhan vien, khong the chuyen sang vai tro nay.", 409);
 
         return null;
     }

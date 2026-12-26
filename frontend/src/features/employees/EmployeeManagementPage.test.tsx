@@ -49,6 +49,17 @@ it("shows fetch errors and retries without presenting an empty success", async (
   await waitFor(() => expect(screen.getByText("Chưa có nhân viên trong phạm vi của bạn")).toBeTruthy());
 });
 
+it("renders roster row actions as small buttons like the users and allocation tables", async () => {
+  vi.spyOn(http, "get").mockImplementation(async url => ({ data: url === "/org/departments" ? [] : [
+    { id: "e1", code: "NV001", fullName: "Nguyễn Minh Anh", departmentName: "Kỹ thuật", positionName: "Developer", joinedDate: "2026-01-01", isActive: true },
+  ] }));
+  show();
+  for (const name of ["Hồ sơ", "Chỉnh sửa", "Lịch sử"]) {
+    const button = await screen.findByRole("button", { name });
+    expect(button.className).toContain("ant-btn-sm");
+  }
+});
+
 it("loads the full profile for editing and refreshes the roster after saving", async () => {
   const row = { id: "e1", code: "NV01", fullName: "Demo Person", departmentName: "Engineering", positionName: "Developer", joinedDate: "2026-01-01", isActive: true };
   const profile = { ...row, departmentId: "d1", email: "demo@example.test", phone: null };

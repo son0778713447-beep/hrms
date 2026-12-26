@@ -104,4 +104,17 @@ public class LeaveRulesTests
         Assert.Null(LeaveRules.CheckDecision(pending));
         Assert.Equal("LEAVE_NOT_PENDING", LeaveRules.CheckDecision(approved)!.Code);
     }
+
+    [Fact]
+    public void CheckEmployeeActive_nhan_vien_con_hoat_dong_tra_null()
+        => Assert.Null(LeaveRules.CheckEmployeeActive(true));
+
+    [Fact]
+    public void CheckEmployeeActive_nhan_vien_ngung_hoat_dong_tra_loi_409()
+    {
+        var e = LeaveRules.CheckEmployeeActive(false);
+        Assert.Equal("EMPLOYEE_INACTIVE", e!.Code);
+        Assert.Equal("Nhan vien da ngung hoat dong, khong the tao, sua hay duyet don nghi phep.", e.Message);
+        Assert.Equal(409, e.StatusCode);
+    }
 }

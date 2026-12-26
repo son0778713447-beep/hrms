@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Checkbox, Input, Modal, Space, Table, message } from "antd";
 import { Icon } from "@/shared/ui/Icon";
@@ -17,6 +18,7 @@ type EmployeeRow = { id: string; code: string; fullName: string; departmentName:
 
 export function EmployeeManagementPage() {
   const { session } = useAuth();
+  const navigate = useNavigate();
   const admin = session?.roles.includes("Admin");
   const cache = useQueryClient();
   const [search, setSearch] = useState("");
@@ -62,7 +64,7 @@ export function EmployeeManagementPage() {
         { title: "Mã", dataIndex: "code", width: 150, render: value => <span className="record-code">{value}</span> }, { title: "Họ và tên", dataIndex: "fullName", width: 260, render: (name: string) => <div className="person-cell"><span className="identity-avatar person-cell__avatar" aria-hidden="true">{name.trim().split(/\s+/).slice(-2).map(part => part[0]).join("")}</span><strong>{name}</strong></div> },
         { title: "Phòng ban", dataIndex: "departmentName" }, { title: "Vị trí", dataIndex: "positionName" },
         { title: "Trạng thái", dataIndex: "isActive", render: v => <StatusPill tone={v ? "ok" : "neutral"}>{v ? "Đang hoạt động" : "Ngừng hoạt động"}</StatusPill> },
-        { title: "Thao tác", key: "actions", render: (_, row) => <Space size={4} wrap><Link to={`/profile?employeeId=${encodeURIComponent(row.id)}`}>Hồ sơ</Link>{admin && <><Button type="text" onClick={() => edit(row.id)}>Chỉnh sửa</Button><Button type="text" onClick={() => setHistory(row.id)}>Lịch sử</Button></>}</Space> },
+        { title: "Thao tác", key: "actions", render: (_, row) => <Space size={4} wrap><Button size="small" onClick={() => navigate(`/profile?employeeId=${encodeURIComponent(row.id)}`)}>Hồ sơ</Button>{admin && <><Button size="small" onClick={() => edit(row.id)}>Chỉnh sửa</Button><Button size="small" onClick={() => setHistory(row.id)}>Lịch sử</Button></>}</Space> },
       ]} /></div>}
     <Modal open={editor !== null} title={editor?.id ? "Chỉnh sửa nhân viên" : "Thêm nhân viên"} footer={null} onCancel={() => { if (!save.isPending) setEditor(null); }} destroyOnHidden>
       {saveError && <Alert type="error" showIcon title={saveError} />}

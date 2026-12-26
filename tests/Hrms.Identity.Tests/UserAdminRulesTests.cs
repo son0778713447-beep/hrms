@@ -10,7 +10,10 @@ public class UserAdminRulesTests
     private static readonly Guid Staff = Guid.NewGuid();
 
     private static UserSnapshot U(Guid id, bool active = true, bool admin = false)
-        => new(id, active, admin);
+        => new(id, active, admin, Guid.NewGuid());
+
+    private static UserSnapshot Unlinked(Guid id, bool active = true, bool admin = false)
+        => new(id, active, admin, null);
 
     [Fact]
     public void ValidRoles_chi_gom_ba_vai_tro()
@@ -200,4 +203,61 @@ public class UserAdminRulesTests
     [Fact]
     public void CheckDelete_nhan_vien_hop_le_tra_null()
         => Assert.Null(UserAdminRules.CheckDelete(Actor, Staff, [U(Actor, admin: true), U(Staff)]));
+
+    [Fact]
+    public void CheckEmployeeLink_thieu_ho_so_tra_loi_400()
+    {
+        var missing = UserAdminRules.CheckEmployeeLink(null);
+        Assert.Equal("EMPLOYEE_REQUIRED", missing!.Code);
+        Assert.Equal(400, missing.StatusCode);
+
+        var empty = UserAdminRules.CheckEmployeeLink(Guid.Empty);
+        Assert.Equal("EMPLOYEE_REQUIRED", empty!.Code);
+    }
+
+    [Fact]
+    public void CheckEmployeeLink_co_ho_so_hop_le_tra_null()
+        => Assert.Null(UserAdminRules.CheckEmployeeLink(Guid.NewGuid()));
+
+    [Theory]
+    [InlineData("Employee")]
+    [InlineData("ProjectManager")]
+    public void ChangeRole_tai_khoan_chua_gan_ho_so_bi_chan(string role)
+    {
+        var e = UserAdminRules.CheckChangeRole(Actor, Staff, role,
+            [U(Actor, admin: true), Unlinked(Staff)]);
+        Assert.Equal("EMPLOYEE_REQUIRED", e!.Code);
+        Assert.Equal(409, e.StatusCode);
+    }
+
+    [Fact]
+    public void ChangeRole_tai_khoan_chua_gan_ho_so_lam_Admin_duoc()
+        => Assert.Null(UserAdminRules.CheckChangeRole(Actor, Staff, "Admin",
+            [U(Actor, admin: true), Unlinked(Staff)]));
+
+    [Fact]
+    public void ChangeRole_tai_khoan_da_gan_ho_so_hop_le()
+        => Assert.Null(UserAdminRules.CheckChangeRole(Actor, Staff, "ProjectManager",
+            [U(Actor, admin: true), U(Staff)]));
+
+    [Fact]
+    public void CheckLinkEmployee_khong_tim_thay_tai_khoan()
+    {
+        var e = UserAdminRules.CheckLinkEmployee(Guid.NewGuid(), Guid.NewGuid(), [U(Actor, admin: true)]);
+        Assert.Equal("USER_NOT_FOUND", e!.Code);
+        Assert.Equal(404, e.StatusCode);
+    }
+
+    [Fact]
+    public void CheckLinkEmployee_thieu_ho_so_bi_chan()
+    {
+        var e = UserAdminRules.CheckLinkEmployee(Staff, null, [U(Actor, admin: true), Unlinked(Staff)]);
+        Assert.Equal("EMPLOYEE_REQUIRED", e!.Code);
+        Assert.Equal(400, e.StatusCode);
+    }
+
+    [Fact]
+    public void CheckLinkEmployee_ho_so_hop_le_tra_null()
+        => Assert.Null(UserAdminRules.CheckLinkEmployee(Staff, Guid.NewGuid(),
+            [U(Actor, admin: true), Unlinked(Staff)]));
 }

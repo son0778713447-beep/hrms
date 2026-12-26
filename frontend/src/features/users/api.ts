@@ -26,7 +26,7 @@ export type CreateUserBody = {
     email?: string | null;
     password?: string | null;
     role: Role;
-    employeeId?: string | null;
+    employeeId: string;
 };
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -64,6 +64,17 @@ export async function changeRole(
     const res = await http.put<{ id: string; roles: string[] }>(
         `/auth/users/${id}/role`,
         { role },
+    );
+    return res.data;
+}
+
+export async function linkUserEmployee(
+    id: string,
+    employeeId: string,
+): Promise<{ id: string; employeeId: string }> {
+    const res = await http.put<{ id: string; employeeId: string }>(
+        `/auth/users/${id}/employee`,
+        { employeeId },
     );
     return res.data;
 }

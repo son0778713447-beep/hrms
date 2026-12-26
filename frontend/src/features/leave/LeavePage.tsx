@@ -52,6 +52,7 @@ const ERROR_TEXT: Record<string, string> = {
     LEAVE_NOT_PENDING: "Chỉ duyệt hoặc từ chối được đơn đang chờ duyệt.",
     LEAVE_NOT_FOUND: "Không tìm thấy đơn nghỉ phép.",
     EMPLOYEE_NOT_FOUND: "Không tìm thấy nhân viên.",
+    EMPLOYEE_INACTIVE: "Nhân viên đã ngừng hoạt động, không thể tạo, sửa hay duyệt đơn nghỉ phép.",
     OUT_OF_SCOPE: "Nhân viên này nằm ngoài phạm vi quản lý của bạn.",
     SELF_APPROVAL: "Không thể tự duyệt đơn của chính mình. Chuyển quản trị viên duyệt.",
 };
@@ -105,11 +106,17 @@ function LeaveManagementPage() {
         queryKey: ["leave-requests", status ?? "all"],
         queryFn: () => fetchLeaves(status),
     });
+    // Luon nap trang thai hoat dong cua nhan vien de khoa thao tac tren dong
+    // cua nhan vien da nghi viec, khong chi luc mo form tao don.
     const employeesQuery = useQuery({
         queryKey: ["employees", "leave-options"],
         queryFn: fetchEmployeeOptions,
-        enabled: open,
     });
+
+    const employeeActive = useMemo(
+        () => new Map((employeesQuery.data ?? []).map((e) => [e.id, e.isActive])),
+        [employeesQuery.data],
+    );
 
     const rows = useMemo(() => {
         const all = query.data ?? [];
@@ -202,7 +209,9 @@ function LeaveManagementPage() {
         });
     }
 
-    const employeeOptions: EmployeeOption[] = employeesQuery.data ?? [];
+    const employeeOptions: EmployeeOption[] = (employeesQuery.data ?? []).filter(
+        (e) => e.isActive || (editing !== null && e.id === editing.employeeId),
+    );
 
     const columns: ColumnsType<LeaveItem> = [
         {
@@ -256,34 +265,44 @@ function LeaveManagementPage() {
             title: "Thao tác",
             key: "actions",
             width: 280,
-            render: (_: unknown, row) => (
-                <Space size={4} wrap>
-                    {row.status === "ChoDuyet" && (
-                        row.employeeId === ownEmployeeId && !canApproveOwnLeave ? (
-                            <span className="record-code">Không thể tự duyệt</span>
-                        ) : (
-                            <>
-                                <Button
-                                    size="small"
-                                    type="primary"
-                                    onClick={() => decide(row, true)}
-                                >
-                                    Duyệt
-                                </Button>
-                                <Button size="small" danger onClick={() => decide(row, false)}>
-                                    Từ chối
-                                </Button>
-                            </>
-                        )
-                    )}
-                    <Button size="small" onClick={() => openEdit(row)}>
-                        Sửa
-                    </Button>
-                    <Button size="small" danger onClick={() => confirmDelete(row)}>
-                        Xóa
-                    </Button>
-                </Space>
-            ),
+            render: (_: unknown, row) => {
+                const employeeInactive = employeeActive.get(row.employeeId) === false;
+                return (
+                    <Space size={4} wrap>
+                        {row.status === "ChoDuyet" && (
+                            employeeInactive ? (
+                                <>
+                                    <span className="record-code">Đã ngừng hoạt động</span>
+                                    <Button size="small" danger onClick={() => decide(row, false)}>
+                                        Từ chối
+                                    </Button>
+                                </>
+                            ) : row.employeeId === ownEmployeeId && !canApproveOwnLeave ? (
+                                <span className="record-code">Không thể tự duyệt</span>
+                            ) : (
+                                <>
+                                    <Button
+                                        size="small"
+                                        type="primary"
+                                        onClick={() => decide(row, true)}
+                                    >
+                                        Duyệt
+                                    </Button>
+                                    <Button size="small" danger onClick={() => decide(row, false)}>
+                                        Từ chối
+                                    </Button>
+                                </>
+                            )
+                        )}
+                        <Button size="small" disabled={employeeInactive} onClick={() => openEdit(row)}>
+                            Sửa
+                        </Button>
+                        <Button size="small" danger onClick={() => confirmDelete(row)}>
+                            Xóa
+                        </Button>
+                    </Space>
+                );
+            },
         },
     ];
 

@@ -21,6 +21,16 @@ public static class LeaveRules
     public static readonly IReadOnlyList<string> ValidStatuses =
         [Pending, Approved, Rejected];
 
+    /// <summary>
+    /// Nhan vien da ngung hoat dong khong duoc tao/sua/duyet don nghi moi.
+    /// Don cu van xem, tu choi va xoa duoc de don sach lich su.
+    /// </summary>
+    public static LeaveError? CheckEmployeeActive(bool isActive)
+        => isActive
+            ? null
+            : new("EMPLOYEE_INACTIVE",
+                "Nhan vien da ngung hoat dong, khong the tao, sua hay duyet don nghi phep.", 409);
+
     public static LeaveError? ValidateRange(DateOnly from, DateOnly to)
     {
         if (from > to)

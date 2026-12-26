@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Hrms.Modules.Organization.Data;
 using Hrms.Modules.Organization.Services;
 using Hrms.Shared.Authorization;
+using Hrms.Shared.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -21,6 +22,7 @@ public sealed record LeaveItem(
 /// - Quan ly du an duyet/tu choi don cua nhan vien thuoc pham vi minh phu trach.
 /// - Admin thay va xu ly toan bo.
 /// Quan ly khong tu duyet/tu choi duoc don cua chinh minh; chi Admin duoc xu ly don cua minh.
+/// Nhan vien da ngung hoat dong: khong tao/sua/duyet duoc; don cu van xem, tu choi va xoa duoc.
 /// </summary>
 public static class LeaveManagementEndpoints
 {
@@ -87,7 +89,7 @@ public static class LeaveManagementEndpoints
 
         g.MapPost(string.Empty, async (
             LeaveWriteRequest request, OrgDbContext db, ClaimsPrincipal user,
-            WorkforceAccess access, CancellationToken ct) =>
+            WorkforceAccess access, IEmployeeLookup employees, CancellationToken ct) =>
         {
             var rangeError = LeaveRules.ValidateRange(request.FromDate, request.ToDate);
             if (rangeError is not null) return ToProblem(rangeError);
@@ -100,8 +102,11 @@ public static class LeaveManagementEndpoints
                     return OutOfScope();
             }
 
-            if (!await db.Employees.AsNoTracking().AnyAsync(e => e.Id == request.EmployeeId, ct))
+            var employee = await employees.GetAsync(request.EmployeeId, ct);
+            if (employee is null)
                 return ToProblem(new LeaveError("EMPLOYEE_NOT_FOUND", "Khong tim thay nhan vien.", 404));
+            var activeError = LeaveRules.CheckEmployeeActive(employee.IsActive);
+            if (activeError is not null) return ToProblem(activeError);
 
             if (isManager && !await access.CanReadEmployeeAsync(user, request.EmployeeId, ct))
                 return OutOfScope();
@@ -130,7 +135,7 @@ public static class LeaveManagementEndpoints
 
         g.MapPut("/{id:guid}", async (
             Guid id, LeaveWriteRequest request, OrgDbContext db, ClaimsPrincipal user,
-            WorkforceAccess access, CancellationToken ct) =>
+            WorkforceAccess access, IEmployeeLookup employees, CancellationToken ct) =>
         {
             var entity = await db.LeaveRequests.FirstOrDefaultAsync(l => l.Id == id, ct);
             if (entity is null) return ToProblem(NotFound());
@@ -154,8 +159,20 @@ public static class LeaveManagementEndpoints
             var rangeError = LeaveRules.ValidateRange(request.FromDate, request.ToDate);
             if (rangeError is not null) return ToProblem(rangeError);
 
-            if (!await db.Employees.AsNoTracking().AnyAsync(e => e.Id == request.EmployeeId, ct))
+            // Khong sua don cua nhan vien da nghi viec, ke ca doi chu so huu don.
+            var currentEmployee = await employees.GetAsync(entity.EmployeeId, ct);
+            if (currentEmployee is null)
                 return ToProblem(new LeaveError("EMPLOYEE_NOT_FOUND", "Khong tim thay nhan vien.", 404));
+            var currentActiveError = LeaveRules.CheckEmployeeActive(currentEmployee.IsActive);
+            if (currentActiveError is not null) return ToProblem(currentActiveError);
+
+            var employee = request.EmployeeId == entity.EmployeeId
+                ? currentEmployee
+                : await employees.GetAsync(request.EmployeeId, ct);
+            if (employee is null)
+                return ToProblem(new LeaveError("EMPLOYEE_NOT_FOUND", "Khong tim thay nhan vien.", 404));
+            var activeError = LeaveRules.CheckEmployeeActive(employee.IsActive);
+            if (activeError is not null) return ToProblem(activeError);
 
             if (isManager && request.EmployeeId != entity.EmployeeId
                 && !await access.CanReadEmployeeAsync(user, request.EmployeeId, ct))
@@ -206,14 +223,16 @@ public static class LeaveManagementEndpoints
 
         g.MapPost("/{id:guid}/approve", async (
             Guid id, OrgDbContext db, ClaimsPrincipal user, WorkforceAccess access,
-            CancellationToken ct) => await DecideAsync(id, LeaveRules.Approved, db, user, access, ct))
+            IEmployeeLookup employees, CancellationToken ct)
+            => await DecideAsync(id, LeaveRules.Approved, db, user, access, employees, ct))
         .RequireAuthorization("ManagerOrAdmin")
         .WithName("ApproveLeaveRequest")
         .WithSummary("Duyet don nghi phep");
 
         g.MapPost("/{id:guid}/reject", async (
             Guid id, OrgDbContext db, ClaimsPrincipal user, WorkforceAccess access,
-            CancellationToken ct) => await DecideAsync(id, LeaveRules.Rejected, db, user, access, ct))
+            IEmployeeLookup employees, CancellationToken ct)
+            => await DecideAsync(id, LeaveRules.Rejected, db, user, access, employees, ct))
         .RequireAuthorization("ManagerOrAdmin")
         .WithName("RejectLeaveRequest")
         .WithSummary("Tu choi don nghi phep");
@@ -224,11 +243,21 @@ public static class LeaveManagementEndpoints
 
     private static async Task<IResult> DecideAsync(
         Guid id, string newStatus, OrgDbContext db, ClaimsPrincipal user,
-        WorkforceAccess access, CancellationToken ct)
+        WorkforceAccess access, IEmployeeLookup employees, CancellationToken ct)
     {
         var entity = await db.LeaveRequests.FirstOrDefaultAsync(l => l.Id == id, ct);
         if (entity is null) return ToProblem(NotFound());
         if (!await access.CanReadEmployeeAsync(user, entity.EmployeeId, ct)) return OutOfScope();
+
+        // Chi tu choi don cua nhan vien da nghi viec; khong duyet va khong sua.
+        var employee = await employees.GetAsync(entity.EmployeeId, ct);
+        if (employee is null)
+            return ToProblem(new LeaveError("EMPLOYEE_NOT_FOUND", "Khong tim thay nhan vien.", 404));
+        if (newStatus == LeaveRules.Approved)
+        {
+            var activeError = LeaveRules.CheckEmployeeActive(employee.IsActive);
+            if (activeError is not null) return ToProblem(activeError);
+        }
 
         // Quan ly khong tu duyet don cua chinh minh; chuyen len Admin.
         // Admin la cap cao nhat nen duoc phep xu ly don cua minh.

@@ -93,3 +93,10 @@ cục bộ.
 
 Tuần 1 xong: hợp đồng dữ liệu, khung solution, cơ chế nạp module, 7 schema,
 engine tính tải cùng 4 kiểm thử, khung giao diện và 8 wireframe.
+
+## Hạn chế đã biết và hướng phát triển
+
+- Đơn nghỉ phép hiện chỉ có khoảng ngày và trạng thái, chưa có lý do/loại nghỉ; bổ sung cần thêm cột và migration cho `org.leave_requests`, cập nhật API, giao diện và kiểm thử.
+- Một hồ sơ nhân viên có thể được nhiều tài khoản cùng tham chiếu (dữ liệu mẫu hiện có); chưa có ràng buộc duy nhất trên `auth.users.employee_id`.
+- Trạng thái tài khoản (`auth.users.is_active`) và trạng thái nhân viên (`org.employees.is_active`) độc lập; khóa tài khoản không tự đánh dấu nhân viên ngừng hoạt động.
+- Chưa có thông báo, duyệt nhiều cấp hay lưu vết người duyệt đơn nghỉ phép. Hướng phát triển: thêm lý do/loại nghỉ, thông báo, luồng duyệt nhiều cấp và audit.
