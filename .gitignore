@@ -487,3 +487,6 @@ $RECYCLE.BIN/
 node_modules/
 dist/
 .env
+
+# Cau hinh rieng tung may (chuoi ket noi, mat khau) - khong commit
+appsettings.*.local.json

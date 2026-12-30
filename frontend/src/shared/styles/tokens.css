@@ -1,0 +1,92 @@
+/* src/shared/styles/tokens.css
+   Nguon duy nhat cho mau, co chu, khoang cach, do dam.
+   Component dung var(--...), khong go ma mau truc tiep.
+   Bang mau PHAI khop src/shared/styles/theme.ts. */
+
+:root {
+  /* Nen va duong ke */
+  --color-bg:          #f3f6fa;
+  --color-navy:        #10273b;
+  --color-mint:        #16b3a1;
+  --color-surface:     #ffffff;
+  --color-surface-2:   #fafbfd;
+  --color-border:      #dde3ea;
+  --color-border-soft: #eef1f5;
+
+  /* Mau nhan */
+  --color-primary:      #087e7b;
+  --color-primary-2:    #0c968e;
+  --color-primary-soft: #e9f8f5;
+  --color-primary-line: #bfe5df;
+  --color-accent:       #087e7b;
+
+  /* Chu */
+  --color-text:  #14283e;
+  --color-muted: #5d7085;
+
+  /* Ngu nghia */
+  --color-ok:        #276749;
+  --color-ok-bg:     #eaf6ef;
+  --color-warn:      #9c4221;
+  --color-warn-bg:   #fdf1e7;
+  --color-danger:    #9b2c2c;
+  --color-danger-bg: #fdecec;
+
+  /* Khoang cach — thang 4px, khong them buoc le */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Bo goc */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Do dam — hai muc, khong hon */
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, .04),
+                 0 1px 3px rgba(16, 24, 40, .06);
+  --shadow-pop:  0 8px 24px rgba(16, 24, 40, .10);
+
+  /* Chu */
+  --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+  --font-size-caption: 12px;
+  --font-size-body:    15px;
+  --font-size-h2:      17px;
+  --font-size-h1:      29px;
+
+  /* Khung */
+  --sider-width:  240px;
+  --header-height: 68px;
+  --content-max:  1440px;
+}
+
+/* Reset toi thieu — thay cho index.css mac dinh cua Vite */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+/* Let long mobile pages expand before the hosting provider's normal-flow credit. */
+#root { min-height: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, p { margin: 0; }
+
+.trio-brand { display: flex; align-items: center; gap: 9px; color: #fff; line-height: 1.25; }
+.trio-brand strong { font-size: 23px; font-weight: 700; letter-spacing: -.85px; }
+.trio-brand span { font-size: 10px; padding: 3px 5px; border-radius: 5px; border: 1px solid #91e9dc42; letter-spacing: .4px; font-weight: 600; color: #9fe6dc; }
+.trio-brand img { flex-shrink: 0; }
+.trio-lines { display: block; pointer-events: none; }

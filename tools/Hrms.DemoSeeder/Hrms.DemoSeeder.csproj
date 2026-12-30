@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Modules.Organization/Hrms.Modules.Organization.csproj" />
+    <ProjectReference Include="../../src/Modules.Projects/Hrms.Modules.Projects.csproj" />
+    <ProjectReference Include="../../src/Modules.Allocation/Hrms.Modules.Allocation.csproj" />
+    <ProjectReference Include="../../src/Modules.Identity/Hrms.Modules.Identity.csproj" />
+    <ProjectReference Include="../../src/Modules.Notifications/Hrms.Modules.Notifications.csproj" />
+  </ItemGroup>
+</Project>

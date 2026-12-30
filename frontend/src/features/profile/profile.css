@@ -1,0 +1,41 @@
+.profile-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.profile-section-head h2 {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.profile-inline-error {
+  padding: 0 var(--space-5) var(--space-4);
+  color: var(--color-danger);
+  font-size: 13px;
+}
+
+.profile-form-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.profile-form-row .ant-input-number {
+  width: 170px;
+}
+
+@media (max-width: 680px) {
+  .profile-section-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .profile-form-row .ant-input-number {
+    width: 100%;
+  }
+}
